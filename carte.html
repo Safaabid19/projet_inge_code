@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Carte des conflits</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    html, body, #carte { height: 100%; margin: 0; }
+    #info { position: absolute; top: 10px; right: 10px; z-index: 1000;
+            background: white; padding: 6px 10px; border-radius: 4px; font: 13px sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="carte"></div>
+  <div id="info">Chargement…</div>
+  <script>
+    const carte = L.map('carte').setView([20, 0], 2);
+
+    // Fond satellite Esri (attribution obligatoire)
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri', maxZoom: 18
+    }).addTo(carte);
+
+    const couche = L.layerGroup().addTo(carte);
+    const couleurs = { '18': 'orange', '19': 'red', '20': 'darkred' };
+
+    async function charger() {
+      // ?t= évite que le navigateur garde une ancienne version en cache
+      const texte = await (await fetch('conflits.csv?t=' + Date.now())).text();
+      const lignes = texte.trim().split('\n').slice(1);   // saute l'en-tête
+      couche.clearLayers();
+      for (const ligne of lignes) {
+        const [date, code, lieu, lat, lon, ...reste] = ligne.split(',');
+        const source = reste.join(',');
+        if (!lat || !lon) continue;
+        L.circleMarker([+lat, +lon], {
+          radius: 6, color: couleurs[code.slice(0, 2)] || 'red', fillOpacity: 0.7
+        }).bindPopup(`<b>${lieu}</b><br>${date} · code ${code}<br><a href="${source}" target="_blank">source</a>`)
+          .addTo(couche);
+      }
+      document.getElementById('info').textContent =
+        `${lignes.length} conflits (dernières 24 h) · ${new Date().toLocaleTimeString('fr-FR')}`;
+    }
+
+    charger();
+    setInterval(charger, 60 * 1000);   // relit le CSV chaque minute
+  </script>
+</body>
+</html>

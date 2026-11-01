@@ -1,0 +1,11 @@
+# Données générées par maj.sh
+donnees/
+conflits.csv
+conflits.tmp
+events.zip
+*.export.CSV
+
+# Fichiers personnels / système
+.DS_Store
+*.inetloc
+Risk Sentiment Letter.pdf
