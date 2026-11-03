@@ -5,6 +5,18 @@ conflits.tmp
 events.zip
 *.export.CSV
 
+# Pipeline (couche 1)
+data/
+.venv/
+__pycache__/
+*.pyc
+
+# Clés d'API (ACLED…)
+.env
+
+# Réglages locaux de Claude Code
+.claude/settings.local.json
+
 # Fichiers personnels / système
 .DS_Store
 *.inetloc

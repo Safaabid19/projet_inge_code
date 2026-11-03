@@ -1,6 +1,17 @@
 # Carte des conflits
 
-Mini application qui affiche sur une carte du monde les conflits récents, à partir des données [GDELT](https://www.gdeltproject.org/). GDELT est une base mondiale d'événements tirés de la presse.
+Projet data du cours d'ingénierie DevOps (rendu avant mi-décembre 2026). Il s'agit d'une chaîne automatisée qui **récupère** des données de conflits, les **prépare**, **contrôle leur qualité** et les **affiche** sur une carte.
+
+**Ambition** : croiser les conflits armés, les ressources stratégiques (cobalt, uranium, terres rares…) et les dépendances économiques des pays, pour répondre à trois questions :
+- Où se produisent les conflits violents ?
+- Quelles ressources sont présentes dans ces territoires ?
+- Existe-t-il un lien géographique ou statistique entre ressources et intensité des conflits ?
+
+Une corrélation ne prouve pas une causalité : la présence de cobalt dans une zone en conflit ne signifie pas que le cobalt est à l'origine du conflit.
+
+**Étape en cours : couche 1 (conflits seuls).** L'application affiche des événements de conflit **vérifiés**, toujours actifs et sans faits divers. Ils apparaissent en icônes colorées selon leur code CAMEO, avec des filtres temporels et un lien vers l'article source.
+
+> **État actuel : prototype.** La version décrite ci-dessous (`lancer.sh`, `maj.sh`, `carte.html`) fonctionne déjà. Elle affiche les conflits des dernières 24 h à partir de [GDELT](https://www.gdeltproject.org/), une base mondiale d'événements tirés de la presse. Elle sera remplacée par le pipeline décrit dans [Feuille de route](#feuille-de-route).
 
 ## Prérequis
 
@@ -53,16 +64,103 @@ python3 -m http.server 8000   # serveur local
 
 Ouvrir ensuite <http://localhost:8000/carte.html> dans un navigateur.
 
-## Fichiers du projet
+## Organisation des fichiers
+
+```
+projet/
+├── README.md                     ce fichier : présentation, lancement, organisation
+├── docs/                         documentation du projet
+│   ├── SKILL.md                  cahier des charges : objectifs, architecture cible, étapes, planning
+│   ├── info_var.md               référence des données GDELT, règles de nettoyage, score
+│   ├── analyse_gdelt.md          analyse de 308 fichiers GDELT et calibrage manuel du score
+│   └── solutions-filtrage-donnees.md   premières pistes de filtrage
+│
+├── lancer.sh                     prototype : lance la carte en une commande
+├── maj.sh                        prototype : collecte GDELT en boucle (24 h)
+├── carte.html                    prototype : carte Leaflet
+├── creer_carte.sh                prototype : recrée carte.html et maj.sh
+│
+├── python/                       code Python (bibliothèque standard uniquement)
+│   ├── gdelt_schema.py           module : noms des 61 colonnes, colonnes retenues
+│   ├── regles.py                 module : filtres, catégories d'acteurs, score, statuts
+│   ├── analyse_gdelt.py          analyse d'un dossier de fichiers GDELT → rapport Markdown
+│   ├── echantillon_calibrage.py  tirage de 100 événements à classer à la main
+│   └── evaluer_calibrage.py      précision et rappel du score d'après le classement manuel
+├── scripts/
+│   └── telecharger_echantillon.sh   téléchargement de fichiers GDELT pour l'analyse
+├── calibrage/
+│   └── echantillon_100_annote.csv   100 événements classés à la main
+│
+├── conflits.csv                  généré : conflits des dernières 24 h, lus par la carte
+├── donnees/                      généré : un fichier filtré par quart d'heure (prototype)
+└── data/                         généré : données d'analyse
+    ├── analyse/recent/           216 fichiers GDELT bruts (9 jours)
+    ├── analyse/mensuel/          92 fichiers GDELT bruts (24 mois)
+    ├── analyse/rapport_*.md      rapports détaillés de l'analyse
+    └── calibrage/brut/           fichiers bruts d'où vient l'échantillon
+```
+
+### Documentation (`docs/`)
+
+| Fichier | Contenu | À lire quand… |
+|---|---|---|
+| [SKILL.md](docs/SKILL.md) | Objectifs, architecture cible du pipeline, étapes, règles du projet, planning | On se demande ce qu'il reste à construire |
+| [info_var.md](docs/info_var.md) | Les 61 colonnes GDELT, les tables de codes CAMEO, les colonnes retenues, le score de pertinence | On touche au nettoyage ou au score |
+| [analyse_gdelt.md](docs/analyse_gdelt.md) | Étapes et résultats de l'analyse, calibrage manuel, règles révisées | On veut savoir pourquoi les règles sont ce qu'elles sont |
+| [solutions-filtrage-donnees.md](docs/solutions-filtrage-donnees.md) | Premières pistes pour écarter les faits divers et suivre les conflits durables | Pour l'historique des idées |
+
+Ordre de lecture conseillé : README → SKILL → info_var → analyse_gdelt.
+
+### Prototype de la carte (racine)
 
 | Fichier | Rôle |
 |---|---|
-| `lancer.sh` | Lance tout en une commande |
-| `maj.sh` | Télécharge et filtre les données GDELT des dernières 24 h, en boucle |
-| `carte.html` | Page web de la carte |
-| `conflits.csv` | Conflits actuels filtrés, lus par la carte |
-| `donnees/` | Un fichier filtré par quart d'heure GDELT (créé automatiquement) |
+| `lancer.sh` | Point d'entrée : lance `maj.sh`, démarre le serveur local, ouvre la carte. `Ctrl+C` arrête tout |
+| `maj.sh` | Télécharge et filtre les données GDELT des dernières 24 h, toutes les 15 min |
+| `carte.html` | Carte Leaflet : relit `conflits.csv` chaque minute |
 | `creer_carte.sh` | Recrée `carte.html` et `maj.sh` s'ils ont été supprimés |
+
+Ce prototype sera remplacé par le pipeline décrit dans la [feuille de route](#feuille-de-route).
+
+### Code d'analyse et de nettoyage (`python/`, `scripts/`)
+
+| Fichier | Rôle |
+|---|---|
+| `python/gdelt_schema.py` | **Module** : référence unique des colonnes. Aucun script n'utilise de numéro de colonne en dur |
+| `python/regles.py` | **Module** : règles de nettoyage et score. Les poids et seuils sont réunis en haut du fichier |
+| `python/analyse_gdelt.py` | Analyse descriptive d'un dossier de fichiers GDELT, avec un rapport Markdown |
+| `python/echantillon_calibrage.py` | Tirage de 100 événements à classer à la main (graine 42) |
+| `python/evaluer_calibrage.py` | Précision et rappel du score pour chaque seuil, d'après le classement manuel |
+| `scripts/telecharger_echantillon.sh` | Téléchargement de fichiers GDELT : `recent` (1 par heure) ou `mensuel` (1er du mois) |
+
+Les trois scripts d'analyse importent `gdelt_schema.py` et `regles.py` : il suffit de modifier une règle dans `regles.py` pour qu'elle s'applique partout.
+
+### Calibrage (`calibrage/`)
+
+| Fichier | Contenu |
+|---|---|
+| `calibrage/echantillon_100_annote.csv` | 100 événements tirés au hasard, avec le classement manuel (`Opinion` : y/n) et le classement corrigé (`opinion_revisee`) |
+
+### Données générées (ignorées par git)
+
+| Emplacement | Contenu | Recréé par |
+|---|---|---|
+| `conflits.csv`, `donnees/` | Données du prototype | `maj.sh` |
+| `data/analyse/recent/`, `data/analyse/mensuel/` | Fichiers GDELT bruts pour l'analyse | `scripts/telecharger_echantillon.sh` |
+| `data/analyse/rapport_*.md` | Rapports détaillés | `python/analyse_gdelt.py` |
+| `data/calibrage/brut/` | Fichiers bruts de l'échantillon de calibrage | Téléchargement du 03/11/2026 |
+
+Ces données peuvent être supprimées sans rien perdre : les scripts les recréent.
+
+### Reproduire l'analyse
+
+```bash
+bash scripts/telecharger_echantillon.sh recent 9
+bash scripts/telecharger_echantillon.sh mensuel 24
+python3 python/analyse_gdelt.py recent  data/analyse/recent  data/analyse/rapport_recent.md
+python3 python/analyse_gdelt.py mensuel data/analyse/mensuel data/analyse/rapport_mensuel.md
+python3 python/evaluer_calibrage.py calibrage/echantillon_100_annote.csv data/calibrage/brut data/analyse/recent
+```
 
 ## Dépannage
 
@@ -70,6 +168,46 @@ Ouvrir ensuite <http://localhost:8000/carte.html> dans un navigateur.
 - **La carte est vide** : attendre quelques secondes le premier téléchargement, puis vérifier que `conflits.csv` contient des lignes.
 - **« échec du téléchargement »** : vérifier la connexion internet.
 
+## Feuille de route
+
+Le prototype sera remplacé par des scripts modulaires, chacun chargé d'une seule étape. Détail complet dans [docs/SKILL.md](docs/SKILL.md).
+
+```
+installer.sh                    crée .venv, installe requirements.txt
+tout_lancer.sh                  enchaîne les étapes ci-dessous
+  ├─ scripts/01_recuperer.sh    récupère GDELT (+ ACLED, UCDP, OCHA)  ──► data/brut/
+  ├─ scripts/02_preparer.sh     python/preparer.py : nettoyage, filtres ──► data/prepare/
+  ├─ scripts/03_controler.sh    python/controle_qualite.py : contrôles,
+  │                             statut de validation, rapport          ──► data/valide/
+  └─ scripts/04_afficher.sh     streamlit run app/app.py
+```
+
+Variables extraites pour chaque événement :
+
+| Variable | Rôle |
+|---|---|
+| `event_id` | Identifiant de l'événement |
+| `date_event` | Date supposée des faits |
+| `date_detection` | Date de détection par GDELT |
+| `cameo_code` | Catégorie de violence |
+| `latitude`, `longitude` | Localisation |
+| `geo_precision` | Précision géographique |
+| `source_url` | Article d'origine |
+| `source_count` | Nombre de sources indépendantes |
+| `validation_status` | Niveau de validation : `rejete`, `non_verifie`, `corrobore`, `confirme` |
+| `validated_at` | Date de la dernière vérification |
+
+| Période | Objectif |
+|---|---|
+| Début novembre | Installation, récupération GDELT, schéma des variables |
+| Mi-novembre | Préparation (filtres faits divers, conflits actifs) et contrôle qualité |
+| Fin novembre | Interface Streamlit et script d'orchestration |
+| Début décembre | Croisement avec ACLED ou UCDP, tests, documentation |
+| Mi-décembre | Rendu |
+
+Ensuite : couche 2 (ressources stratégiques en échelle de chaleur par pays, fiche pays au clic), puis couche 3 (dépendances économiques).
+
 ## Limites
 
-GDELT classe les événements automatiquement à partir des articles, donc les données contiennent du bruit. Par exemple, un article d'histoire sur le « Boston Massacre » peut apparaître comme un combat à Boston.
+- GDELT classe les événements automatiquement à partir des articles, donc les données contiennent du bruit. Par exemple, un article d'histoire sur le « Boston Massacre » peut apparaître comme un combat à Boston. Le contrôle qualité prévu (couche 1) sert à corriger ce problème.
+- Le prototype n'affiche que les 24 dernières heures, et pas encore les conflits durables.
