@@ -1,6 +1,6 @@
 ---
 name: carte-conflits
-description: Construit et fait évoluer le projet data « Carte des conflits » (cours d'ingénierie DevOps) : un pipeline automatisé de scripts bash et Python qui récupère les événements de conflit (GDELT, ACLED, UCDP, OCHA), les nettoie, contrôle leur qualité et les affiche dans une application Streamlit. Couche 1 en cours (conflits seuls) ; couches suivantes : ressources stratégiques et dépendances économiques. À utiliser quand on parle de la carte, du pipeline, de GDELT, ACLED, UCDP, des scripts bash, du contrôle qualité, de Streamlit, des faits divers à écarter ou des matières premières.
+description: Construit et fait évoluer le projet data « Carte des conflits » (cours d'ingénierie DevOps) : un pipeline automatisé de scripts bash et Python qui récupère les événements de conflit (GDELT, ACLED, UCDP, OCHA), les nettoie, contrôle leur qualité et les affiche dans une application Streamlit. Couche 1 en cours (conflits seuls) ; couches suivantes : ressources stratégiques et dépendances économiques. À utiliser quand on parle de la carte, du pipeline, de GDELT, ACLED, UCDP, des scripts bash, du contrôle qualité, de Streamlit, des faits divers à écarter, des conflits nommés ou des matières premières. Modèle visé : une carte des conflits nommés, sur le principe de guerillamap.com.
 ---
 
 # Projet data : carte des conflits
@@ -37,15 +37,34 @@ Une application de visualisation géopolitique qui croise les **conflits armés*
 
 ## Couche 1 : application des conflits
 
-### Objectif
+### Objectif final : afficher les conflits, pas les articles
 
-Une application simple et opérationnelle :
-- les événements de conflit affichés en **icônes géolocalisées** ;
+La carte doit montrer **les conflits principaux en cours**, chacun avec son **nom** et des **informations de synthèse**. Elle ne doit pas montrer une liste de points, un par article. Le modèle visé est une carte comme [guerillamap.com](https://guerillamap.com) : on lit d'un coup d'œil quels conflits sont actifs et où.
+
+Pour chaque conflit affiché :
+
+| Information | Exemple |
+|---|---|
+| **Nom usuel** | Guerre civile au Soudan |
+| **Type** | Guerre civile, interétatique, insurrection, guerre asymétrique… |
+| **Belligérants** | Forces armées soudanaises contre Forces de soutien rapide (RSF) |
+| **Zone touchée** | Régions concernées (Darfour, Khartoum, Kordofan…), colorées selon l'intensité |
+| **Depuis quand** | Avril 2023 |
+| **Activité récente** | Nombre d'événements sur 7 et 30 jours, tendance (hausse, baisse) |
+| **Résumé** | Une ou deux phrases sur la situation actuelle |
+| **Sources** | Les derniers articles marquants, avec leur lien |
+
+Les articles ne disparaissent pas : ils servent de **preuves** à l'intérieur de la fiche d'un conflit.
+
+On garde uniquement des **données vérifiées** et des **conflits toujours actifs**, pas seulement les plus récents, et **pas de faits divers**.
+
+### Étape intermédiaire (première version de l'application)
+
+Avant les conflits nommés, une version simple et opérationnelle :
+- les événements ou foyers de conflit affichés en **icônes géolocalisées** ;
 - une **couleur selon le code CAMEO** ;
 - des **filtres temporels** ;
 - un **accès à l'article source**.
-
-On garde uniquement des **données vérifiées** et des **conflits toujours actifs**, pas seulement les plus récents, et **pas de faits divers**.
 
 ### Architecture cible
 
@@ -142,7 +161,64 @@ L'application n'affiche par défaut que `corrobore` et `confirme`.
 
 **Rapport** : `data/qualite/rapport_<horodatage>.md`. Il contient le nombre de lignes à chaque étape, le nombre de lignes rejetées par règle, la répartition des statuts et quelques exemples rejetés. Il permet de vérifier qu'un filtre n'élimine pas tout.
 
+### Étape 4 bis : des événements aux conflits nommés
+
+#### Démarche
+
+| # | Étape | Entrée → sortie | État |
+|---|---|---|---|
+| 1 | **Nettoyer les événements** : codes de faits divers, blogs et tribunes, criminalité locale, relocalisation des événements placés à tort aux États-Unis | Fichiers GDELT → événements propres (`python/regles.py`, `nettoyer`) | **Fait** (voir `docs/info_var.md`) |
+| 2 | **Noter chaque événement** (score sur 100, seuil d'affichage 50, calibré à la main) | Événements propres → événements retenus | **Fait** (voir `docs/analyse_gdelt.md`) |
+| 3 | **Regrouper par région** en foyers ; un foyer est un « conflit récurrent » s'il revient au moins 3 jours, dans au moins 5 articles, avec une zone active | Événements retenus → `data/synthese/foyers.csv` (`python/synthese.py`) | **Fait** (37 conflits récurrents sur 9 jours) |
+| 4 | **Constituer une liste de référence des conflits en cours** : nom, type, pays, régions, belligérants, groupes connus, mots-clés, date de début | Sources publiques → `ref/conflits.csv` | À faire |
+| 5 | **Rattacher chaque événement à un conflit** de la liste | Événements retenus + `ref/conflits.csv` → `python/conflits.py` | À faire |
+| 6 | **Calculer la fiche de chaque conflit** : régions touchées, activité sur 7 et 30 jours, tendance, derniers articles marquants | → `data/synthese/conflits.csv` | À faire |
+| 7 | **Résumer chaque conflit** en une ou deux phrases avec un LLM local (Ollama) | Titres des articles du conflit → colonne `resume` | Code prêt (`synthese.py --llm`), Ollama à installer |
+| 8 | **Afficher les conflits sur la carte** : une zone colorée par conflit, une fiche au clic, une légende par conflit | `conflits.csv` → `app/app.py` | À faire |
+| 9 | **Repérer les conflits absents de la liste** : foyers récurrents non rattachés, proposés pour ajout | Événements non rattachés → rapport | À faire |
+| 10 | **Mesurer la qualité** : part des événements affichés qui sont rattachés, vérification à la main d'un échantillon par conflit | → rapport qualité | À faire |
+
+**Règle de rattachement** (étape 5), dans l'ordre :
+1. un **groupe connu** de l'acteur correspond (`HMS` → Israël–Hamas, `TAL` → Afghanistan) ;
+2. le **couple de pays** des acteurs correspond (RUS + UKR → Russie–Ukraine) ;
+3. le **pays du lieu** correspond et le **titre** contient un mot-clé du conflit (`rsf`, `darfur` → Soudan) ;
+4. sinon l'événement est « non rattaché » (étape 9).
+
+**Exemple de `ref/conflits.csv`** :
+
+| id | nom | type | pays (FIPS) | belligérants / groupes | mots-clés | début |
+|---|---|---|---|---|---|---|
+| `rus-ukr` | Guerre Russie–Ukraine | interétatique | UP, RS | RUS, UKR | ukrain, kyiv, donbas, kherson | 2022 |
+| `isr-gaza` | Guerre Israël–Hamas | asymétrique | IS, GZ, WE | ISR, HMS, PSE | gaza, hamas, idf, west-bank | 2023 |
+| `soudan` | Guerre civile au Soudan | guerre civile | SU | SDN, RSF | rsf, darfur, khartoum, el-fasher | 2023 |
+| `yemen` | Guerre au Yémen | guerre civile internationalisée | YM, SA | YEM, SAU, Houthis | houthi, sanaa, aden | 2014 |
+| `sahel` | Insurrections djihadistes au Sahel | insurrection | ML, UV, NG | JNIM, EIGS | jnim, sahel, mali, burkina | 2012 |
+
+Point de départ : les foyers déjà détectés (Gaza et Cisjordanie, Iran, Ukraine, Yémen et Arabie saoudite, Soudan, Éthiopie, Somalie, Nigeria, Pakistan, Afghanistan), plus les conflits mal couverts par GDELT (RDC, Birmanie, Sahel, Haïti). La liste se relit et se met à jour à la main, environ une fois par mois.
+
+#### Pistes envisagées
+
+| Piste | Principe | Avantages | Inconvénients | Décision |
+|---|---|---|---|---|
+| **A. Liste de référence + règles** | `ref/conflits.csv` tiré d'UCDP et de Wikipédia, rattachement par groupe, couple de pays et mots-clés | Noms fiables et stables, aucune invention, rattachement explicable et testable | Liste à tenir à jour à la main | **Retenue** (base) |
+| **B. Nom généré par le couple d'acteurs** | Regrouper par couple de pays ou de groupes (RUS–UKR, ISR–IRN) et nommer « Russie – Ukraine » | Rien à maintenir, détecte un nouveau conflit | Noms pauvres ; guerres civiles mal nommées (« armée » contre « rebelles ») ; couples absurdes dus au bruit | **Complément** : repérer les conflits absents de la liste |
+| **C. LLM qui choisit dans la liste** | Ollama reçoit les titres d'un foyer et la liste, et répond par un `id` ou « autre » ; pour « autre », il propose un nom, à valider à la main | Tranche les cas ambigus (Téhéran : guerre ou élections ?) ; risque d'invention limité, car la réponse est fermée | Plus lent ; dépend de la qualité du modèle en français | **Complément** : cas ambigus et résumés |
+| D. LLM qui nomme librement | Le modèle invente le nom du conflit à partir des titres | Aucun travail préalable | Noms instables d'une exécution à l'autre, inventions possibles, non vérifiable | Écartée |
+| E. Regroupement thématique automatique (clustering des titres) | Regrouper les articles par similarité de texte, sans liste | Indépendant de la géographie | Lourd à mettre en place, résultats difficiles à expliquer pour un projet de cours | Écartée pour l'instant |
+
+**Sources pour la liste de référence :**
+- **UCDP** (Uppsala) : conflits armés nommés, belligérants, identifiants, données libres. C'est la référence académique.
+- **Wikipédia**, « Liste des conflits armés en cours » : noms usuels, pays, bilans. Licence CC BY-SA, à citer.
+- **ACLED** : pas de noms de conflits, mais les noms des acteurs, utiles pour les mots-clés.
+- **CrisisWatch** (International Crisis Group) : point mensuel sur les crises, pour la mise à jour.
+
+**LLM gratuit** : **Ollama**, libre et gratuit, qui tourne sur l'ordinateur. Pas de clé, pas de limite, rien n'est envoyé sur internet. On envoie au modèle les **titres** des articles, tirés des adresses, et non le texte complet : c'est rapide, et ça évite les murs payants et les questions de droits. Détail et autres options dans `docs/synthese_conflits.md`.
+
 ### Étape 5 : interface Streamlit (`app/app.py`)
+
+**Cible** (après l'étape 4 bis) : une **zone par conflit**, colorée selon l'intensité. La légende et les filtres sont par conflit. Au clic, une **fiche** s'ouvre, avec les informations listées dans « Objectif final ». Les articles n'apparaissent que dans la fiche.
+
+**Première version** (étape intermédiaire) :
 
 - Carte : `folium` + `streamlit-folium`, qui gèrent bien les icônes et les popups avec lien. Autre option : `pydeck` (IconLayer).
 - **Icônes colorées selon le code CAMEO**, avec une légende : par exemple 18x agression, 19x combat, 194/195 artillerie et frappes aériennes, 20x violence de masse.
@@ -180,10 +256,10 @@ L'application n'affiche par défaut que `corrobore` et `confirme`.
 
 | Période | Objectif |
 |---|---|
-| Début novembre | `installer.sh`, `01_recuperer.sh` (GDELT), schéma des variables |
-| Mi-novembre | `preparer.py` (filtres faits divers, conflits actifs) et `controle_qualite.py` avec rapport |
-| Fin novembre | `app/app.py` Streamlit (icônes, filtres, popups) et `tout_lancer.sh` |
-| Début décembre | ACLED ou UCDP pour le statut `confirme`, tests, README, nettoyage du prototype |
+| Début novembre | Analyse des données GDELT, règles de nettoyage, score calibré, foyers de conflit (**fait**) ; `installer.sh`, `01_recuperer.sh` |
+| Mi-novembre | `ref/conflits.csv` (liste de référence) et `python/conflits.py` (rattachement, fiche par conflit) ; installation d'Ollama et résumés ; `preparer.py`, `controle_qualite.py` |
+| Fin novembre | `app/app.py` Streamlit : zones par conflit, fiches, filtres ; `tout_lancer.sh` |
+| Début décembre | Repérage des conflits absents de la liste, ACLED ou UCDP pour le statut `confirme`, tests, README, nettoyage du prototype |
 | Mi-décembre | Rendu |
 
 ## Plus tard : couches 2 et 3

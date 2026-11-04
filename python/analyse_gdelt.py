@@ -153,7 +153,11 @@ def analyser(mode, dossier, sortie):
     r += [f"- Part des candidats situés aux États-Unis : {pct(us, n)}", ""]
 
     # 2. Entonnoir des règles
-    filtre = [e for e in evts if R.passe_filtre_strict(e)]
+    strict = [e for e in evts if R.passe_filtre_strict(e)]
+    sans_blog = [e for e in strict if not R.est_blog(e)]
+    sans_crime = [e for e in sans_blog if not R.est_crime_local(e)]
+    filtre = [R.relocaliser(e) for e in sans_crime]
+    nb_reloc = sum(1 for e in filtre if e.get("lieu_corrige"))
     jours = sorted({e["DATEADDED"][:8] for e in filtre})
     zone_jours = defaultdict(set)
     for e in filtre:
@@ -169,7 +173,9 @@ def analyser(mode, dossier, sortie):
     r += ["## 2. Entonnoir des règles", "",
           tableau(["Étape", "Évènements", "Part des candidats", "Étiquette faible"], [
               ["Candidats (18/19/20 localisés)", n, "100 %", composition(evts)],
-              ["Après filtre strict (faits divers retirés)", len(filtre), pct(len(filtre), n), composition(filtre)],
+              ["Après filtre strict (codes de faits divers retirés)", len(strict), pct(len(strict), n), composition(strict)],
+              ["Après retrait des blogs et tribunes", len(sans_blog), pct(len(sans_blog), n), composition(sans_blog)],
+              ["Après retrait de la criminalité locale (titre)", len(sans_crime), pct(len(sans_crime), n), composition(sans_crime)],
               [f"Score ≥ {nv} (`non_verifie` ou mieux)", sum(1 for s, _ in notes if s >= nv),
                pct(sum(1 for s, _ in notes if s >= nv), n), composition([e for s, e in notes if s >= nv])],
               [f"Score ≥ {co} (`corrobore`, affiché)", sum(1 for s, _ in notes if s >= co),
@@ -177,6 +183,9 @@ def analyser(mode, dossier, sortie):
               ["Score ≥ 60 (haute confiance)", sum(1 for s, _ in notes if s >= 60),
                pct(sum(1 for s, _ in notes if s >= 60), n), composition([e for s, e in notes if s >= 60])],
           ]), ""]
+    r += [f"- Évènements relocalisés (situés aux États-Unis, acteur étranger) : {nb_reloc} ({pct(nb_reloc, len(filtre))} des évènements gardés)",
+          "- Attention : l'étiquette faible repose sur des mots du titre proches de ceux du filtre « criminalité locale » ;"
+          " elle surestime donc l'effet de ce filtre. Voir l'évaluation sur le classement manuel.", ""]
     bins = Counter(min(int(s // 10) * 10, 90) for s, _ in notes)
     r += ["### Distribution du score (après filtre strict)", "",
           tableau(["Score", "Évènements", "Étiquette faible"],
@@ -231,7 +240,7 @@ def analyser(mode, dossier, sortie):
         lignes = []
         for m in sorted(par_mois):
             es = par_mois[m]
-            fl = [e for e in es if R.passe_filtre_strict(e)]
+            fl = [x for x in (R.nettoyer(e) for e in es) if x]
             ar = [e for e in fl if R.categorie_acteurs(e) == "arme"]
             sc = [R.score(e)[0] for e in fl]
             top3 = ", ".join(pays.get(k, k) for k, _ in Counter(e["ActionGeo_CountryCode"] for e in ar).most_common(3))

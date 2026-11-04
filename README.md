@@ -1,6 +1,6 @@
 # Carte des conflits
 
-Projet data du cours d'ingénierie DevOps (rendu avant mi-décembre 2026). Il s'agit d'une chaîne automatisée qui **récupère** des données de conflits, les **prépare**, **contrôle leur qualité** et les **affiche** sur une carte.
+Projet data du cours d'ingénierie DevOps (rendu avant mi-décembre 2026). Il s'agit d'une chaîne automatisée qui **récupère** des données de conflits, les **prépare**, **contrôle leur qualité** et les **affiche** sur une carte. L'idée est de se rapprocher le plus possible du concept du site "https://guerillamap.com" dans le cadre du projet.
 
 **Ambition** : croiser les conflits armés, les ressources stratégiques (cobalt, uranium, terres rares…) et les dépendances économiques des pays, pour répondre à trois questions :
 - Où se produisent les conflits violents ?
@@ -72,7 +72,8 @@ projet/
 ├── docs/                         documentation du projet
 │   ├── SKILL.md                  cahier des charges : objectifs, architecture cible, étapes, planning
 │   ├── info_var.md               référence des données GDELT, règles de nettoyage, score
-│   ├── analyse_gdelt.md          analyse de 308 fichiers GDELT et calibrage manuel du score
+│   ├── analyse_gdelt.md          analyse de 308 fichiers GDELT, calibrage manuel, filtres du 4 novembre
+│   ├── synthese_conflits.md      carte synthétique : foyers de conflit et résumés par LLM
 │   └── solutions-filtrage-donnees.md   premières pistes de filtrage
 │
 ├── lancer.sh                     prototype : lance la carte en une commande
@@ -82,10 +83,14 @@ projet/
 │
 ├── python/                       code Python (bibliothèque standard uniquement)
 │   ├── gdelt_schema.py           module : noms des 61 colonnes, colonnes retenues
-│   ├── regles.py                 module : filtres, catégories d'acteurs, score, statuts
+│   ├── regles.py                 module : filtres, relocalisation, catégories d'acteurs, score, statuts
 │   ├── analyse_gdelt.py          analyse d'un dossier de fichiers GDELT → rapport Markdown
 │   ├── echantillon_calibrage.py  tirage de 100 événements à classer à la main
-│   └── evaluer_calibrage.py      précision et rappel du score d'après le classement manuel
+│   ├── evaluer_calibrage.py      précision et rappel du score d'après le classement manuel
+│   ├── construire_ref_pays.py    construit ref/pays.csv à partir des données
+│   └── synthese.py               regroupe les événements en foyers de conflit et les résume
+├── ref/
+│   └── pays.csv                  pays : code CAMEO, code FIPS, nom, centre (relocalisation)
 ├── scripts/
 │   └── telecharger_echantillon.sh   téléchargement de fichiers GDELT pour l'analyse
 ├── calibrage/
@@ -97,7 +102,8 @@ projet/
     ├── analyse/recent/           216 fichiers GDELT bruts (9 jours)
     ├── analyse/mensuel/          92 fichiers GDELT bruts (24 mois)
     ├── analyse/rapport_*.md      rapports détaillés de l'analyse
-    └── calibrage/brut/           fichiers bruts d'où vient l'échantillon
+    ├── calibrage/brut/           fichiers bruts d'où vient l'échantillon
+    └── synthese/foyers.csv       foyers de conflit (carte synthétique)
 ```
 
 ### Documentation (`docs/`)
@@ -107,6 +113,7 @@ projet/
 | [SKILL.md](docs/SKILL.md) | Objectifs, architecture cible du pipeline, étapes, règles du projet, planning | On se demande ce qu'il reste à construire |
 | [info_var.md](docs/info_var.md) | Les 61 colonnes GDELT, les tables de codes CAMEO, les colonnes retenues, le score de pertinence | On touche au nettoyage ou au score |
 | [analyse_gdelt.md](docs/analyse_gdelt.md) | Étapes et résultats de l'analyse, calibrage manuel, règles révisées | On veut savoir pourquoi les règles sont ce qu'elles sont |
+| [synthese_conflits.md](docs/synthese_conflits.md) | Regroupement en foyers de conflit, résumés par un LLM gratuit (Ollama) | On travaille sur la carte synthétique |
 | [solutions-filtrage-donnees.md](docs/solutions-filtrage-donnees.md) | Premières pistes pour écarter les faits divers et suivre les conflits durables | Pour l'historique des idées |
 
 Ordre de lecture conseillé : README → SKILL → info_var → analyse_gdelt.
@@ -127,13 +134,16 @@ Ce prototype sera remplacé par le pipeline décrit dans la [feuille de route](#
 | Fichier | Rôle |
 |---|---|
 | `python/gdelt_schema.py` | **Module** : référence unique des colonnes. Aucun script n'utilise de numéro de colonne en dur |
-| `python/regles.py` | **Module** : règles de nettoyage et score. Les poids et seuils sont réunis en haut du fichier |
+| `python/regles.py` | **Module** : règles de nettoyage (codes, blogs, criminalité locale), relocalisation et score. Les poids, seuils et listes de mots sont réunis dans ce fichier |
 | `python/analyse_gdelt.py` | Analyse descriptive d'un dossier de fichiers GDELT, avec un rapport Markdown |
 | `python/echantillon_calibrage.py` | Tirage de 100 événements à classer à la main (graine 42) |
 | `python/evaluer_calibrage.py` | Précision et rappel du score pour chaque seuil, d'après le classement manuel |
+| `python/construire_ref_pays.py` | Construit `ref/pays.csv` (correspondance des codes pays et centres) à partir des données |
+| `python/synthese.py` | Regroupe les événements retenus en foyers de conflit et les résume (titres, ou LLM local avec `--llm`) |
+| `ref/pays.csv` | Table de référence des pays, commitée : utilisée par la relocalisation |
 | `scripts/telecharger_echantillon.sh` | Téléchargement de fichiers GDELT : `recent` (1 par heure) ou `mensuel` (1er du mois) |
 
-Les trois scripts d'analyse importent `gdelt_schema.py` et `regles.py` : il suffit de modifier une règle dans `regles.py` pour qu'elle s'applique partout.
+Les scripts d'analyse importent `gdelt_schema.py` et `regles.py` : il suffit de modifier une règle dans `regles.py` pour qu'elle s'applique partout.
 
 ### Calibrage (`calibrage/`)
 
@@ -149,6 +159,7 @@ Les trois scripts d'analyse importent `gdelt_schema.py` et `regles.py` : il suff
 | `data/analyse/recent/`, `data/analyse/mensuel/` | Fichiers GDELT bruts pour l'analyse | `scripts/telecharger_echantillon.sh` |
 | `data/analyse/rapport_*.md` | Rapports détaillés | `python/analyse_gdelt.py` |
 | `data/calibrage/brut/` | Fichiers bruts de l'échantillon de calibrage | Téléchargement du 03/11/2026 |
+| `data/synthese/foyers.csv` | Foyers de conflit | `python/synthese.py` |
 
 Ces données peuvent être supprimées sans rien perdre : les scripts les recréent.
 
@@ -160,6 +171,8 @@ bash scripts/telecharger_echantillon.sh mensuel 24
 python3 python/analyse_gdelt.py recent  data/analyse/recent  data/analyse/rapport_recent.md
 python3 python/analyse_gdelt.py mensuel data/analyse/mensuel data/analyse/rapport_mensuel.md
 python3 python/evaluer_calibrage.py calibrage/echantillon_100_annote.csv data/calibrage/brut data/analyse/recent
+python3 python/construire_ref_pays.py data/analyse/recent ref/pays.csv     # seulement pour reconstruire la table des pays
+python3 python/synthese.py data/analyse/recent data/synthese/foyers.csv   # ajouter --llm si Ollama est installé
 ```
 
 ## Dépannage

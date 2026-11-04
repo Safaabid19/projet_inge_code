@@ -30,7 +30,7 @@ Analyse du 3 novembre 2026. Objectif : construire des règles de nettoyage robus
 | 24 derniers mois | Score révisé, seuil 60 | 1 606 | 50,2 % | 4,9 % | — |
 | 24 derniers mois | **Score calibré, seuil 50 (retenu)** | **3 108** | **45,3 %** | **7,4 %** | — |
 
-Au seuil de 60, le score divise par 4 la part de faits divers par rapport aux données brutes. Le seuil retenu, 50, en garde un peu plus mais récupère beaucoup plus de vrais conflits : sur l'échantillon classé à la main, sa précision est de 54 % pour un rappel de 79 % (voir « Calibrage manuel »). Il reste du bruit (articles d'opinion, jeux vidéo, finance), que l'étiquette faible ne détecte pas toujours.
+Au seuil de 60, le score divise par 4 la part de faits divers par rapport aux données brutes. Le seuil retenu, 50, en garde un peu plus mais récupère beaucoup plus de vrais conflits : sur l'échantillon classé à la main, avec les filtres du 4 novembre, sa précision est de 56 % pour un rappel de 79 % (voir « Calibrage manuel » et « Filtres du 4 novembre »). Il reste du bruit (articles d'opinion, jeux vidéo, finance), que l'étiquette faible ne détecte pas toujours.
 
 ---
 
@@ -247,6 +247,85 @@ Avec le classement d'origine (16 pertinents), le seuil de 50 donne 43 % de préc
 
 **Limite** : 19 pertinents, c'est peu. Avec un si petit échantillon, la précision et le rappel ont une marge d'erreur d'environ ±10 à 20 points. Un deuxième échantillon de 100 permettrait de confirmer le seuil.
 
+## Filtres du 4 novembre
+
+Quatre demandes, pour une carte qui montre **où ont lieu les conflits** :
+1. enlever les blogs ;
+2. placer un article sur la Russie en Russie, même si la source est américaine ;
+3. supprimer les faits divers et les gangs locaux ;
+4. obtenir une carte synthétique.
+
+Les règles sont décrites dans [info_var.md](info_var.md), section « Filtres sur la source et relocalisation », et la synthèse dans [synthese_conflits.md](synthese_conflits.md).
+
+### Ce que les données ont montré avant d'écrire les règles
+
+| Question | Mesure (9 jours) | Conséquence |
+|---|---|---|
+| Combien de blogs ? | 0 article sur blogspot, wordpress, substack ou medium. Le mot « blog » touche surtout des **live-blogs** de médias (Middle East Eye sur Gaza : 47 % de conflits) | Garder les live-blogs, retirer tribunes, éditoriaux et chroniques (`/commentary/`, `/editorial/` : 3 % de conflits) |
+| Combien d'événements mal placés aux États-Unis ? | 501 événements situés aux États-Unis avec un acteur étranger ; 203 ont un lieu d'acteur hors des États-Unis | Relocaliser vers le lieu de l'acteur, sinon vers le centre de son pays |
+| Peut-on relier code d'acteur et pays ? | Codes différents (CAMEO `IRN` / FIPS `IR`) | Table `ref/pays.csv` construite à partir des données (199 pays) |
+
+### Entonnoir avec les nouveaux filtres
+
+| Étape | 9 jours | 24 mois |
+|---|---|---|
+| Candidats | 14 431 | 9 135 |
+| Après codes de faits divers | 11 763 | 7 624 |
+| Après blogs et tribunes | 11 593 (−170) | 7 557 (−67) |
+| Après criminalité locale | **9 610 (−1 983)** | **6 423 (−1 134)** |
+| Relocalisés | 388 (4 %) | 313 (5 %) |
+| Score ≥ 50 (affiché) | 4 369 | 2 970 |
+
+L'étiquette faible ne peut pas évaluer le filtre « criminalité locale » : elle repose sur des mots du titre très proches de ceux du filtre, ce qui reviendrait à le noter avec sa propre grille. L'évaluation se fait donc sur le classement manuel.
+
+### Évaluation sur le classement manuel (100 événements, 19 pertinents)
+
+**Ce que chaque filtre retire :**
+- **Criminalité locale** : 35 événements, **tous non pertinents**. Exemples : « St. Paul man charged in Green Line shooting », « Montana man arrested… », « gynecologist accused of sexually assaulting… ».
+- **Blogs et tribunes** : 4 événements. Trois chroniques et pages de liste non pertinentes, et une erreur : la frappe de l'armée birmane (n° 88), rangée par le site dans `/category/world/`. La règle `/category/` a donc été retirée ; la frappe est gardée.
+- **Relocalisation** : 5 événements déplacés.
+  - Une tribune sur l'Ukraine (pertinente) part de Washington vers la Russie, donc dans la zone du conflit.
+  - Un article de 2012 sur l'attaque de Benghazi part vers la Libye.
+  - Trois articles d'économie partent vers le Panama, le Japon et la Chine. Ils restent sous le seuil.
+
+**Effet sur le tri :**
+
+Comparaison **à règles de zones identiques** : seuls les filtres du 4 novembre (blogs, criminalité locale, relocalisation) changent entre les deux colonnes.
+
+| Seuil | Sans les filtres du 4 nov. : précision | Rappel | Avec les filtres : précision | Rappel |
+|---|---|---|---|---|
+| Filtres seuls (aucun seuil) | 22 % (18 / 83) | 95 % | **32 %** (18 / 56) | 95 % |
+| 40 | 41 % (17 / 41) | 89 % | **49 %** (17 / 35) | 89 % |
+| **50** | 52 % (14 / 27) | 74 % | **56 %** (15 / 27) | **79 %** |
+| 60 | 69 % (9 / 13) | 47 % | **71 %** (10 / 14) | **53 %** |
+
+Entre parenthèses : événements pertinents affichés / événements affichés. Le rappel se calcule sur les 19 pertinents.
+
+**Au seuil de 50**, quatre articles changent de côté :
+
+| N° | Classement | Score sans → avec | Raison |
+|---|---|---|---|
+| 25 | Pertinent | 43 → **63** | Tribune sur l'Ukraine, relocalisée de Washington vers la Russie : elle passe au-dessus du seuil |
+| 8 | Non pertinent | 54 → retiré | « Un gouverneur demande la peine de mort pour les ravisseurs » : filtre criminalité locale |
+| 78 | Non pertinent | 56 → retiré | Soirée électorale dans un pub : filtre criminalité locale |
+| 91 | Non pertinent | 40 → **57** | Article d'économie sur la Chine, relocalisé vers Pékin : nouvelle fausse alerte |
+
+Bilan au seuil de 50 : un conflit retrouvé, deux fausses alertes en moins, une fausse alerte en plus. La précision passe de 52 % à 56 %, et le rappel de 74 % à 79 %.
+
+Les filtres retirent 27 événements de l'échantillon avant le score, sans perdre aucun événement pertinent. La précision progresse à tous les seuils, et le rappel progresse ou reste stable.
+
+Avec 19 pertinents, un seul article qui change de côté fait varier la précision d'environ 2 points et le rappel d'environ 5 points : ces écarts sont des tendances, pas des certitudes.
+
+Une version précédente de ce tableau comparait des calculs faits avec deux définitions différentes des zones actives. Elle donnait « 54 % → 56 % de précision, rappel stable à 79 % ».
+
+### Pays des événements armés, avant et après les filtres du 4 novembre
+
+Sur les 9 jours, les événements armés situés aux États-Unis passent de 204 à 154, sous l'effet surtout de la relocalisation. Ailleurs, les chiffres montent : Israël (232 → 257), l'Iran (106 → 125), le Nigeria (76 → 89) et l'Ukraine (42 → 52).
+
+### Carte synthétique
+
+Voir [synthese_conflits.md](synthese_conflits.md). Sur 9 jours, les 4 369 événements affichés forment **558 foyers**, dont **37 conflits récurrents** : Gaza, Iran, Ukraine, Yémen, Arabie saoudite, Soudan, Éthiopie, Somalie, Nigeria, Pakistan, Afghanistan… Les résumés par LLM passent par Ollama (gratuit, local), pas encore installé.
+
 ## Limites
 
 - **Étiquette faible** : basée sur les adresses des articles, elle ne remplace pas une lecture.
@@ -256,6 +335,8 @@ Avec le classement d'origine (16 pertinents), le seuil de 50 donne 43 % de préc
 - **Corpus mensuel** : un seul jour par mois, donc un instantané, pas une moyenne mensuelle.
 
 ## Prochaines étapes
+
+0. ~~Enlever les blogs, relocaliser, supprimer les faits divers, carte synthétique~~ : fait le 4 novembre (voir « Filtres du 4 novembre »). Installer Ollama pour les résumés.
 
 1. ~~Remplir le classement manuel~~ : fait (voir « Calibrage manuel »). **Trancher les cas ambigus** (analyses de guerre, diplomatie, violence armée non étatique), puis classer un **deuxième échantillon** de 100 pour confirmer le seuil.
 2. **Télécharger la table Mentions** et remplacer la composante « importance » par la confiance d'extraction, et la couverture par le nombre de sources distinctes sur 48 h.

@@ -276,7 +276,7 @@ Les numéros de colonne de cette table sont déduits de l'ordre du codebook. Les
 
 ## Colonnes retenues pour le nettoyage
 
-Sur les 61 colonnes, le projet n'en garde que 32 (liste dans `python/gdelt_schema.py`, `COLONNES_UTILES`). Les autres (dates en double, ethnie, religion, lieux des acteurs, `NumMentions`…) sont ignorées.
+Sur les 61 colonnes, le projet n'en garde que 44 (liste dans `python/gdelt_schema.py`, `COLONNES_UTILES`). Les autres (dates en double, ethnie, religion, `NumMentions`…) sont ignorées.
 
 | Groupe | Colonnes gardées |
 |---|---|
@@ -285,6 +285,7 @@ Sur les 61 colonnes, le projet n'en garde que 32 (liste dans `python/gdelt_schem
 | Acteur 2 | 18 `Actor2CountryCode`, 19 `Actor2KnownGroupCode`, 23-25 `Actor2Type1Code` à `Type3Code` |
 | Action | 26 `IsRootEvent`, 27 `EventCode`, 28 `EventBaseCode`, 29 `EventRootCode`, 30 `QuadClass`, 31 `GoldsteinScale`, 33 `NumSources`, 34 `NumArticles`, 35 `AvgTone` |
 | Lieu de l'action | 52 `ActionGeo_Type` à 58 `ActionGeo_Long` |
+| Lieux des acteurs (relocalisation) | 36-42 `Actor1Geo_Type` à `Actor1Geo_Long` (sauf 40 `ADM2Code`), 44-50 `Actor2Geo_*` (même chose) |
 | Détection et source | 60 `DATEADDED`, 61 `SOURCEURL` |
 
 ## Synthèse des modifications pour le nettoyage
@@ -333,6 +334,46 @@ TABLES_CAMEO = {
 
 ---
 
+## Filtres sur la source et relocalisation
+
+Ajoutés le 04/11/2026 dans `python/regles.py` (fonction `nettoyer`). Mesures et évaluation dans [analyse_gdelt.md](analyse_gdelt.md), section « Filtres du 4 novembre ».
+
+### Blogs et tribunes (`est_blog`)
+
+Un blog ou une tribune donne un avis : ce n'est pas un compte rendu de faits. Sont retirés :
+- les plateformes de blog : blogspot, wordpress, substack, medium, tumblr, livejournal, over-blog, ou un domaine en `blog.` ;
+- les adresses dont le chemin contient `/blog/`, `/blogs/`, `/column(s)/`, `/columnist(s)/`, `/commentary/`, `/editorial(s)/`, `/op-ed/` ;
+- les pages de liste `/tag/` et `/tags/`.
+
+Ne sont **pas** retirés :
+- les **live-blogs** des médias (`live-blog`, `liveblog`), qui sont des fils d'actualité, par exemple sur Gaza ;
+- les rubriques `/category/` : certains médias y rangent leurs articles (`/category/world/`). C'était le cas de la frappe en Birmanie de l'échantillon ;
+- les rubriques `/opinion/` : elles mêlent faits et avis, et une tribune sur la guerre en Ukraine y était jugée pertinente.
+
+### Criminalité locale et faits divers (`est_crime_local`)
+
+Un article est retiré si son titre (lu dans l'adresse) contient un mot de **criminalité** et **aucun** mot de **conflit armé**.
+- **Criminalité** : plead, guilty, sexual, rape, porn, abuse, murder, homicide, stabbing, robbery, arrest, charged, sentenced, jail, prison, court, trial, suspect, sheriff, deputy, gang, cartel, drug, trafficking, kidnap, domestic, crash, accident, obituary…
+- **Conflit armé (protège l'article)** : war, military, army, troops, soldier, airstrike, missile, drone, rebel, militant, insurgent, jihad, terror, ceasefire, shelling, bomb, IDF, Hamas, Hezbollah, Houthi, ISIS, ISWAP, Boko Haram, al-Shabaab, RSF, junta, militia, invasion, frontline, offensive, occupation, Gaza, Ukraine, genocide, massacre, coup, armed.
+
+Exemples retirés : « Mexican cops search for child porn in storage unit… », « Cape Breton man pleads not guilty to sexually assaulting… », « St. Paul man charged in Green Line shooting ».
+
+Les listes complètes sont dans `regles.py` (`MOTS_CRIME`, `MOTS_CONFLIT_ARME`).
+
+### Relocalisation (`localiser`, `relocaliser`)
+
+GDELT place souvent un événement là où il est **commenté**, pas là où il **se produit**. Exemple : « Iran's army claims it shot down US drone over southern Iran » est situé à Washington.
+
+**Règle** : si le lieu de l'action est aux États-Unis et qu'un acteur est d'un autre pays, l'événement est déplacé :
+1. vers le **lieu de cet acteur cité dans l'article** (colonnes `Actor1Geo_*`, `Actor2Geo_*`), s'il est hors des États-Unis ;
+2. sinon vers le **centre du pays de l'acteur**, lu dans [ref/pays.csv](../ref/pays.csv), avec la précision « pays » (type 1).
+
+L'événement relocalisé porte le champ `lieu_corrige = 1`.
+
+**Table `ref/pays.csv`** : code CAMEO de l'acteur (3 lettres), code FIPS du lieu (2 lettres), nom, centre. Elle est construite à partir des données par `python/construire_ref_pays.py` : pour chaque code CAMEO, on prend le code FIPS le plus fréquent parmi les lieux de cet acteur. Elle contient 199 pays. Deux cas particuliers : la Palestine (PSE) est rattachée au centre d'Israël ; la RDC (COD) est bien rattachée à CG.
+
+---
+
 ## Score de pertinence pour garder ou écarter un événement
 
 ### Pourquoi un score plutôt que des filtres
@@ -341,7 +382,10 @@ Une suite de filtres stricts (« acteur armé **et** plus de 2 articles **et** �
 
 Un **score** additionne plusieurs indices : un événement faible sur un critère peut être compensé par les autres. Le seuil se règle ensuite à partir d'exemples vérifiés à la main.
 
-Seuls les **faits divers évidents** (codes « Fait divers », famille 18) sont retirés par filtre strict avant le score.
+Avant le score, trois filtres stricts écartent les cas évidents, puis les événements mal placés sont relocalisés (voir la section suivante) :
+1. codes de faits divers (famille 18, sauf attentats, boucliers humains et agressions par ou contre un acteur armé) ;
+2. blogs, tribunes et éditoriaux ;
+3. criminalité locale repérée dans le titre.
 
 ### Composantes (score sur 100)
 
@@ -352,7 +396,7 @@ Seuls les **faits divers évidents** (codes « Fait divers », famille 18) sont 
 | **Couverture** | 20 | 34 `NumArticles`, puis table Mentions | Au début : `min(log(1 + articles) / log(11), 1)`, soit 1 à partir de 10 articles. Avec la table Mentions : `min(sources distinctes en 48 h / 5, 1)` |
 | **Importance dans l'article** | 10 | Plus tard : `Confidence` (Mentions) | **0,5 pour tous** : `IsRootEvent` ne distingue pas les conflits (voir [analyse_gdelt.md](analyse_gdelt.md)). Avec Mentions : confiance moyenne / 100 |
 | **Précision du lieu** | 10 | 52 `ActionGeo_Type` | 1 pour une ville hors US (4), 0,6 pour une région hors US (5), 0,5 pour le centre d'un pays (1), **0 pour un état ou une ville des États-Unis (2, 3)**, surtout des faits divers |
-| **Zone de conflit actif** | 10 | 54, 55, historique 30 jours | Part des 30 derniers jours où la région (`ADM1`) a eu au moins un **combat net** : acteur armé ou deux pays, code de conflit ou 190, ville ou région précise, hors États-Unis. Zone active au-delà de 30 % des jours |
+| **Zone de conflit actif** | 10 | 54, 55, historique 30 jours | Part des 30 derniers jours où la région (`ADM1`) a eu au moins un **combat net** : acteur armé avec un code de conflit ou 190, ou deux pays avec un code de conflit (pas 190) ; ville ou région précise, hors États-Unis. Zone active au-delà de 30 % des jours |
 | **Malus d'ancienneté** | −15 | 2 `Day`, 60 `DATEADDED` | −15 si l'écart dépasse 7 jours **et** que la zone n'est pas active, sinon 0 |
 
 **Exclues du score :**
@@ -370,7 +414,7 @@ Seuls les **faits divers évidents** (codes « Fait divers », famille 18) sont 
 | Moins de 40 | Écarté | `rejete` |
 | Retrouvé dans ACLED ou UCDP | Gardé et affiché, quel que soit le score | `confirme` |
 
-Le seuil d'affichage est passé de 60 à 50 après le calibrage manuel (voir [analyse_gdelt.md](analyse_gdelt.md), « Calibrage manuel ») : c'est le meilleur équilibre entre précision (54 %) et rappel (79 %). Au-delà de 60, l'événement peut être signalé comme « haute confiance ».
+Le seuil d'affichage est passé de 60 à 50 après le calibrage manuel (voir [analyse_gdelt.md](analyse_gdelt.md), « Calibrage manuel ») : c'est le meilleur équilibre entre précision et rappel. Avec les filtres du 4 novembre, la précision est de 56 % et le rappel de 79 % (54 % et 79 % lors du calibrage du 3 novembre, avant ces filtres). Au-delà de 60, l'événement peut être signalé comme « haute confiance ».
 
 Exemple avec la ligne du Yémen (acteur 1 `GOVCOP` : gouvernement et police ; acteur 2 `YEMCOP` : police ; code 190, 10 articles, ville), calculé par `python/regles.py` :
 

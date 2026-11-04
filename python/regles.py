@@ -91,14 +91,16 @@ def cle_zone(e):
 def compte_pour_zone(e):
     """Vrai si l'évènement sert à mesurer la persistance d'une zone de conflit.
 
-    On ne retient que des combats nets : acteurs armés ou deux pays, code de conflit (ou 190),
-    lieu précis (ville ou région) et hors États-Unis. Sinon Washington ou New York, où se tiennent
+    On ne retient que des combats nets : acteur armé avec un code de conflit ou 190, ou deux pays
+    avec un code de conflit (pas 190) ; lieu précis (ville ou région) et hors États-Unis. Sinon Washington ou New York, où se tiennent
     les déclarations sur les guerres, apparaissent comme des « zones actives ».
     """
-    return (categorie_acteurs(e) in ("arme", "pays")
-            and (e["EventCode"] in CODES_CONFLIT or e["EventCode"] == "190")
-            and e["ActionGeo_CountryCode"] != "US"
-            and e["ActionGeo_Type"] in ("4", "5"))
+    cat = categorie_acteurs(e)
+    code_ok = (cat == "arme" and (e["EventCode"] in CODES_CONFLIT or e["EventCode"] == "190")) or \
+              (cat == "pays" and e["EventCode"] in CODES_CONFLIT)
+    # Deux pays avec le code vague 190 ne suffisent pas (04/11/2026) : le différend commercial
+    # Canada / États-Unis faisait de Toronto une « zone active ».
+    return code_ok and e["ActionGeo_CountryCode"] != "US" and e["ActionGeo_Type"] in ("4", "5")
 
 
 def ecart_jours(e):
@@ -138,3 +140,123 @@ def statut(total):
     if total >= SEUIL_NON_VERIFIE:
         return "non_verifie"
     return "rejete"
+
+
+# =============================================================================
+# Filtres sur la source et le titre (04/11/2026)
+# =============================================================================
+import csv as _csv
+import re as _re
+from pathlib import Path as _Path
+from urllib.parse import urlparse as _urlparse
+
+# Blogs, tribunes et pages de liste : ce ne sont pas des comptes rendus de faits.
+# Les « live-blogs » des médias (fils en direct sur Gaza, l'Ukraine…) sont gardés : ce sont des faits.
+PLATEFORMES_BLOG = _re.compile(r"(^|\.)(blogspot|wordpress|substack|medium|tumblr|livejournal|over-blog)\.")
+# « /category/ » n'est pas retenu : certains médias y rangent leurs articles (ex. /category/world/).
+CHEMINS_BLOG = _re.compile(r"/(blogs?|columns?|columnists?|commentary|editorials?|op-?eds?|tag|tags)/")
+LIVE_BLOG = _re.compile(r"live-?blog|liveblog")
+
+# Faits divers et criminalité locale, repérés dans le titre (adresse de l'article).
+MOTS_CRIME = _re.compile(
+    r"(plead|guilty|sexual|sex-|rape|porn|abus|murder|homicide|stabb|robber|burglar|theft|stolen|"
+    r"arrest|charged|sentenc|jail|prison|inmate|court|trial|jury|lawsuit|suspect|manhunt|"
+    r"police-say|sheriff|deputy|gang|cartel|narco|drug|traffick|smuggl|kidnap|domestic|"
+    r"suffocat|strangl|carjack|shooting-suspect|crash|accident|overturn|obituar)")
+# Mots qui signalent un conflit armé : s'ils sont présents, le filtre précédent ne s'applique pas.
+MOTS_CONFLIT_ARME = _re.compile(
+    r"(war|military|army|troops|soldier|airstrike|air-strike|missile|drone|rebel|militant|insurg|"
+    r"jihad|terror|ceasefire|cease-fire|shelling|bomb|idf|hamas|hezbollah|houthi|isis|iswap|boko|"
+    r"al-shabaab|rsf|junta|militia|invasion|frontline|offensive|occupied|occupation|gaza|ukrain|"
+    r"genocide|massacre|coup|armed)")
+
+
+def _tokens_url(url):
+    """Domaine et chemin de l'adresse, en minuscules."""
+    u = _urlparse(url.lower())
+    return u.netloc.replace("www.", ""), u.path
+
+
+def est_blog(e):
+    """Vrai pour un blog, une tribune, un éditorial ou une page de liste (tag, catégorie)."""
+    domaine, chemin = _tokens_url(e["SOURCEURL"])
+    if LIVE_BLOG.search(chemin):
+        return False
+    return bool(PLATEFORMES_BLOG.search(domaine) or domaine.startswith("blog.") or CHEMINS_BLOG.search(chemin))
+
+
+def est_crime_local(e):
+    """Vrai si le titre parle de criminalité locale (procès, agression, gang…) sans mot de conflit armé."""
+    _, chemin = _tokens_url(e["SOURCEURL"])
+    return bool(MOTS_CRIME.search(chemin)) and not MOTS_CONFLIT_ARME.search(chemin)
+
+
+def passe_filtres_source(e):
+    """Filtres sur la source : ni blog ni tribune, ni criminalité locale."""
+    return not est_blog(e) and not est_crime_local(e)
+
+
+# =============================================================================
+# Relocalisation : placer le conflit là où il a lieu, pas là où il est commenté (04/11/2026)
+# =============================================================================
+FICHIER_PAYS = _Path(__file__).resolve().parent.parent / "ref" / "pays.csv"
+_PAYS = None
+
+
+def table_pays():
+    """Code CAMEO (3 lettres) -> dict(fips, nom, lat, lon), lu dans ref/pays.csv."""
+    global _PAYS
+    if _PAYS is None:
+        _PAYS = {}
+        if FICHIER_PAYS.exists():
+            for l in _csv.DictReader(open(FICHIER_PAYS, encoding="utf-8")):
+                _PAYS[l["cameo"]] = l
+    return _PAYS
+
+
+def localiser(e):
+    """Lieu à afficher pour l'évènement : dict(lat, lon, pays, nom, type, corrige).
+
+    GDELT place souvent un évènement à l'endroit où il est commenté : « l'armée iranienne abat
+    un drone américain » est situé à Washington. Si le lieu est aux États-Unis alors qu'un acteur
+    est étranger, on déplace l'évènement :
+      1. vers le lieu de cet acteur cité dans l'article, s'il est hors des États-Unis ;
+      2. sinon vers le centre de son pays (ref/pays.csv), avec la précision « pays » (type 1).
+    """
+    lieu = {"lat": e["ActionGeo_Lat"], "lon": e["ActionGeo_Long"], "pays": e["ActionGeo_CountryCode"],
+            "nom": e["ActionGeo_FullName"], "type": e["ActionGeo_Type"], "corrige": False}
+    if lieu["pays"] != "US":
+        return lieu
+    etrangers = [a for a in ("1", "2") if e[f"Actor{a}CountryCode"] not in ("", "USA")]
+    if not etrangers:
+        return lieu
+    for a in etrangers:                                   # 1. lieu de l'acteur étranger dans l'article
+        g = f"Actor{a}Geo"
+        if e[f"{g}_CountryCode"] not in ("", "US") and e[f"{g}_Lat"]:
+            return {"lat": e[f"{g}_Lat"], "lon": e[f"{g}_Long"], "pays": e[f"{g}_CountryCode"],
+                    "nom": e[f"{g}_FullName"], "type": e[f"{g}_Type"], "adm1": e[f"{g}_ADM1Code"], "corrige": True}
+    for a in etrangers:                                   # 2. centre du pays de l'acteur
+        p = table_pays().get(e[f"Actor{a}CountryCode"])
+        if p and p["fips"] != "US":
+            return {"lat": p["lat"], "lon": p["lon"], "pays": p["fips"], "nom": p["nom"], "type": "1", "corrige": True}
+    return lieu
+
+
+def relocaliser(e):
+    """Renvoie une copie de l'évènement dont les champs ActionGeo_* sont remplacés par le lieu corrigé."""
+    lieu = localiser(e)
+    if not lieu["corrige"]:
+        return e
+    e = dict(e)
+    e.update({"ActionGeo_Lat": lieu["lat"], "ActionGeo_Long": lieu["lon"], "ActionGeo_CountryCode": lieu["pays"],
+              "ActionGeo_FullName": lieu["nom"], "ActionGeo_Type": lieu["type"],
+              "ActionGeo_ADM1Code": lieu.get("adm1") or lieu["pays"],
+              "lieu_corrige": "1"})
+    return e
+
+
+def nettoyer(e):
+    """Applique les filtres puis la relocalisation. Renvoie l'évènement corrigé, ou None s'il est écarté."""
+    if not passe_filtre_strict(e) or not passe_filtres_source(e):
+        return None
+    return relocaliser(e)

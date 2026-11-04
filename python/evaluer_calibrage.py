@@ -47,7 +47,8 @@ def parts_zone(dossier):
         with zipfile.ZipFile(z) as f:
             for ligne in f.read(f.namelist()[0]).decode("utf-8", "replace").splitlines():
                 e = lire_ligne(ligne)
-                if R.est_candidat(e) and R.passe_filtre_strict(e):
+                e = R.nettoyer(e) if R.est_candidat(e) else None
+                if e:
                     jours.add(e["DATEADDED"][:8])
                     if R.compte_pour_zone(e):
                         zones[R.cle_zone(e)].add(e["DATEADDED"][:8])
@@ -64,7 +65,8 @@ def evaluer(annot, evts, colonne):
         e, lab = evts.get(a["event_id"]), label(a.get(colonne))
         if e is None or lab is None:
             continue
-        s = R.score(e, ZONES.get(R.cle_zone(e), 0))[0] if R.passe_filtre_strict(e) else -1   # -1 : retiré par le filtre strict
+        e = R.nettoyer(e)
+        s = R.score(e, ZONES.get(R.cle_zone(e), 0))[0] if e else -1   # -1 : retiré par un filtre
         paires.append((s, lab, a))
     pos = sum(l for _, l, _ in paires)
     lignes = []

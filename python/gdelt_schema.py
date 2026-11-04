@@ -36,6 +36,9 @@ COLONNES_UTILES = [
     "NumSources", "NumArticles", "AvgTone",
     "ActionGeo_Type", "ActionGeo_FullName", "ActionGeo_CountryCode", "ActionGeo_ADM1Code",
     "ActionGeo_ADM2Code", "ActionGeo_Lat", "ActionGeo_Long",
+    # Lieux des acteurs : servent à relocaliser un évènement placé à tort aux États-Unis
+    "Actor1Geo_Type", "Actor1Geo_FullName", "Actor1Geo_CountryCode", "Actor1Geo_ADM1Code", "Actor1Geo_Lat", "Actor1Geo_Long",
+    "Actor2Geo_Type", "Actor2Geo_FullName", "Actor2Geo_CountryCode", "Actor2Geo_ADM1Code", "Actor2Geo_Lat", "Actor2Geo_Long",
     "DATEADDED", "SOURCEURL",
 ]
 
