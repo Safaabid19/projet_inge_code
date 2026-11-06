@@ -267,6 +267,7 @@ Point de départ : les foyers déjà détectés (Gaza et Cisjordanie, Iran, Ukra
 À ne commencer qu'une fois la couche 1 opérationnelle.
 
 - **Couche 2, ressources stratégiques** :
+  - une première version existe dans le dossier voisin [`matieres_premieres/`](../../matieres_premieres/) : production, réserves et prix de 75 minerais par pays (USGS, Banque mondiale) ;
   - carte du monde des réserves et de la production de matières critiques, en échelle de chaleur par pays ;
   - conflits en icônes par-dessus ;
   - fiche pays au clic : matières, volumes, part mondiale.

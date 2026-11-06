@@ -58,6 +58,8 @@ C'est le filtre le plus efficace. Il s'ajoute en une ligne dans `maj.sh` :
 ($13 ~ /^(MIL|REB|INS|SEP|UAF)$/ || $23 ~ /^(MIL|REB|INS|SEP|UAF)$/ || $9 != "" || $19 != "")
 ```
 
+> **Testé le 06/11/2026** : en filtre strict, précision 58 % mais rappel 37 % (F1 0,45). Écartée en filtre, gardée comme composante du score. Voir [tests_solutions_filtrage.md](tests_solutions_filtrage.md).
+
 ### Solution 2 : affiner les codes CAMEO (priorité haute, facile)
 
 Certains codes sont typiques des conflits armés, d'autres des faits divers :
@@ -71,10 +73,13 @@ Certains codes sont typiques des conflits armés, d'autres des faits divers :
 | 196 : violation d'un cessez-le-feu | 193 : combat aux armes légères |
 | 20x : violence de masse | |
 
+> **Testé le 06/11/2026** : en filtre strict, précision 36 %, rappel 47 % (F1 0,41). Écartée en filtre, déjà dans le score. Voir [tests_solutions_filtrage.md](tests_solutions_filtrage.md).
+
 ### Solution 3 : tenir compte de la gravité (priorité moyenne, facile)
 
-- **Échelle de Goldstein** (`$31`, de -10 à +10) : garder les événements à -9 ou moins pour ne conserver que les plus déstabilisants.
-- **Type de lieu** (`$52`) : la valeur 1 désigne le centre d'un pays (lieu imprécis) et 3 une ville des États-Unis, qui donne beaucoup de faits divers américains. On peut les écarter ou leur donner moins de poids.
+- **Type de lieu** (`$52`) : diminuer drastiquement nombre conflits aux us (max 1,2conflits). la valeur 1 désigne le centre d'un pays (lieu imprécis) et 3 une ville des États-Unis, qui donne beaucoup de faits divers américains. On peut les écarter ou leur donner moins de poids.
+
+> **Testé le 06/11/2026** : ajoutée au pipeline, elle ramène les événements situés aux États-Unis de 36 à 1 par jour, sans perdre de conflit (F1 0,65 → 0,67). **Retenue.** Voir [tests_solutions_filtrage.md](tests_solutions_filtrage.md).
 
 ### Solution 4 : croiser avec les thèmes des articles (priorité moyenne, plus complexe)
 
@@ -87,13 +92,23 @@ GDELT publie aussi la base **GKG** (Global Knowledge Graph). Elle attribue des t
 
 C'est plus précis que CAMEO, mais les fichiers GKG sont plus lourds (plusieurs Mo par quart d'heure). Vérifier les noms de thèmes dans la documentation GDELT avant de les utiliser.
 
+> **Testé le 06/11/2026 sur un fichier (03/11/2026, 5h UTC) :**
+> - **Taille** : 3,4 Mo compressés par quart d'heure, 50 fois plus qu'un fichier d'événements, soit environ 330 Mo par jour.
+> - **Rattachement** : 100 % des articles de nos événements se retrouvent dans le GKG par leur adresse (19 sur 19 après nettoyage).
+> - **Titre réel de l'article** (`<PAGE_TITLE>`, dernière colonne) présent pour 100 % des articles. C'est l'apport principal : beaucoup d'adresses n'ont pas de titre lisible (jpost, ynetnews…).
+> - **Thèmes** présents pour 86 % des articles, mais **bruités** : une nécrologie porte le thème `ARMEDCONFLICT`. Ils peuvent servir de composante du score, pas de filtre strict.
+> - **Organisations et personnes** citées (« Iran Army », « Iranian Foreign Ministry », Abbas Araghchi…) : utiles pour rattacher un article à un conflit nommé.
+>
+> **Usage conseillé** : télécharger le GKG du quart d'heure, ne garder que les lignes des articles retenus (quelques dizaines), puis supprimer le fichier. Ça demande ~3 Mo par quart d'heure, et rien de lourd n'est stocké. Pour remplir 30 jours d'un coup, il faudrait télécharger environ 10 Go : à réserver aux 7 derniers jours, ou laisser l'historique se construire au fil de l'eau.
+
+> **Testé le 06/11/2026 sur 24 h et l'échantillon classé** : en filtre strict, F1 0,68 mais un conflit perdu (Qeshm, classé « catastrophe »). **En bonus/malus de ±10 points dans le score**, avec la solution 3 : précision 64 %, rappel 84 %, F1 0,73. **Retenue** sous cette forme. Voir [tests_solutions_filtrage.md](tests_solutions_filtrage.md).
+
 ### Solution 5 : liste de sources (priorité basse)
 
 Ne garder que des médias internationaux (Reuters, AP, AFP, BBC, Al Jazeera, France 24…), qui couvrent peu les faits divers locaux. C'est simple, mais on perd la presse locale, souvent la seule à couvrir certains conflits.
 
-### Solution 6 : classement par un modèle de langage (priorité basse, coûteux)
 
-Envoyer le titre ou l'adresse de chaque article à un LLM (Claude, GPT…), qui répond « géopolitique » ou « fait divers ». C'est très précis, mais il faut une clé API et ça coûte de l'argent à chaque article. À réserver aux cas ambigus qui restent après les filtres 1 à 3.
+> **Testé le 06/11/2026** : seule, rappel 16 % (F1 0,19) ; elle perd les conflits couverts par la presse locale (Nigeria, Yémen, Somalie). **Écartée.** Voir [tests_solutions_filtrage.md](tests_solutions_filtrage.md).
 
 ---
 

@@ -1,226 +1,149 @@
-# Carte des conflits
+# Projets de cartographie (ingénierie DevOps, M2)
 
-Projet data du cours d'ingénierie DevOps (rendu avant mi-décembre 2026). Il s'agit d'une chaîne automatisée qui **récupère** des données de conflits, les **prépare**, **contrôle leur qualité** et les **affiche** sur une carte. L'idée est de se rapprocher le plus possible du concept du site "https://guerillamap.com" dans le cadre du projet.
+Contenu dépôt : deux projets data indépendants :
 
-**Ambition** : croiser les conflits armés, les ressources stratégiques (cobalt, uranium, terres rares…) et les dépendances économiques des pays, pour répondre à trois questions :
-- Où se produisent les conflits violents ?
-- Quelles ressources sont présentes dans ces territoires ?
-- Existe-t-il un lien géographique ou statistique entre ressources et intensité des conflits ?
+| Projet | Dossier | Carte |
+|---|---|---|
+| 1. Carte des conflits | [conflits/](conflits/) | <http://localhost:8000> |
+| 2. Carte des matières premières | [matieres_premieres/](matieres_premieres/) | <http://localhost:8001> |
 
-Une corrélation ne prouve pas une causalité : la présence de cobalt dans une zone en conflit ne signifie pas que le cobalt est à l'origine du conflit.
+- un script **bash** télécharge les données ;
+- des scripts **Python** prépare data ;
+- une page **Leaflet** affiche data en local.
 
-**Étape en cours : couche 1 (conflits seuls).** L'application affiche des événements de conflit **vérifiés**, toujours actifs et sans faits divers. Ils apparaissent en icônes colorées selon leur code CAMEO, avec des filtres temporels et un lien vers l'article source.
+**Prérequis communs** :
+- macOS ou Linux, avec `bash`, `python3` et `curl` (déjà installés sur macOS), plus `unzip` pour le projet 1 ;
+- une connexion internet ;
+- rien d'autre à installer.
 
-> **État actuel : prototype.** La version décrite ci-dessous (`lancer.sh`, `maj.sh`, `carte.html`) fonctionne déjà. Elle affiche les conflits des dernières 24 h à partir de [GDELT](https://www.gdeltproject.org/), une base mondiale d'événements tirés de la presse. Elle sera remplacée par le pipeline décrit dans [Feuille de route](#feuille-de-route).
+---
 
-## Prérequis
+## Partie 1 : carte des conflits
 
-- macOS ou Linux, avec `bash`
-- `python3`, `curl` et `unzip` (déjà installés sur macOS)
-- Une connexion internet, pour la carte, les images satellite et les données GDELT
-- Optionnel : Google Chrome, pour ouvrir la carte dans une fenêtre sans barre d'adresse
+### Objectifs
 
-## Lancer l'application
+Affiche sur une carte du monde **les conflits armés** détectés dans la presse mondiale par [GDELT](https://www.gdeltproject.org/), après filtrage (écarte le bruit ie faits divers, criminalité locale, blogs, articles mal localisés).
 
-1. Ouvrir un Terminal et aller dans le dossier du projet :
+**Ambition projet final** : montrer les **conflits principaux, nommés**, avec une fiche par conflit sur le modèle de [guerillamap.com](https://guerillamap.com), plutôt qu'un point par article. Puis obtenir une carte qui croiser les conflits avec les ressources stratégiques (voir la partie 2) et les dépendances économiques des pays, sans confondre corrélation et causalité.
 
-   ```bash
-   cd chemin/vers/projet
-   ```
+**État actuel** :
+-  Affichage des conflits des dernières 24 heures ;
+- Chaîne de nettoyage testée : filtres, relocalisation des événements mal placés, score calibré sur un échantillon classé à la main, croisement avec le GKG de GDELT. Sur l'échantillon, elle atteint 65 % de précision et 89 % de rappel ;
+- Regroupement en foyers de conflit.
 
-2. Lancer le script :
+### Description des fichiers (`conflits/`)
 
-   ```bash
-   bash lancer.sh
-   ```
+| Fichier ou dossier | Rôle |
+|---|---|
+| `lancer.sh` | **Point d'entrée** du prototype : lance la collecte, démarre le serveur local, ouvre la carte. `Ctrl+C` arrête tout |
+| `maj.sh` | Télécharge GDELT toutes les 15 minutes et garde les conflits des dernières 24 h dans `conflits.csv` |
+| `carte.html` | Carte du prototype : un point par événement, relue chaque minute |
+| `carte_filtree.html` | Carte des événements retenus par la chaîne de nettoyage complète (filtres GKG), sur 24 h de test |
+| `creer_carte.sh` | Recrée `carte.html` et `maj.sh` s'ils ont été supprimés |
+| `python/gdelt_schema.py` | Noms officiels des 61 colonnes GDELT : la référence de tous les scripts |
+| `python/regles.py` | Règles de nettoyage (codes, blogs, criminalité locale), relocalisation, score et seuils |
+| `python/analyse_gdelt.py` | Analyse descriptive d'un lot de fichiers GDELT, avec un rapport en Markdown |
+| `python/echantillon_calibrage.py`, `python/evaluer_calibrage.py` | Tirage d'un échantillon à classer à la main, puis mesure de la précision et du rappel |
+| `python/tester_solutions.py`, `python/tester_gkg.py` | Tests de chaque filtre, seul ou croisé avec le GKG (précision, rappel, F1) |
+| `python/synthese.py` | Regroupe les événements en foyers de conflit et les résume (titres, ou LLM local Ollama) |
+| `python/construire_ref_pays.py`, `ref/pays.csv` | Table des pays (codes CAMEO et FIPS, centres), utilisée pour relocaliser les événements |
+| `python/exporter_carte.py` | Exporte les événements filtrés pour `carte_filtree.html` |
+| `scripts/telecharger_echantillon.sh` | Télécharge des fichiers GDELT pour l'analyse (récents ou mensuels) |
+| `calibrage/echantillon_100_annote.csv` | 100 événements classés à la main (pertinent ou non), qui servent de référence |
+| `docs/` | Documentation : cahier des charges (`SKILL.md`), variables GDELT (`info_var.md`), analyse et calibrage (`analyse_gdelt.md`), tests des filtres, croisement GKG, synthèse des conflits |
+| `data/`, `donnees/`, `conflits.csv` | Données téléchargées ou générées, ignorées par git et recréées par les scripts |
 
-3. La carte s'ouvre automatiquement à l'adresse <http://localhost:8000/carte.html>.
+Détail complet, sources et limites : [conflits/README.md](conflits/README.md).
 
-4. Pour arrêter l'application, faire **Ctrl+C** dans le Terminal.
 
-## Ce que fait `lancer.sh`
+### Lancer le projet
 
-1. **Mise à jour des données** : il lance `maj.sh` en arrière-plan. GDELT publie un fichier toutes les 15 minutes. Le script télécharge tous ceux des **dernières 24 heures** dans le dossier `donnees/`, supprime ceux qui sont trop vieux, puis recommence toutes les 15 minutes. Il garde seulement :
-   - les codes **18** : agression (point orange), **19** : combat (point rouge) et **20** : violence de masse (point rouge foncé) ;
-   - les événements datés de moins de **2 jours**, ce qui écarte les articles qui parlent de faits anciens ;
-   - les événements principaux de chaque article (`IsRootEvent`), pour limiter le bruit.
-
-   Le résultat, sans doublons, est écrit dans `conflits.csv`, avec les colonnes `date, code, lieu, lat, lon, source`.
-
-   Au premier lancement, le téléchargement des 24 h prend environ une minute. La carte se remplit au fur et à mesure.
-
-   Les deux durées se règlent au lancement, par exemple : `HEURES=6 JOURS=1 bash lancer.sh`.
-
-2. **Serveur local** : il démarre `python3 -m http.server 8000`. Ce serveur est nécessaire, car le navigateur refuse de lire `conflits.csv` si on ouvre `carte.html` directement comme fichier.
-
-3. **Ouverture de la carte** : il ouvre `carte.html`, une carte satellite (Leaflet + Esri). Chaque événement y apparaît sous forme de point. Un clic sur un point affiche le lieu, la date, le code et un lien vers l'article source. La carte relit le CSV chaque minute.
-
-## Lancement manuel (sans `lancer.sh`)
+**Carte du prototype** (conflits des dernières 24 heures, mise à jour toutes les 15 minutes) :
 
 ```bash
-bash maj.sh &                 # mise à jour des données toutes les 15 min
-python3 -m http.server 8000   # serveur local
+cd conflits
+bash lancer.sh
 ```
 
-Ouvrir ensuite <http://localhost:8000/carte.html> dans un navigateur.
+La carte s'ouvre sur <http://localhost:8000/carte.html>. Au premier lancement, le téléchargement des 24 h prend environ une minute. `Ctrl+C` arrête tout.
 
-## Organisation des fichiers
+**Carte filtrée** (chaîne de nettoyage complète, sur les 24 h de test des 2 et 3 novembre) :
+
+```bash
+cd conflits
+python3 python/exporter_carte.py data/calibrage/brut data/calibrage/gkg data/analyse/recent conflits_filtres.json
+python3 -m http.server 8000
+```
+
+Ouvrir ensuite <http://localhost:8000/carte_filtree.html>. Cette carte suppose que les données de test ont été téléchargées : voir `docs/tests_solutions_filtrage.md`.
+
+**Refaire les analyses et les tests** : voir la section « Reproduire l'analyse » de [conflits/README.md](conflits/README.md).
+
+---
+
+## Partie 2 : carte des matières premières
+
+### Objectifs
+
+Afficher sur une carte du monde, pour chaque matière première :
+- **la production et les réserves de chaque pays**, avec leur part mondiale et leur rang ;
+- **son prix** et l'évolution de ce prix sur un an.
+
+On voit ainsi d'un coup d'œil qui produit quoi et à quel prix : le cobalt vient à 75 % de RDC, les terres rares à 70 % de Chine.
+
+C'est une **première version (v0)**, qui couvre 75 minerais et métaux. Elle prépare la « couche 2 » du projet des conflits : croiser conflits et ressources stratégiques.
+
+**Sources :**
+- **production et réserves** : [USGS, Mineral Commodity Summaries 2026](https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release), domaine public, estimations 2025 ;
+- **prix mensuels mondiaux** : [Banque mondiale, Pink Sheet](https://www.worldbank.org/en/research/commodity-markets), CC BY 4.0, pour 12 matières. Les autres ont un prix annuel tiré de l'USGS ;
+- **frontières** : [Natural Earth](https://www.naturalearthdata.com/), domaine public.
+
+### Description des fichiers (`matieres_premieres/`)
+
+| Fichier ou dossier | Rôle |
+|---|---|
+| `lancer_mp.sh` | **Point d'entrée** : téléchargement si besoin, préparation, serveur local, ouverture de la carte. `Ctrl+C` arrête |
+| `telecharger.sh` | Télécharge les trois sources dans `data/brut/`. L'option `--force` retélécharge tout, par exemple après une nouvelle publication |
+| `python/preparer.py` | Lit l'USGS et la Banque mondiale, choisit la bonne ligne de production, relie les noms de pays aux frontières, calcule parts et rangs, puis écrit `data/mp.json` |
+| `python/lire_xlsx.py` | Lit le fichier Excel de la Banque mondiale sans dépendance externe |
+| `carte_mp.html` | La carte : choix de la matière et de la mesure (production ou réserves), pays colorés selon le volume, fiche avec prix et courbe |
+| `data/` | Données téléchargées et préparées, ignorées par git |
+
+Détail des sources et limites : [matieres_premieres/README.md](matieres_premieres/README.md).
+
+### Lancer le projet
+
+```bash
+cd matieres_premieres
+bash lancer_mp.sh
+```
+
+La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` arrête le serveur.
+
+**Sur la carte :**
+- choisir une matière dans le menu ; ★ indique un minerai critique ;
+- basculer entre production et réserves ;
+- cliquer sur un pays pour voir sa production, sa part mondiale, son rang et ses réserves.
+
+**Mettre à jour les données** : `bash telecharger.sh --force`, puis relancer `bash lancer_mp.sh`.
+
+---
+
+## Organisation du dépôt
 
 ```
 projet/
-├── README.md                     ce fichier : présentation, lancement, organisation
-├── docs/                         documentation du projet
-│   ├── SKILL.md                  cahier des charges : objectifs, architecture cible, étapes, planning
-│   ├── info_var.md               référence des données GDELT, règles de nettoyage, score
-│   ├── analyse_gdelt.md          analyse de 308 fichiers GDELT, calibrage manuel, filtres du 4 novembre
-│   ├── synthese_conflits.md      carte synthétique : foyers de conflit et résumés par LLM
-│   └── solutions-filtrage-donnees.md   premières pistes de filtrage
-│
-├── lancer.sh                     prototype : lance la carte en une commande
-├── maj.sh                        prototype : collecte GDELT en boucle (24 h)
-├── carte.html                    prototype : carte Leaflet
-├── creer_carte.sh                prototype : recrée carte.html et maj.sh
-│
-├── python/                       code Python (bibliothèque standard uniquement)
-│   ├── gdelt_schema.py           module : noms des 61 colonnes, colonnes retenues
-│   ├── regles.py                 module : filtres, relocalisation, catégories d'acteurs, score, statuts
-│   ├── analyse_gdelt.py          analyse d'un dossier de fichiers GDELT → rapport Markdown
-│   ├── echantillon_calibrage.py  tirage de 100 événements à classer à la main
-│   ├── evaluer_calibrage.py      précision et rappel du score d'après le classement manuel
-│   ├── construire_ref_pays.py    construit ref/pays.csv à partir des données
-│   └── synthese.py               regroupe les événements en foyers de conflit et les résume
-├── ref/
-│   └── pays.csv                  pays : code CAMEO, code FIPS, nom, centre (relocalisation)
-├── scripts/
-│   └── telecharger_echantillon.sh   téléchargement de fichiers GDELT pour l'analyse
-├── calibrage/
-│   └── echantillon_100_annote.csv   100 événements classés à la main
-│
-├── conflits.csv                  généré : conflits des dernières 24 h, lus par la carte
-├── donnees/                      généré : un fichier filtré par quart d'heure (prototype)
-└── data/                         généré : données d'analyse
-    ├── analyse/recent/           216 fichiers GDELT bruts (9 jours)
-    ├── analyse/mensuel/          92 fichiers GDELT bruts (24 mois)
-    ├── analyse/rapport_*.md      rapports détaillés de l'analyse
-    ├── calibrage/brut/           fichiers bruts d'où vient l'échantillon
-    └── synthese/foyers.csv       foyers de conflit (carte synthétique)
+├── README.md               ce fichier
+├── conflits/               partie 1 : carte des conflits
+│   ├── README.md           détail du projet
+│   ├── docs/               cahier des charges, analyses, tests des filtres
+│   ├── python/  scripts/   code
+│   ├── calibrage/  ref/    données de référence commitées
+│   └── lancer.sh, maj.sh, carte.html, carte_filtree.html, creer_carte.sh
+└── matieres_premieres/     partie 2 : carte des matières premières
+    ├── README.md           détail du projet
+    ├── python/             préparation des données
+    └── lancer_mp.sh, telecharger.sh, carte_mp.html
 ```
 
-### Documentation (`docs/`)
-
-| Fichier | Contenu | À lire quand… |
-|---|---|---|
-| [SKILL.md](docs/SKILL.md) | Objectifs, architecture cible du pipeline, étapes, règles du projet, planning | On se demande ce qu'il reste à construire |
-| [info_var.md](docs/info_var.md) | Les 61 colonnes GDELT, les tables de codes CAMEO, les colonnes retenues, le score de pertinence | On touche au nettoyage ou au score |
-| [analyse_gdelt.md](docs/analyse_gdelt.md) | Étapes et résultats de l'analyse, calibrage manuel, règles révisées | On veut savoir pourquoi les règles sont ce qu'elles sont |
-| [synthese_conflits.md](docs/synthese_conflits.md) | Regroupement en foyers de conflit, résumés par un LLM gratuit (Ollama) | On travaille sur la carte synthétique |
-| [solutions-filtrage-donnees.md](docs/solutions-filtrage-donnees.md) | Premières pistes pour écarter les faits divers et suivre les conflits durables | Pour l'historique des idées |
-
-Ordre de lecture conseillé : README → SKILL → info_var → analyse_gdelt.
-
-### Prototype de la carte (racine)
-
-| Fichier | Rôle |
-|---|---|
-| `lancer.sh` | Point d'entrée : lance `maj.sh`, démarre le serveur local, ouvre la carte. `Ctrl+C` arrête tout |
-| `maj.sh` | Télécharge et filtre les données GDELT des dernières 24 h, toutes les 15 min |
-| `carte.html` | Carte Leaflet : relit `conflits.csv` chaque minute |
-| `creer_carte.sh` | Recrée `carte.html` et `maj.sh` s'ils ont été supprimés |
-
-Ce prototype sera remplacé par le pipeline décrit dans la [feuille de route](#feuille-de-route).
-
-### Code d'analyse et de nettoyage (`python/`, `scripts/`)
-
-| Fichier | Rôle |
-|---|---|
-| `python/gdelt_schema.py` | **Module** : référence unique des colonnes. Aucun script n'utilise de numéro de colonne en dur |
-| `python/regles.py` | **Module** : règles de nettoyage (codes, blogs, criminalité locale), relocalisation et score. Les poids, seuils et listes de mots sont réunis dans ce fichier |
-| `python/analyse_gdelt.py` | Analyse descriptive d'un dossier de fichiers GDELT, avec un rapport Markdown |
-| `python/echantillon_calibrage.py` | Tirage de 100 événements à classer à la main (graine 42) |
-| `python/evaluer_calibrage.py` | Précision et rappel du score pour chaque seuil, d'après le classement manuel |
-| `python/construire_ref_pays.py` | Construit `ref/pays.csv` (correspondance des codes pays et centres) à partir des données |
-| `python/synthese.py` | Regroupe les événements retenus en foyers de conflit et les résume (titres, ou LLM local avec `--llm`) |
-| `ref/pays.csv` | Table de référence des pays, commitée : utilisée par la relocalisation |
-| `scripts/telecharger_echantillon.sh` | Téléchargement de fichiers GDELT : `recent` (1 par heure) ou `mensuel` (1er du mois) |
-
-Les scripts d'analyse importent `gdelt_schema.py` et `regles.py` : il suffit de modifier une règle dans `regles.py` pour qu'elle s'applique partout.
-
-### Calibrage (`calibrage/`)
-
-| Fichier | Contenu |
-|---|---|
-| `calibrage/echantillon_100_annote.csv` | 100 événements tirés au hasard, avec le classement manuel (`Opinion` : y/n) et le classement corrigé (`opinion_revisee`) |
-
-### Données générées (ignorées par git)
-
-| Emplacement | Contenu | Recréé par |
-|---|---|---|
-| `conflits.csv`, `donnees/` | Données du prototype | `maj.sh` |
-| `data/analyse/recent/`, `data/analyse/mensuel/` | Fichiers GDELT bruts pour l'analyse | `scripts/telecharger_echantillon.sh` |
-| `data/analyse/rapport_*.md` | Rapports détaillés | `python/analyse_gdelt.py` |
-| `data/calibrage/brut/` | Fichiers bruts de l'échantillon de calibrage | Téléchargement du 03/11/2026 |
-| `data/synthese/foyers.csv` | Foyers de conflit | `python/synthese.py` |
-
-Ces données peuvent être supprimées sans rien perdre : les scripts les recréent.
-
-### Reproduire l'analyse
-
-```bash
-bash scripts/telecharger_echantillon.sh recent 9
-bash scripts/telecharger_echantillon.sh mensuel 24
-python3 python/analyse_gdelt.py recent  data/analyse/recent  data/analyse/rapport_recent.md
-python3 python/analyse_gdelt.py mensuel data/analyse/mensuel data/analyse/rapport_mensuel.md
-python3 python/evaluer_calibrage.py calibrage/echantillon_100_annote.csv data/calibrage/brut data/analyse/recent
-python3 python/construire_ref_pays.py data/analyse/recent ref/pays.csv     # seulement pour reconstruire la table des pays
-python3 python/synthese.py data/analyse/recent data/synthese/foyers.csv   # ajouter --llm si Ollama est installé
-```
-
-## Dépannage
-
-- **Le port 8000 est déjà utilisé** : changer `PORT=8000` dans `lancer.sh`, par exemple en `PORT=8080`.
-- **La carte est vide** : attendre quelques secondes le premier téléchargement, puis vérifier que `conflits.csv` contient des lignes.
-- **« échec du téléchargement »** : vérifier la connexion internet.
-
-## Feuille de route
-
-Le prototype sera remplacé par des scripts modulaires, chacun chargé d'une seule étape. Détail complet dans [docs/SKILL.md](docs/SKILL.md).
-
-```
-installer.sh                    crée .venv, installe requirements.txt
-tout_lancer.sh                  enchaîne les étapes ci-dessous
-  ├─ scripts/01_recuperer.sh    récupère GDELT (+ ACLED, UCDP, OCHA)  ──► data/brut/
-  ├─ scripts/02_preparer.sh     python/preparer.py : nettoyage, filtres ──► data/prepare/
-  ├─ scripts/03_controler.sh    python/controle_qualite.py : contrôles,
-  │                             statut de validation, rapport          ──► data/valide/
-  └─ scripts/04_afficher.sh     streamlit run app/app.py
-```
-
-Variables extraites pour chaque événement :
-
-| Variable | Rôle |
-|---|---|
-| `event_id` | Identifiant de l'événement |
-| `date_event` | Date supposée des faits |
-| `date_detection` | Date de détection par GDELT |
-| `cameo_code` | Catégorie de violence |
-| `latitude`, `longitude` | Localisation |
-| `geo_precision` | Précision géographique |
-| `source_url` | Article d'origine |
-| `source_count` | Nombre de sources indépendantes |
-| `validation_status` | Niveau de validation : `rejete`, `non_verifie`, `corrobore`, `confirme` |
-| `validated_at` | Date de la dernière vérification |
-
-| Période | Objectif |
-|---|---|
-| Début novembre | Installation, récupération GDELT, schéma des variables |
-| Mi-novembre | Préparation (filtres faits divers, conflits actifs) et contrôle qualité |
-| Fin novembre | Interface Streamlit et script d'orchestration |
-| Début décembre | Croisement avec ACLED ou UCDP, tests, documentation |
-| Mi-décembre | Rendu |
-
-Ensuite : couche 2 (ressources stratégiques en échelle de chaleur par pays, fiche pays au clic), puis couche 3 (dépendances économiques).
-
-## Limites
-
-- GDELT classe les événements automatiquement à partir des articles, donc les données contiennent du bruit. Par exemple, un article d'histoire sur le « Boston Massacre » peut apparaître comme un combat à Boston. Le contrôle qualité prévu (couche 1) sert à corriger ce problème.
-- Le prototype n'affiche que les 24 dernières heures, et pas encore les conflits durables.
+Les deux cartes utilisent des ports différents (8000 et 8001) et peuvent tourner en même temps. Les données téléchargées ou générées sont ignorées par git : les scripts les recréent.

@@ -21,3 +21,9 @@ __pycache__/
 .DS_Store
 *.inetloc
 Risk Sentiment Letter.pdf
+
+# Export pour carte_filtree.html (régénérable)
+conflits_filtres.json
+
+# Matières premières : données téléchargées et préparées (régénérables)
+matieres_premieres/data/
