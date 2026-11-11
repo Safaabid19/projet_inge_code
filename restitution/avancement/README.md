@@ -1,6 +1,6 @@
 # Avancement du déploiement : projet matières premières
 
-Branche `romane-v2`, état du 11 novembre 2026. Périmètre : `matieres_premieres/` uniquement. Le détail de ce qui a été fait est dans [ACTIONS_REALISEES.md](ACTIONS_REALISEES.md).
+Branche `romane-v2`, état du 11 novembre 2026. Périmètre : `matieres_premieres/` uniquement. Le détail de ce qui a été fait est dans la [restitution](../README.md).
 
 Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
@@ -17,7 +17,7 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [x] Objectif et valeur ajoutée documentés (`README.md`)
 - [x] API identifiées : Frankfurter (appelée) ; USGS, Banque mondiale, Natural Earth (fichiers téléchargés)
 - [x] Appel d'API implémenté : `python/api_change.py` (taux EUR/USD, prix et variations en euros)
-- [x] Gestion des erreurs et des réponses de l'API (voir ACTIONS_REALISEES, §4)
+- [x] Gestion des erreurs et des réponses de l'API ([détail §4](../1-preparation/README.md))
 - [x] Clés et variables d'environnement : `.env.example`, `.env` ignoré, lecture sécurisée ; aucune clé nécessaire, rien envoyé au navigateur
 
 ## 2. Configuration du serveur web
@@ -65,7 +65,7 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
 ## 5. Configuration réseau et permissions
 
-Guide complet : [RESEAU.md](RESEAU.md). **Aucun serveur distant ni deuxième ordinateur n'a été utilisé** : les vérifications réseau se font sur la machine elle-même (voir les limites).
+Guide complet : [guide réseau](../5-reseau-permissions/guide-reseau.md). **Aucun serveur distant ni deuxième ordinateur n'a été utilisé** : les vérifications réseau se font sur la machine elle-même (voir les limites).
 
 - [x] Environnement Linux cible identifié : Ubuntu Server 22.04/24.04 LTS, Docker Engine + `docker compose` ou `bash`/`curl`/Python 3.8+ (vérifié sur `ubuntu-latest` de GitHub, pas sur un vrai serveur)
 - [x] Ports réseau configurés et documentés : 8001 (carte, `PORT_MP`), 80/443 (nginx, facultatif), 22 (SSH), connexions sortantes listées ; **par défaut, écoute sur `127.0.0.1`** (cet ordinateur seulement)
@@ -125,8 +125,8 @@ Rien de fait : clonage propre, `deploy.sh`, logs Docker, test par une personne e
 
 ## Plan d'action pour la suite
 
-1. **`deploy.sh` unique : fait** (voir ACTIONS_REALISEES, §29 à 33). Reste : tester le mode Docker, et une actualisation périodique des données en mode local (aujourd'hui `restart` ou `./deploy.sh` après suppression de `data/brut` les rafraîchit).
-2. **Serveur web : fait** (voir ACTIONS_REALISEES, étape 2) : serveur Python restreint, en-têtes de sécurité, Leaflet avec empreinte ; `nginx.conf` reste à valider avec `nginx -t`.
+1. **`deploy.sh` unique : fait** ([détail §29 à 33](../4-deploy-sh/README.md)). Reste : tester le mode Docker, et une actualisation périodique des données en mode local (aujourd'hui `restart` ou `./deploy.sh` après suppression de `data/brut` les rafraîchit).
+2. **Serveur web : fait** ([détail](../2-serveur-web/README.md)) : serveur Python restreint, en-têtes de sécurité, Leaflet avec empreinte ; `nginx.conf` reste à valider avec `nginx -t`.
 3. **Docker** (1 à 2 jours) : `Dockerfile` (image légère, utilisateur non root, `HEALTHCHECK`), `compose.yaml` (port, volume `data/`, redémarrage, `.env`), `deploy.sh` utilisant Docker s'il est présent.
 4. **Portabilité et tests** (1 jour) : Linux, macOS, cas d'échec rejoués (Docker absent, port occupé, API coupée), test de fumée du déploiement, intégration continue.
 5. **Documentation et rendu** (1 jour) : README complet (clonage, `./deploy.sh`, arrêt et redémarrage, réseau, erreurs fréquentes), essai sur une machine propre, test par une personne extérieure, démonstration.

@@ -96,7 +96,7 @@ annoncer_reseau() {   # dit clairement qui peut atteindre la carte
   case "$HOTE" in
     127.*|localhost) info "accessible depuis cet ordinateur seulement (adresse d'écoute $HOTE) ; pour l'ouvrir au réseau : HOTE=0.0.0.0 ./deploy.sh restart" ;;
     *)
-      alerte "la carte est visible depuis le réseau (adresse d'écoute $HOTE) : n'ouvrez le port $PORT qu'aux postes autorisés (voir matieres_premieres/RESEAU.md et pare_feu.sh)"
+      alerte "la carte est visible depuis le réseau (adresse d'écoute $HOTE) : n'ouvrez le port $PORT qu'aux postes autorisés (voir restitution/5-reseau-permissions/guide-reseau.md et matieres_premieres/pare_feu.sh)"
       local ip
       for ip in $(adresses_reseau); do info "depuis un autre poste du réseau : http://$ip:$PORT/"; done ;;
   esac

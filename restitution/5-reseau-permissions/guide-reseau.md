@@ -1,6 +1,6 @@
 # Réseau, pare-feu et permissions
 
-Ce document dit **qui peut atteindre la carte**, comment ouvrir l'accès à un autre poste sans l'ouvrir à tout le monde, et quels droits portent les fichiers. Vue d'ensemble : [README.md](README.md). État de la consigne : [AVANCEMENT_DEPLOIEMENT.md](AVANCEMENT_DEPLOIEMENT.md).
+Ce document dit **qui peut atteindre la carte**, comment ouvrir l'accès à un autre poste sans l'ouvrir à tout le monde, et quels droits portent les fichiers. Vue d'ensemble : [README.md](../../matieres_premieres/README.md). État de la consigne : [avancement](../avancement/README.md).
 
 ## 1. Environnement Linux cible
 
@@ -40,7 +40,7 @@ Le serveur n'initie aucune autre connexion et n'écoute que sur le port de la ca
 
 ## 4. Pare-feu : `pare_feu.sh`
 
-[pare_feu.sh](pare_feu.sh) prépare les règles `ufw` pour ouvrir le port de la carte **à un réseau précis** :
+[pare_feu.sh](../../matieres_premieres/pare_feu.sh) prépare les règles `ufw` pour ouvrir le port de la carte **à un réseau précis** :
 
 ```bash
 ./matieres_premieres/pare_feu.sh --reseau 192.168.1.0/24                  # AFFICHE les commandes, ne change rien
@@ -95,7 +95,7 @@ Utilisateur non root ; système de fichiers en **lecture seule** (écriture perm
 
 ## 8. Communications avec les API et secrets
 
-- Les appels sortants du serveur (téléchargements, taux de change) sont en **HTTPS** avec vérification des certificats (comportement par défaut de Python), délai maximal de 30 s, en-tête `User-Agent` honnête. Une API en panne n'arrête rien (voir [ACTIONS_REALISEES.md](ACTIONS_REALISEES.md), §4 et 17).
+- Les appels sortants du serveur (téléchargements, taux de change) sont en **HTTPS** avec vérification des certificats (comportement par défaut de Python), délai maximal de 30 s, en-tête `User-Agent` honnête. Une API en panne n'arrête rien (voir [préparation](../1-preparation/README.md) §4 et [serveur web](../2-serveur-web/README.md) §17).
 - **Le navigateur ne contacte que le serveur de la carte** pour les données (`connect-src 'self'`) ; il charge Leaflet depuis unpkg avec une empreinte d'intégrité et le fond de carte depuis Esri. Aucune clé ne passe par lui.
 - **Aucune clé d'API n'est nécessaire aujourd'hui.** Si une clé devient nécessaire : dans `.env` (permissions 600), jamais dans le code, la page ou l'image ; elle resterait côté serveur.
 - Pas de HTTPS sur le serveur Python lui-même : en dehors d'un réseau de confiance, passer par nginx avec un certificat (niveau 3).

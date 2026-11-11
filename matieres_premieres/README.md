@@ -75,7 +75,7 @@ Réglages : fichier `.env` (copier `.env.example`) ou variables, par exemple `PO
 
 ## Réseau et permissions
 
-Par défaut la carte n'est visible que depuis l'ordinateur qui la lance (`127.0.0.1`). Pour l'ouvrir à un réseau précis, `HOTE=0.0.0.0 ./deploy.sh restart` puis `pare_feu.sh --reseau <réseau>` ; `deploy.sh` affiche l'adresse à utiliser depuis un autre poste. Ports, pare-feu, droits des fichiers, procédure de vérification : [RESEAU.md](RESEAU.md).
+Par défaut la carte n'est visible que depuis l'ordinateur qui la lance (`127.0.0.1`). Pour l'ouvrir à un réseau précis, `HOTE=0.0.0.0 ./deploy.sh restart` puis `pare_feu.sh --reseau <réseau>` ; `deploy.sh` affiche l'adresse à utiliser depuis un autre poste. Ports, pare-feu, droits des fichiers, procédure de vérification : [guide réseau](../restitution/5-reseau-permissions/guide-reseau.md).
 
 ## Docker
 
