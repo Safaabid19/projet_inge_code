@@ -35,6 +35,7 @@ DOSSIER_RUN="${DEPLOY_RUN:-$RACINE/.run}"   # fichier du processus et journal du
 PID_FILE="$DOSSIER_RUN/serveur.pid"
 LOG_FILE="$DOSSIER_RUN/serveur.log"
 MP="$RACINE/matieres_premieres"
+FICHIER_ENV="${DEPLOY_ENV:-$RACINE/.env}"   # DEPLOY_ENV : pour les tests des droits du fichier
 
 info()  { echo "[deploy] $*"; }
 alerte() { echo "[deploy] attention : $*" >&2; }
@@ -75,6 +76,32 @@ pid_local() { [ -f "$PID_FILE" ] && cat "$PID_FILE" 2>/dev/null || true; }
 local_actif() { local p; p=$(pid_local); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 docker_actif() { docker_disponible && [ -n "$(docker compose ps -q 2>/dev/null || true)" ]; }
 
+# .env peut contenir des clés : il ne doit pas être lisible par les autres utilisateurs de la machine (Linux, macOS).
+verifier_permissions() {
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) return 0 ;; esac      # pas de droits Unix sous Windows
+  [ -f "$FICHIER_ENV" ] || return 0
+  local mode
+  mode=$(stat -c '%a' "$FICHIER_ENV" 2>/dev/null || stat -f '%Lp' "$FICHIER_ENV" 2>/dev/null || true)
+  if [ -n "$mode" ] && [ "${mode: -1}" != 0 ]; then
+    alerte "$FICHIER_ENV est lisible par tous les utilisateurs (droits $mode) : chmod 600 $FICHIER_ENV"
+  fi
+  return 0
+}
+
+adresses_reseau() {   # adresses IPv4 de cette machine (hors boucle locale), si le système sait les donner
+  { hostname -I 2>/dev/null || true; } | tr ' ' '\n' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' | grep -v '^127\.' || true
+}
+
+annoncer_reseau() {   # dit clairement qui peut atteindre la carte
+  case "$HOTE" in
+    127.*|localhost) info "accessible depuis cet ordinateur seulement (adresse d'écoute $HOTE) ; pour l'ouvrir au réseau : HOTE=0.0.0.0 ./deploy.sh restart" ;;
+    *)
+      alerte "la carte est visible depuis le réseau (adresse d'écoute $HOTE) : n'ouvrez le port $PORT qu'aux postes autorisés (voir matieres_premieres/RESEAU.md et pare_feu.sh)"
+      local ip
+      for ip in $(adresses_reseau); do info "depuis un autre poste du réseau : http://$ip:$PORT/"; done ;;
+  esac
+}
+
 mode_effectif() {   # le mode demandé, ou à défaut celui qui tourne, ou à défaut Docker s'il est disponible
   if [ "$MODE" != auto ]; then echo "$MODE"; return; fi
   if local_actif; then echo local; return; fi
@@ -114,7 +141,7 @@ local_demarrer() {
   port_occupe "$PORT" && echec 3 "le port $PORT est déjà utilisé. Libérez-le ou choisissez-en un autre : PORT_MP=8011 ./deploy.sh"
   preparer_dependances
   preparer_donnees
-  mkdir -p "$DOSSIER_RUN"
+  mkdir -p "$DOSSIER_RUN"; chmod 700 "$DOSSIER_RUN" 2>/dev/null || true     # le journal reste privé
   info "démarrage du serveur sur ${ADRESSE_LOCALE}:$PORT"
   ADRESSE="$ADRESSE_LOCALE" PORT_MP="$PORT" nohup "$PYTHON" "$MP/python/serveur.py" > "$LOG_FILE" 2>&1 &
   echo $! > "$PID_FILE"
@@ -169,10 +196,12 @@ docker_arreter() {
 
 # ---------------------------------------------------------------------------------------------- commandes
 demarrer() {
+  verifier_permissions
   case "$(mode_effectif)" in
     docker) docker_demarrer ;;
     *) [ "$MODE" = auto ] && alerte "Docker indisponible : démarrage en local"; local_demarrer ;;
   esac
+  annoncer_reseau
 }
 
 arreter() {

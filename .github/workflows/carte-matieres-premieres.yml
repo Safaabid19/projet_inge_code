@@ -39,7 +39,7 @@ jobs:
       - name: Les scripts sont enregistrés comme exécutables dans Git (sinon « ./deploy.sh » échoue après un clone)
         shell: bash
         run: |
-          for f in deploy.sh outils.sh docker/entrypoint.sh matieres_premieres/lancer_mp.sh matieres_premieres/telecharger.sh; do
+          for f in deploy.sh outils.sh docker/entrypoint.sh matieres_premieres/lancer_mp.sh matieres_premieres/telecharger.sh matieres_premieres/pare_feu.sh; do
             mode=$(git ls-files --stage "$f" | cut -c1-6)
             echo "$f -> $mode"; [ "$mode" = "100755" ]
           done
@@ -116,6 +116,25 @@ jobs:
           echo "arrêt en $((fin - debut)) s"; [ $((fin - debut)) -lt 10 ]
           code=$(docker inspect carte-matieres-premieres --format '{{.State.ExitCode}}')
           echo "code de sortie = $code"; [ "$code" = "0" ]
+
+      - name: Exposition réseau - par défaut le conteneur n'est PAS joignable depuis le réseau
+        run: |
+          docker compose up -d --wait --wait-timeout 120
+          ip=$(hostname -I | awk '{print $1}')
+          echo "adresse du réseau de la machine : $ip"
+          curl -fsS --max-time 5 "http://127.0.0.1:8001/sante" > /dev/null
+          if curl -fsS --max-time 5 "http://$ip:8001/sante" > /dev/null 2>&1; then
+            echo "ERREUR : la carte répond sur l'adresse du réseau alors qu'elle ne devrait écouter qu'en local"; exit 1
+          fi
+          echo "OK : injoignable depuis le réseau par défaut"
+
+      - name: Exposition réseau - HOTE=0.0.0.0 l'ouvre explicitement
+        run: |
+          docker compose down
+          HOTE=0.0.0.0 docker compose up -d --wait --wait-timeout 120
+          ip=$(hostname -I | awk '{print $1}')
+          curl -fsS --max-time 5 "http://$ip:8001/sante"
+          echo; echo "OK : joignable depuis le réseau quand on le demande"
 
       - name: Nettoyage
         if: always()

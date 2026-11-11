@@ -65,14 +65,17 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
 ## 5. Configuration réseau et permissions
 
-- [ ] Environnement Linux cible identifié
-- [~] Ports : liste fermée, écoute locale par défaut ; pare-feu non configuré
-- [~] Accès depuis le navigateur : en local seulement
-- [ ] Permissions des fichiers et scripts
-- [x] Privilèges du conteneur limités (utilisateur non root, `cap_drop: ALL`, `no-new-privileges`, lecture seule) : vérifié par le workflow (`id -u`, écriture refusée, `docker inspect`)
-- [x] Communications avec l'API : HTTPS, délai, `User-Agent` ; pas de clé à protéger ; politique de contenu (`connect-src 'self'`), Leaflet avec empreinte d'intégrité
-- [x] Gestion des secrets : `.env` ignoré, jamais envoyé au navigateur
-- [ ] Test depuis un autre poste
+Guide complet : [RESEAU.md](RESEAU.md). **Aucun serveur distant ni deuxième ordinateur n'a été utilisé** : les vérifications réseau se font sur la machine elle-même (voir les limites).
+
+- [x] Environnement Linux cible identifié : Ubuntu Server 22.04/24.04 LTS, Docker Engine + `docker compose` ou `bash`/`curl`/Python 3.8+ (vérifié sur `ubuntu-latest` de GitHub, pas sur un vrai serveur)
+- [x] Ports réseau configurés et documentés : 8001 (carte, `PORT_MP`), 80/443 (nginx, facultatif), 22 (SSH), connexions sortantes listées ; **par défaut, écoute sur `127.0.0.1`** (cet ordinateur seulement)
+- [~] Règles de pare-feu : `matieres_premieres/pare_feu.sh` (ufw : SSH d'abord, refus par défaut, ouverture du port **seulement pour un réseau donné**, simulation par défaut, entrées validées). Testé en simulation seulement : **jamais appliqué sur un vrai `ufw`**. La règle `DOCKER-USER` pour Docker est documentée mais non testée
+- [x] Accès depuis le navigateur vérifié (page affichée dans Edge en local, `curl` en CI)
+- [x] Permissions des fichiers et des scripts : scripts en 755 dans Git (contrôlé par le workflow), `.env` en 600 (`deploy.sh` avertit sinon, Linux/macOS), `.run/` en 700
+- [x] Privilèges du conteneur limités (non root, `cap_drop: ALL`, `no-new-privileges`, lecture seule) : vérifié par le workflow
+- [x] Communications avec les API sécurisées : HTTPS avec vérification des certificats, délais, `User-Agent`, le navigateur ne parle qu'au serveur de la carte ; pas de HTTPS sur le serveur Python lui-même (nginx pour cela)
+- [x] Gestion des clés et des secrets : aucune clé nécessaire ; `.env` ignoré par Git et par l'image, droits vérifiés, jamais envoyé au navigateur
+- [~] Accès depuis un autre poste autorisé : la procédure est écrite et `deploy.sh` affiche l'adresse à utiliser ; testé en connectant la machine à sa propre adresse réseau (injoignable quand la carte écoute en local, joignable sur `0.0.0.0`, vérifié sous Linux par le workflow, avec et sans Docker). **Pas testé depuis un vrai deuxième ordinateur**, ni avec un vrai pare-feu actif
 
 ## 6. Portabilité et robustesse
 

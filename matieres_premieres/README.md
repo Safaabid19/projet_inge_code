@@ -40,6 +40,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 | `python/lire_xlsx.py` | Lit un fichier Excel sans dépendance (bibliothèque standard) |
 | `python/api_change.py` | Appelle l'API REST Frankfurter (taux de change BCE) et écrit `data/change.json` ; échec sans gravité |
 | `python/serveur.py` | Serveur HTTP restreint (liste fermée de chemins, en-têtes de sécurité, `/sante`), remplace `http.server` |
+| `pare_feu.sh` | Règles `ufw` pour n'ouvrir la carte qu'à un réseau précis (simulation par défaut) |
 | `nginx.conf` | Configuration nginx équivalente pour un serveur public (non testée) |
 | `carte_mp.html`, `carte_mp.css`, `carte_mp.js` | La page Leaflet, son style et son script (aucun script en ligne) |
 | `tests/` | 55 tests sans réseau : client d'API, serveur, sécurité de la page, fichiers Docker (`python3 -m unittest discover -s tests`) |
@@ -71,6 +72,10 @@ Le script vérifie les prérequis, utilise **Docker s'il est installé et démar
 | `--docker`, `--local` | force le mode ; `--sans-donnees` : aucun téléchargement ; `--aide` : l'aide |
 
 Réglages : fichier `.env` (copier `.env.example`) ou variables, par exemple `PORT_MP=8011 ./deploy.sh`. Codes de sortie : 0 succès, 1 prérequis manquant, 2 mauvaise utilisation, 3 port occupé, 4 échec du démarrage ou d'un contrôle. Le mode local écrit son processus et son journal dans `.run/` (ignoré par Git).
+
+## Réseau et permissions
+
+Par défaut la carte n'est visible que depuis l'ordinateur qui la lance (`127.0.0.1`). Pour l'ouvrir à un réseau précis, `HOTE=0.0.0.0 ./deploy.sh restart` puis `pare_feu.sh --reseau <réseau>` ; `deploy.sh` affiche l'adresse à utiliser depuis un autre poste. Ports, pare-feu, droits des fichiers, procédure de vérification : [RESEAU.md](RESEAU.md).
 
 ## Docker
 
