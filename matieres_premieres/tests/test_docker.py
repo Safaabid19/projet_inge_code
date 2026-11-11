@@ -93,9 +93,10 @@ class TestEntrypointEtContexte(unittest.TestCase):
         self.assertTrue(brut.startswith(b"#!/usr/bin/env bash"))
 
     def test_syntaxe_bash(self):
-        if not shutil.which("bash"):
+        bash = shutil.which("bash")        # chemin complet : sous Windows, le nom seul lance le bash de WSL (System32), qui échoue
+        if not bash:
             self.skipTest("bash absent")
-        r = subprocess.run(["bash", "-n", str(RACINE / "docker/entrypoint.sh")], capture_output=True, text=True)
+        r = subprocess.run([bash, "-n", str(RACINE / "docker/entrypoint.sh")], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_le_serveur_demarre_avant_les_telechargements(self):
