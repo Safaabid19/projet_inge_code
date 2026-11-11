@@ -27,3 +27,6 @@ conflits_filtres.json
 
 # Matières premières : données téléchargées et préparées (régénérables)
 matieres_premieres/data/
+
+# Processus et journal du déploiement local (deploy.sh)
+.run/

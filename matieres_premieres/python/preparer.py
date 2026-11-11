@@ -113,10 +113,12 @@ def total_mondial(details, d):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):          # console Windows en cp1252 : les messages contiennent des accents
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     brut, sortie = Path(sys.argv[1]), Path(sys.argv[2])
     prod, reserves, prix_usgs, critique = lire_usgs(brut / "usgs_mcs2026.csv")
     wb, maj_wb = lire_banque_mondiale(brut / "wb_prix_mensuels.xlsx")
-    noms_ne = {f["properties"]["NAME"] for f in json.load(open(brut / "pays.geojson"))["features"]}
+    noms_ne = {f["properties"]["NAME"] for f in json.loads((brut / "pays.geojson").read_text(encoding="utf-8"))["features"]}
 
     matieres = {}
     for m, details in sorted(prod.items()):
@@ -157,10 +159,12 @@ def main():
                        "reserves_unite": next(iter(reserves[m].values()))[1] if reserves.get(m) else None}
 
     sortie.parent.mkdir(parents=True, exist_ok=True)
-    sortie.write_text(json.dumps({"sources": {
+    tmp = sortie.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"sources": {
         "production": "USGS Mineral Commodity Summaries 2026 (domaine public), estimations 2025",
         "prix": f"Banque mondiale, Commodity Price Data (Pink Sheet), CC BY 4.0 — {maj_wb} ; sinon USGS",
-        "frontieres": "Natural Earth 1:110m (domaine public)"}, "matieres": matieres}, ensure_ascii=False))
+        "frontieres": "Natural Earth 1:110m (domaine public)"}, "matieres": matieres}, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(sortie)                          # remplacement d'un bloc : le serveur ne lit jamais un fichier à moitié écrit
     hors = sorted({p for x in matieres.values() for p, v in x["pays"].items() if not v["sur_carte"]})
     print(f"{len(matieres)} matières, dont {sum(1 for x in matieres.values() if x['prix'])} avec un prix "
           f"({sum(1 for x in matieres.values() if x['prix'] and 'Banque' in x['prix']['source'])} mensuels) -> {sortie}")

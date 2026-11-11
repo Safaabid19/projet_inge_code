@@ -1,0 +1,250 @@
+"""Tests du serveur restreint (python/serveur.py) et de la sécurité statique de la page. Serveur réel sur un port libre."""
+import http.client
+import json
+import re
+import shutil
+import sys
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+DOSSIER_MP = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(DOSSIER_MP / "python"))
+import serveur as S   # noqa: E402
+
+S.Gestionnaire.log_message = lambda *a, **k: None      # pas de bruit dans la sortie des tests
+
+
+class TestServeur(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dossier = Path(tempfile.mkdtemp())
+        d = cls.dossier
+        for chemin, contenu in {
+            "carte_mp.html": "<html>carte</html>", "carte_mp.css": "body{}", "carte_mp.js": "var a=1;",
+            "data/mp.json": '{"matieres":{}}',
+            "data/brut/pays.geojson": '{"features":[]}',
+            "data/brut/usgs_mcs2026.csv": "brut", "data/mp.tmp": "temporaire", ".env": "SECRET=1",
+            "python/preparer.py": "print('code')", "lancer_mp.sh": "#!/bin/bash",
+        }.items():
+            f = d / chemin
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(contenu, encoding="utf-8")
+        cls.serveur = S.creer_serveur(d, "127.0.0.1", 0, S.Taux(d / "data" / "change.json", actualiser=FauxChange()))
+        cls.port = cls.serveur.server_address[1]
+        cls.fil = threading.Thread(target=cls.serveur.serve_forever, daemon=True)
+        cls.fil.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.serveur.shutdown()
+        cls.serveur.server_close()
+        shutil.rmtree(cls.dossier, ignore_errors=True)
+
+    def requete(self, chemin, methode="GET"):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        c.request(methode, chemin)
+        r = c.getresponse()
+        corps = r.read()
+        c.close()
+        return r.status, dict(r.getheaders()), corps
+
+    def test_chemins_autorises(self):
+        for chemin in ("/", "/carte_mp.html", "/carte_mp.css", "/carte_mp.js", "/data/mp.json",
+                       "/data/brut/pays.geojson"):
+            self.assertEqual(self.requete(chemin)[0], 200, chemin)
+
+    def test_la_racine_sert_la_page(self):
+        self.assertEqual(self.requete("/")[2], b"<html>carte</html>")
+
+    def test_tout_le_reste_est_refuse(self):
+        for chemin in ("/.env", "/python/preparer.py", "/python/", "/lancer_mp.sh", "/data/", "/data/mp.tmp",
+                       "/data/brut/usgs_mcs2026.csv", "/data/brut/", "/inconnu"):
+            self.assertEqual(self.requete(chemin)[0], 404, chemin)
+
+    def test_pas_de_sortie_du_dossier(self):
+        for chemin in ("/../.env", "/data/../.env", "/%2e%2e/.env", "/data/%2e%2e/.env", "//etc/passwd",
+                       "/data/mp.json/../../x"):
+            self.assertNotEqual(self.requete(chemin)[0], 200, chemin)
+
+    def test_parametres_de_requete_ignores_pour_le_routage(self):
+        self.assertEqual(self.requete("/data/mp.json?t=123")[0], 200)
+        self.assertEqual(self.requete("/.env?/carte_mp.html")[0], 404)
+
+    def test_entetes_de_securite(self):
+        _, h, _ = self.requete("/carte_mp.html")
+        self.assertEqual(h["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(h["Referrer-Policy"], "no-referrer")
+        self.assertEqual(h["X-Frame-Options"], "DENY")
+        self.assertIn("script-src 'self' https://unpkg.com", h["Content-Security-Policy"])
+        self.assertNotIn("'unsafe-inline'", h["Content-Security-Policy"].split("style-src")[0])   # aucun script en ligne
+
+    def test_donnees_jamais_en_cache(self):
+        for chemin in ("/data/mp.json", "/api/change", "/sante"):
+            self.assertEqual(self.requete(chemin)[1].get("Cache-Control"), "no-store", chemin)
+
+    def test_sante(self):
+        statut, _, corps = self.requete("/sante")
+        self.assertEqual(statut, 200)
+        info = json.loads(corps)
+        self.assertEqual(info["statut"], "ok")
+        self.assertTrue(info["donnees_presentes"])
+
+    def test_methodes(self):
+        self.assertEqual(self.requete("/carte_mp.html", "HEAD")[0], 200)
+        for m in ("POST", "PUT", "DELETE"):
+            self.assertEqual(self.requete("/carte_mp.html", m)[0], 501, m)
+
+    def test_pas_de_version_python_dans_la_reponse(self):
+        _, h, _ = self.requete("/carte_mp.html")
+        self.assertNotIn("Python", h.get("Server", ""))
+
+    def test_port_occupe_provoque_une_erreur(self):
+        with self.assertRaises(OSError):
+            S.creer_serveur(self.dossier, "127.0.0.1", self.port)
+
+    def test_donnee_manquante_donne_404(self):
+        (self.dossier / "data" / "mp.json").rename(self.dossier / "data" / "mp.bak")
+        try:
+            self.assertEqual(self.requete("/data/mp.json")[0], 404)
+        finally:
+            (self.dossier / "data" / "mp.bak").rename(self.dossier / "data" / "mp.json")
+
+    def test_api_change_via_http(self):
+        statut, h, corps = self.requete("/api/change")
+        self.assertEqual(statut, 200)
+        self.assertTrue(h["Content-Type"].startswith("application/json"))
+        self.assertEqual(json.loads(corps)["mensuel"]["2026M10"], 0.89)
+
+    def test_api_change_refuse_les_autres_methodes(self):
+        self.assertEqual(self.requete("/api/change", "POST")[0], 501)
+
+    def test_anciens_chemins_de_donnees_de_change_refuses(self):
+        self.assertEqual(self.requete("/data/change.json")[0], 404)
+
+
+class FauxChange:
+    """Remplace api_change.mettre_a_jour : compte les appels et écrit (ou non) le fichier."""
+
+    def __init__(self, reussit=True):
+        self.appels, self.reussit = 0, reussit
+
+    def __call__(self, fichier):
+        self.appels += 1
+        if not self.reussit:
+            return {"disponible": False, "raison": "réseau indisponible"}
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        resultat = {"source": "API test", "disponible": True, "raison": "", "mensuel": {"2026M10": 0.89},
+                    "dernier": {"date": "2026-10-30", "taux": 0.89}}
+        fichier.write_text(json.dumps(resultat), encoding="utf-8")
+        return resultat
+
+
+class TestTaux(unittest.TestCase):
+    """Cache de l'API : au plus un appel par durée, pause après un échec, dernière bonne réponse conservée."""
+
+    def setUp(self):
+        self.dossier = Path(tempfile.mkdtemp())
+        self.fichier = self.dossier / "change.json"
+        self.maintenant = [1_000_000.0]
+        self.horloge = lambda: self.maintenant[0]
+
+    def tearDown(self):
+        shutil.rmtree(self.dossier, ignore_errors=True)
+
+    def taux(self, faux, **kw):
+        return S.Taux(self.fichier, duree=3600, retard_echec=300, actualiser=faux, horloge=self.horloge, **kw)
+
+    def test_un_seul_appel_pour_plusieurs_visiteurs(self):
+        faux = FauxChange()
+        t = self.taux(faux)
+        for _ in range(5):
+            self.assertTrue(t.lire()["disponible"])
+        self.assertEqual(faux.appels, 1)
+
+    def test_nouvel_appel_quand_la_reponse_est_trop_vieille(self):
+        faux = FauxChange()
+        t = S.Taux(self.fichier, duree=3600, retard_echec=300, actualiser=faux)     # horloge réelle
+        t.lire()
+        import os
+        vieux = os.path.getmtime(self.fichier) - 7200
+        os.utime(self.fichier, (vieux, vieux))
+        t.lire()
+        self.assertEqual(faux.appels, 2)
+
+    def test_echec_sans_donnee_renvoie_indisponible_sans_exception(self):
+        faux = FauxChange(reussit=False)
+        r = self.taux(faux).lire()
+        self.assertFalse(r["disponible"])
+        self.assertIn("réseau", r["raison"])
+        self.assertIsNone(r["age_secondes"])
+
+    def test_pause_apres_un_echec(self):
+        faux = FauxChange(reussit=False)
+        t = self.taux(faux)
+        t.lire()
+        self.maintenant[0] += 60                       # moins de 5 minutes plus tard : pas de nouvel appel
+        t.lire()
+        self.assertEqual(faux.appels, 1)
+        self.maintenant[0] += 300                      # la pause est finie : on réessaie
+        t.lire()
+        self.assertEqual(faux.appels, 2)
+
+    def test_derniere_bonne_reponse_conservee_en_cas_de_panne(self):
+        t = self.taux(FauxChange())
+        t.lire()
+        import os
+        vieux = os.path.getmtime(self.fichier) - 7200
+        os.utime(self.fichier, (vieux, vieux))
+        t.actualiser = FauxChange(reussit=False)
+        t.horloge = lambda: vieux + 7200 + 1000
+        r = t.lire()
+        self.assertTrue(r["disponible"])
+        self.assertEqual(r["mensuel"]["2026M10"], 0.89)
+        self.assertIn("échec", r["actualisation"])
+        self.assertGreaterEqual(r["age_secondes"], 7000)
+
+    def test_une_exception_inattendue_ne_fait_pas_tomber_la_page(self):
+        def casse(fichier):
+            raise RuntimeError("bug")
+        r = self.taux(casse).lire()
+        self.assertFalse(r["disponible"])
+        self.assertIn("RuntimeError", r["raison"])
+
+
+class TestPageStatique(unittest.TestCase):
+    """La page et ses fichiers respectent les règles de sécurité annoncées."""
+
+    def setUp(self):
+        self.html = (DOSSIER_MP / "carte_mp.html").read_text(encoding="utf-8")
+        self.js = (DOSSIER_MP / "carte_mp.js").read_text(encoding="utf-8")
+
+    def test_aucun_script_en_ligne(self):
+        for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", self.html, re.S):
+            self.assertIn("src=", m.group(1))
+            self.assertEqual(m.group(2).strip(), "")
+
+    def test_leaflet_avec_empreinte(self):
+        for balise in re.findall(r"<(?:script|link)\b[^>]*unpkg\.com[^>]*>", self.html, re.S):
+            self.assertRegex(balise, r'integrity="sha256-[A-Za-z0-9+/=]+"')
+            self.assertIn("crossorigin", balise)
+
+    def test_politique_de_contenu_identique_au_serveur(self):
+        meta = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', self.html).group(1)
+        self.assertEqual(meta, S.CSP.replace("; frame-ancestors 'none'", ""))   # frame-ancestors n'existe pas en <meta>
+
+    def test_toutes_les_ressources_locales_sont_servies(self):
+        for lien in re.findall(r'(?:src|href)="([^":]+)"', self.html):
+            self.assertIn("/" + lien, S.AUTORISES, lien)
+        for lien in re.findall(r"fetch\('([^']+)'\)|json\('([^']+)'\)", self.js):
+            chemin = "/" + (lien[0] or lien[1])
+            self.assertTrue(chemin in S.AUTORISES or chemin in S.API, chemin)
+
+    def test_aucun_secret_dans_le_code_de_la_page(self):
+        for mot in ("api_key", "apikey", "token", "secret", "password", "ACLED_KEY"):
+            self.assertNotIn(mot.lower(), (self.html + self.js).lower(), mot)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,171 @@
+# Vérifie la carte des matières premières à chaque envoi sur GitHub :
+#   1. les tests, sous Linux, macOS et Windows ;
+#   2. l'image Docker : construction, lancement, santé, utilisateur, lecture seule, volume, redémarrage, arrêt ;
+#   3. le téléchargement des données depuis le conteneur et l'actualisation périodique (réseau réel : peut échouer
+#      si une source est indisponible, il ne bloque donc pas le reste).
+# Docker n'est pas installé sur la machine de développement : ce fichier est la façon de le tester sans l'installer.
+name: carte-matieres-premieres
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Tests (sans réseau)
+        working-directory: matieres_premieres
+        run: python -m unittest discover -s tests -v
+      - name: Syntaxe des scripts Bash
+        shell: bash
+        run: |
+          for f in deploy.sh matieres_premieres/*.sh outils.sh docker/entrypoint.sh; do
+            echo "bash -n $f"; bash -n "$f"
+          done
+      - name: Test de déploiement local, comme le ferait le professeur (sans Docker, sans téléchargement)
+        shell: bash
+        run: |
+          chmod +x deploy.sh
+          ./deploy.sh --local --smoke --sans-donnees
+
+  docker:
+    name: docker (construction, lancement, durcissement)
+    runs-on: ubuntu-latest
+    needs: tests
+    env:
+      SANS_DONNEES: "1"          # ici on teste le conteneur, pas le réseau (voir le job suivant)
+      PORT_MP: "8001"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image
+        run: docker compose build
+
+      - name: Lancer et attendre l'état « healthy »
+        run: docker compose up -d --wait --wait-timeout 120
+
+      - name: État et journal
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs --no-color
+
+      - name: La page et les en-têtes de sécurité répondent
+        run: |
+          curl -fsS http://127.0.0.1:8001/sante | tee /dev/stderr | grep -q '"statut": "ok"'
+          curl -fsS -o /dev/null -w "page: %{http_code}\n" http://127.0.0.1:8001/
+          curl -fsSI http://127.0.0.1:8001/ | tee /dev/stderr | grep -qi '^content-security-policy:'
+          # tout ce qui n'est pas dans la liste autorisée est refusé
+          for chemin in /.env /python/preparer.py /telecharger.sh /data/ /inconnu; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8001$chemin")
+            echo "$chemin -> $code"; [ "$code" = "404" ]
+          done
+
+      - name: Le conteneur ne tourne pas en root
+        run: |
+          uid=$(docker compose exec -T carte id -u)
+          echo "uid = $uid"; [ "$uid" = "10001" ]
+
+      - name: Système de fichiers en lecture seule, sauf le volume de données et /tmp
+        run: |
+          if docker compose exec -T carte sh -c 'touch /app/interdit'; then echo "ERREUR : écriture possible dans /app"; exit 1; fi
+          docker compose exec -T carte sh -c 'touch /app/matieres_premieres/data/ecriture_ok && rm /app/matieres_premieres/data/ecriture_ok'
+          docker compose exec -T carte sh -c 'touch /tmp/ecriture_ok && rm /tmp/ecriture_ok'
+
+      - name: Aucune capacité Linux et pas d'élévation de privilèges
+        run: |
+          docker inspect carte-matieres-premieres --format '{{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}} {{.HostConfig.ReadonlyRootfs}}' | tee /dev/stderr \
+            | grep -q 'ALL.*no-new-privileges:true.*true'
+
+      - name: Aucun secret ni donnée dans l'image
+        run: |
+          if docker compose run --rm --no-deps --entrypoint sh carte -c 'ls -a /app | grep -E "^\.env"'; then echo "ERREUR : .env dans l'image"; exit 1; fi
+          if docker compose run --rm --no-deps --entrypoint sh carte -c 'ls /app/conflits'; then echo "ERREUR : l autre projet est dans l image"; exit 1; fi
+          echo "image propre"
+
+      - name: Redémarrage du conteneur
+        run: |
+          docker compose restart
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS http://127.0.0.1:8001/sante
+
+      - name: Arrêt propre (SIGTERM) en moins de 10 secondes
+        run: |
+          debut=$(date +%s)
+          docker compose stop -t 10
+          fin=$(date +%s)
+          echo "arrêt en $((fin - debut)) s"; [ $((fin - debut)) -lt 10 ]
+          code=$(docker inspect carte-matieres-premieres --format '{{.State.ExitCode}}')
+          echo "code de sortie = $code"; [ "$code" = "0" ]
+
+      - name: Nettoyage
+        if: always()
+        run: docker compose down -v
+
+      - name: deploy.sh en mode Docker (test de déploiement complet)
+        run: |
+          chmod +x deploy.sh
+          ./deploy.sh --docker --smoke --sans-donnees
+
+  telechargement:
+    name: docker (téléchargement réel et actualisation)
+    runs-on: ubuntu-latest
+    needs: docker
+    continue-on-error: true      # dépend de sites externes (USGS, Banque mondiale, GitHub, Frankfurter)
+    timeout-minutes: 15
+    env:
+      SANS_DONNEES: "0"
+      ACTUALISER_SECONDES: "90"  # une actualisation après 90 s, pour la voir passer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lancer avec téléchargement
+        run: docker compose up -d --build --wait --wait-timeout 120
+
+      - name: Les données sont téléchargées et préparées depuis le conteneur
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8001/data/mp.json)
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+          echo "mp.json -> $code"; [ "$code" = "200" ]
+          curl -fsS http://127.0.0.1:8001/data/mp.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(len(d['matieres']), 'matières'); assert len(d['matieres']) > 50"
+
+      - name: L'API de change répond (appelée par le serveur)
+        run: |
+          curl -fsS http://127.0.0.1:8001/api/change | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['disponible'], d.get('dernier')); assert d['disponible']"
+
+      - name: Actualisation périodique
+        run: |
+          for i in $(seq 1 40); do
+            docker compose logs --no-color | grep -q "actualisation périodique" && break
+            sleep 5
+          done
+          docker compose logs --no-color | grep "actualisation périodique"
+          curl -fsS http://127.0.0.1:8001/sante
+
+      - name: Les données survivent à un redémarrage (volume)
+        run: |
+          docker compose restart
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS -o /dev/null -w "mp.json après redémarrage: %{http_code}\n" http://127.0.0.1:8001/data/mp.json
+
+      - name: Journal et nettoyage
+        if: always()
+        run: |
+          docker compose logs --no-color | tail -60
+          docker compose down -v

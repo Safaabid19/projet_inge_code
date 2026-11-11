@@ -1,0 +1,7 @@
+# Dépendances Python du dépôt.
+# Aucune bibliothèque externe : tous les scripts n'utilisent que la bibliothèque standard de Python.
+# Version minimale : Python 3.8 (vérifiée par outils.sh au lancement).
+#
+# Outils système nécessaires (pas installables par pip) :
+#   bash, curl        carte des matières premières (matieres_premieres/lancer_mp.sh)
+#   unzip, awk        en plus, pour la carte des conflits
