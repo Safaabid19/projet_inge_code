@@ -36,11 +36,16 @@ jobs:
           for f in deploy.sh matieres_premieres/*.sh outils.sh docker/entrypoint.sh; do
             echo "bash -n $f"; bash -n "$f"
           done
-      - name: Test de déploiement local, comme le ferait le professeur (sans Docker, sans téléchargement)
+      - name: Les scripts sont enregistrés comme exécutables dans Git (sinon « ./deploy.sh » échoue après un clone)
         shell: bash
         run: |
-          chmod +x deploy.sh
-          ./deploy.sh --local --smoke --sans-donnees
+          for f in deploy.sh outils.sh docker/entrypoint.sh matieres_premieres/lancer_mp.sh matieres_premieres/telecharger.sh; do
+            mode=$(git ls-files --stage "$f" | cut -c1-6)
+            echo "$f -> $mode"; [ "$mode" = "100755" ]
+          done
+      - name: Test de déploiement local, comme le ferait le professeur (sans Docker, sans téléchargement, sans chmod)
+        shell: bash
+        run: ./deploy.sh --local --smoke --sans-donnees
 
   docker:
     name: docker (construction, lancement, durcissement)
@@ -117,9 +122,7 @@ jobs:
         run: docker compose down -v
 
       - name: deploy.sh en mode Docker (test de déploiement complet)
-        run: |
-          chmod +x deploy.sh
-          ./deploy.sh --docker --smoke --sans-donnees
+        run: ./deploy.sh --docker --smoke --sans-donnees
 
   telechargement:
     name: docker (téléchargement réel et actualisation)

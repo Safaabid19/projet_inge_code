@@ -31,35 +31,37 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
 ## 3. Containerisation avec Docker
 
-**Écrite et contrôlée, mais jamais construite ni lancée sur la machine de développement** (Docker n'y est pas installé). Un workflow GitHub Actions ([carte-matieres-premieres.yml](../.github/workflows/carte-matieres-premieres.yml)) construit et teste l'image sur un Linux propre dès que la branche est envoyée sur GitHub : **les cases ci-dessous ne seront cochées qu'après un résultat vert de ce workflow**.
+**Vérifiée sur un Linux propre par le workflow GitHub** (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026 : les cinq jobs sont verts). Pas encore sur la machine de développement (Docker n'y est pas installé ; WSL2 en cours d'installation).
 
-- [ ] Docker installé et vérifié (absent de cette machine)
+- [ ] Docker installé et vérifié **sur la machine de développement** (fait dans le workflow GitHub, pas ici)
 - [x] `Dockerfile` (`python:3.11-slim`, `curl`, utilisateur non root, `HEALTHCHECK`, sans cache apt)
-- [x] Image avec serveur web : le serveur restreint `python/serveur.py` (pas d'Nginx dans l'image)
-- [x] Copie des fichiers dans le conteneur : `matieres_premieres/` et `docker/` seulement, sans données ni secrets (`.dockerignore`)
-- [ ] Construction de l'image (jamais exécutée)
-- [ ] Lancement du conteneur
-- [~] Accessibilité dans le navigateur : la logique du script d'entrée a été exécutée en local (serveur répond avant les téléchargements, `/sante` 200, page et `mp.json` servis) ; pas dans un conteneur
-- [x] Variables d'environnement dans le conteneur : `compose.yaml` les transmet, `.env.example` les documente (un test vérifie que chacune est documentée)
+- [x] Image avec serveur web : le serveur restreint `python/serveur.py` (pas de Nginx dans l'image)
+- [x] Copie des fichiers dans le conteneur : `matieres_premieres/` et `docker/` seulement, sans données ni secrets (vérifié : ni `.env`, ni `conflits/` dans l'image)
+- [x] Construction de l'image (`docker compose build` : vert)
+- [x] Lancement du conteneur, état « healthy » atteint (`up --wait`)
+- [x] Accessibilité : page, `/sante` et en-têtes de sécurité répondent, 404 sur `/.env`, `/python/preparer.py`, `/telecharger.sh`, `/data/` (depuis l'hôte du runner, pas depuis un autre poste)
+- [x] Variables d'environnement dans le conteneur : `compose.yaml` les transmet, `.env.example` les documente
 - [x] `compose.yaml` (port, volume `donnees`, redémarrage, lecture seule, `cap_drop: ALL`, `no-new-privileges`, santé)
-- [ ] Test complet dans Docker
+- [x] Test complet dans Docker : construction, lancement, utilisateur non root (uid 10001), écriture refusée dans `/app` et permise dans le volume et `/tmp`, redémarrage, arrêt en moins de 10 s avec code 0, téléchargement réel des données depuis le conteneur, `/api/change`, actualisation périodique, données conservées après redémarrage (volume)
+
+**Limites de cette vérification** : j'ai vu le résultat global (vert) et le nom des jobs, pas le journal de chaque étape. L'étage « téléchargement réel » dépend de sites externes et est configuré pour ne pas bloquer ; il est vert cette fois, ce qui ne garantit pas qu'il le soit toujours.
 
 ## 4. Automatisation du déploiement
 
-`./deploy.sh` à la racine. Testé pour de vrai **en mode local sous Windows (Git Bash)** ; le mode Docker est écrit mais n'a jamais tourné (pas de Docker ici).
+`./deploy.sh` à la racine. Testé en **mode local** sous Windows (Git Bash) et, par le workflow GitHub (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026), sous Ubuntu, macOS et Windows ; le **mode Docker** (`--docker --smoke`) est vert sur Ubuntu.
 
 - [x] `deploy.sh` (démarrer, `stop`, `restart`, `status`, `logs`, `--docker`, `--local`, `--smoke`, `--sans-donnees`, `--aide`)
 - [x] Prérequis vérifiés automatiquement : `curl`, Python ≥ 3.8, et détection de Docker (installé **et** démarré, `docker compose` présent) ; message clair sinon
-- [~] Construction automatique de l'image : `docker compose up --build` en mode Docker (jamais exécuté ici)
-- [~] Lancement automatique du conteneur, attente de l'état « healthy » (`--wait`) : idem
+- [x] Construction automatique de l'image : `docker compose up --build` en mode Docker (vérifié par le workflow)
+- [x] Lancement automatique du conteneur, attente de l'état « healthy » (`--wait`) : idem
 - [x] Dépendances du backend : aucune aujourd'hui ; si `requirements.txt` en liste une, `deploy.sh` crée `.venv` et l'installe (branche écrite, non exercée faute de dépendance)
 - [x] Configuration des services : lecture de `.env`, port et adresse, téléchargement, préparation, appel d'API
 - [x] Gestion des erreurs : `set -euo pipefail`, codes de sortie distincts (1 prérequis, 2 usage, 3 port occupé, 4 échec du démarrage ou d'un contrôle), erreurs non fatales signalées (téléchargement incomplet, API de change)
-- [~] Permissions d'exécution : voir le point d'attention ci-dessous (le bit exécutable doit être enregistré dans Git au commit)
+- [x] Permissions d'exécution : les scripts sont enregistrés en `100755` dans Git (commit `e6ae6e7`) ; le workflow le contrôle désormais et n'exécute plus `chmod +x` lui-même
 - [x] Arrêt et redémarrage : `./deploy.sh stop` et `restart`, sans processus orphelin (vérifié : port libéré)
 - [x] Test du déploiement automatisé : `./deploy.sh --smoke` (10 contrôles HTTP) et 12 tests Python qui lancent le vrai script
 
-**Point d'attention : le bit exécutable.** Sous Windows, Git n'enregistre pas le droit d'exécution. Pour que `./deploy.sh` marche après un `git clone` sous Linux ou macOS, il faut l'enregistrer au moment du commit : `git add --chmod=+x deploy.sh` (idem pour les autres scripts). Sinon : `bash deploy.sh` fonctionne toujours. Le workflow GitHub fait `chmod +x` lui-même et ne détecterait donc pas l'oubli.
+**Le bit exécutable.** Sous Windows, Git n'enregistre pas le droit d'exécution : il faut le faire au commit (`git add --chmod=+x deploy.sh`, idem pour les autres scripts), sinon `./deploy.sh` donne « Permission denied » après un clone sous Linux ou macOS (`bash deploy.sh` marcherait toujours). C'est fait pour les cinq scripts, et le workflow échoue maintenant si l'un d'eux repasse en `100644`.
 
 ## 5. Configuration réseau et permissions
 
@@ -67,23 +69,23 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [~] Ports : liste fermée, écoute locale par défaut ; pare-feu non configuré
 - [~] Accès depuis le navigateur : en local seulement
 - [ ] Permissions des fichiers et scripts
-- [x] Privilèges du conteneur limités (utilisateur non root, `cap_drop: ALL`, `no-new-privileges`, lecture seule) : écrit, pas vérifié dans un conteneur
+- [x] Privilèges du conteneur limités (utilisateur non root, `cap_drop: ALL`, `no-new-privileges`, lecture seule) : vérifié par le workflow (`id -u`, écriture refusée, `docker inspect`)
 - [x] Communications avec l'API : HTTPS, délai, `User-Agent` ; pas de clé à protéger ; politique de contenu (`connect-src 'self'`), Leaflet avec empreinte d'intégrité
 - [x] Gestion des secrets : `.env` ignoré, jamais envoyé au navigateur
 - [ ] Test depuis un autre poste
 
 ## 6. Portabilité et robustesse
 
-- [ ] Linux
-- [~] Windows : lancement réel réussi (Git Bash) après correction de l'encodage
-- [ ] macOS
+- [x] Linux : tests et `./deploy.sh --local --smoke` sous Ubuntu, et mode Docker, par le workflow (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026)
+- [x] Windows : lancement réel réussi en local (Git Bash), et tests + `deploy.sh --smoke` par le workflow
+- [x] macOS : tests et `deploy.sh --local --smoke` par le workflow (macOS n'a pas été testé à la main, ni Docker sur macOS)
 - [x] Pas de chemin absolu propre à une machine
-- [~] Comportement sans Docker : `lancer_mp.sh` fonctionne sans Docker ; le repli automatique viendra avec `deploy.sh`
+- [x] Comportement sans Docker : `./deploy.sh` retombe sur le mode local avec un avertissement ; `--docker` sans Docker donne l'erreur claire (code 1), testé
 - [~] Port déjà utilisé : détecté, message clair (pas rejoué de bout en bout)
 - [x] API indisponible : testé en simulation (10 tests), prix en dollars conservés
 - [x] Erreurs réseau : message dans la page, téléchargements avec reprise
 - [x] Aucune information sensible dans le frontend
-- [~] Redémarrage des conteneurs : `restart: unless-stopped` écrit, pas testé
+- [x] Redémarrage des conteneurs : `docker compose restart` puis retour à l'état « healthy » vérifié par le workflow (la reprise après un redémarrage de la machine, avec `restart: unless-stopped`, n'est pas testée)
 - [ ] Reproductibilité du déploiement
 
 ## 7. Documentation
