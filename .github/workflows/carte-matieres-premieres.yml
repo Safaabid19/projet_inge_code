@@ -18,6 +18,7 @@ jobs:
   tests:
     name: tests (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15 
     strategy:
       fail-fast: false
       matrix:
@@ -50,6 +51,7 @@ jobs:
   docker:
     name: docker (construction, lancement, durcissement)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 
     needs: tests
     env:
       SANS_DONNEES: "1"          # ici on teste le conteneur, pas le réseau (voir le job suivant)
