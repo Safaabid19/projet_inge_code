@@ -45,6 +45,30 @@ NOMS_FR = {"Aluminum": "Aluminium", "Alumina": "Alumine", "Antimony": "Antimoine
            "Indium": "Indium", "Bismuth": "Bismuth", "Mercury": "Mercure", "Fluorspar": "Fluorine", "Barite": "Barytine",
            "Boron": "Bore", "Diamond (Industrial)": "Diamant industriel", "Sulfur": "Soufre"}
 
+# Lexique anglais -> français (matieres_premieres/lexique_fr.csv, modifiable dans un tableur). Seules les lignes
+# validées (valide = oui) sont appliquées. Les clés restent en anglais : elles relient les données aux formes des pays.
+LEXIQUE = Path(__file__).resolve().parent.parent / "lexique_fr.csv"
+
+
+def lire_lexique(chemin=LEXIQUE):
+    """(categorie, anglais) -> français, pour les lignes validées. Fichier absent : lexique vide (noms anglais affichés)."""
+    try:
+        with open(chemin, encoding="utf-8", newline="") as f:
+            return {(l["categorie"], l["anglais"]): l["francais"] for l in csv.DictReader(f, delimiter=";")
+                    if l.get("valide", "").strip().lower() == "oui" and l.get("francais", "").strip()}
+    except FileNotFoundError:
+        print(f"Lexique absent ({chemin}) : noms affichés en anglais", file=sys.stderr)
+        return {}
+
+
+def traduire(lexique, categorie, anglais, manquants):
+    """Traduction validée, sinon le terme anglais, noté dans `manquants` pour être signalé."""
+    fr = lexique.get((categorie, anglais))
+    if fr is None:
+        manquants.add(anglais)
+    return fr or anglais
+
+
 DETAILS_PREFERES = ["Mine production", "Mine production: rounded", "Production", "Refinery production",
                     "Smelter production", "Plant production"]
 
@@ -59,7 +83,8 @@ def nombre(v):
 
 
 def lire_usgs(chemin):
-    lignes = list(csv.DictReader(open(chemin, encoding="cp1252")))
+    with open(chemin, encoding="cp1252") as f:
+        lignes = list(csv.DictReader(f))
     prod = defaultdict(lambda: defaultdict(dict))      # matière -> détail -> pays -> (valeur, unité)
     reserves = defaultdict(dict)
     prix = defaultdict(lambda: defaultdict(dict))      # matière -> (détail, unité) -> année -> valeur
@@ -118,6 +143,7 @@ def main():
     brut, sortie = Path(sys.argv[1]), Path(sys.argv[2])
     prod, reserves, prix_usgs, critique = lire_usgs(brut / "usgs_mcs2026.csv")
     wb, maj_wb = lire_banque_mondiale(brut / "wb_prix_mensuels.xlsx")
+    lexique, pays_sans_fr = lire_lexique(), set()
     noms_ne = {f["properties"]["NAME"] for f in json.loads((brut / "pays.geojson").read_text(encoding="utf-8"))["features"]}
 
     matieres = {}
@@ -135,7 +161,8 @@ def main():
         pays = {}
         for rang, (p, v) in enumerate(classement, 1):
             pays[p] = {"production": v, "part": round(100 * v / monde, 1) if monde else None, "rang": rang,
-                       "reserves": res.get(p), "sur_carte": p in noms_ne}
+                       "reserves": res.get(p), "sur_carte": p in noms_ne,
+                       "nom_fr": traduire(lexique, "pays", p, pays_sans_fr)}
         # Prix : Banque mondiale (mensuel) si disponible, sinon USGS (annuel)
         prix = None
         if m in PRIX_BANQUE_MONDIALE and PRIX_BANQUE_MONDIALE[m] in wb:
@@ -169,6 +196,8 @@ def main():
     print(f"{len(matieres)} matières, dont {sum(1 for x in matieres.values() if x['prix'])} avec un prix "
           f"({sum(1 for x in matieres.values() if x['prix'] and 'Banque' in x['prix']['source'])} mensuels) -> {sortie}")
     print("Pays sans forme sur la carte (trop petits à cette échelle ou nom différent) :", ", ".join(hors))
+    if pays_sans_fr:      # nouvelle publication USGS : pays à ajouter au lexique (affichés en anglais en attendant)
+        print("ATTENTION : pays sans traduction validée dans lexique_fr.csv :", ", ".join(sorted(pays_sans_fr)))
 
 
 if __name__ == "__main__":
