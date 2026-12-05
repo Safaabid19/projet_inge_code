@@ -1,6 +1,6 @@
 # Avancement du déploiement : projet matières premières
 
-Branche `romane-v2`, état du 11 novembre 2026. Périmètre : `matieres_premieres/` uniquement. Le détail de ce qui a été fait est dans la [restitution](../README.md).
+Branche `romane-v2`, état du 5 décembre 2026 (précédent : 11 novembre 2026). Périmètre : `matieres_premieres/` uniquement. Le détail de ce qui a été fait est dans la [restitution](../README.md).
 
 Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
@@ -17,7 +17,9 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [x] Objectif et valeur ajoutée documentés (`README.md`)
 - [x] API identifiées : Frankfurter (appelée) ; USGS, Banque mondiale, Natural Earth (fichiers téléchargés)
 - [x] Appel d'API implémenté : `python/api_change.py` (taux EUR/USD, prix et variations en euros)
-- [x] Gestion des erreurs et des réponses de l'API ([détail §4](../1-preparation/README.md))
+- [x] Gestion des erreurs et des réponses de l'API ([détail §4](../1-preparation/README.md)) ; secours BCE et alertes depuis le 5/12/2026 ([détail §42](../6-verification-ci/README.md))
+- [x] Interface : navigation, recentrage, réinitialisation, infobulles, panneau redimensionnable ([détail §44](../1-preparation/README.md) ; non commité, vérifié en local)
+- [~] Traduction française : pays faits ([détail §45](../1-preparation/README.md), non commité) ; matières, unités et libellés à traduire ([démarche](../demarche_lexique_francais_anglais.md))
 - [x] Clés et variables d'environnement : `.env.example`, `.env` ignoré, lecture sécurisée ; aucune clé nécessaire, rien envoyé au navigateur
 
 ## 2. Configuration du serveur web
@@ -33,7 +35,7 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
 **Vérifiée sur un Linux propre par le workflow GitHub** (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026 : les cinq jobs sont verts). Pas encore sur la machine de développement (Docker n'y est pas installé ; WSL2 en cours d'installation). *Mise à jour du 29 novembre 2026 : image construite et lancée sur un Mac, dans un essai isolé.*
 
-- [ ] Docker installé et vérifié **sur la machine de développement** (fait dans le workflow GitHub, pas ici)
+- [x] Docker installé et vérifié **sur la machine de développement** : Mac, Docker 29.9.2, `./deploy.sh --docker --smoke` réussi le 29/11/2026 ; conteneur « healthy » observé le 5/12/2026 (corrigé le 5 décembre 2026 : la case disait « pas ici »)
 - [x] `Dockerfile` (`python:3.11-slim`, `curl`, utilisateur non root, `HEALTHCHECK`, sans cache apt)
 - [x] Image avec serveur web : le serveur restreint `python/serveur.py` (pas de Nginx dans l'image)
 - [x] Copie des fichiers dans le conteneur : `matieres_premieres/` et `docker/` seulement, sans données ni secrets (vérifié : ni `.env`, ni `conflits/` dans l'image)
@@ -69,7 +71,7 @@ Guide complet : [guide réseau](../5-reseau-permissions/guide-reseau.md). **Aucu
 
 - [x] Environnement Linux cible identifié : Ubuntu Server 22.04/24.04 LTS, Docker Engine + `docker compose` ou `bash`/`curl`/Python 3.8+ (vérifié sur `ubuntu-latest` de GitHub, pas sur un vrai serveur)
 - [x] Ports réseau configurés et documentés : 8001 (carte, `PORT_MP`), 80/443 (nginx, facultatif), 22 (SSH), connexions sortantes listées ; **par défaut, écoute sur `127.0.0.1`** (cet ordinateur seulement)
-- [~] Règles de pare-feu : `matieres_premieres/pare_feu.sh` (ufw : SSH d'abord, refus par défaut, ouverture du port **seulement pour un réseau donné**, simulation par défaut, entrées validées). Testé en simulation seulement : **jamais appliqué sur un vrai `ufw`**. La règle `DOCKER-USER` pour Docker est documentée mais non testée
+- [~] Règles de pare-feu : `matieres_premieres/pare_feu.sh` (ufw : SSH d'abord, refus par défaut, ouverture du port **seulement pour un réseau donné**, simulation par défaut, entrées validées). Appliqué sur un vrai `ufw` le 18/11/2026 dans des conteneurs Linux jetables ([test](../test_pare_feu.md)) ; pas sur un vrai serveur. La règle `DOCKER-USER` pour Docker est documentée mais non testée (corrigé le 5 décembre 2026)
 - [x] Accès depuis le navigateur vérifié (page affichée dans Edge en local, `curl` en CI)
 - [x] Permissions des fichiers et des scripts : scripts en 755 dans Git (contrôlé par le workflow), `.env` en 600 (`deploy.sh` avertit sinon, Linux/macOS), `.run/` en 700
 - [x] Privilèges du conteneur limités (non root, `cap_drop: ALL`, `no-new-privileges`, lecture seule) : vérifié par le workflow
@@ -79,32 +81,42 @@ Guide complet : [guide réseau](../5-reseau-permissions/guide-reseau.md). **Aucu
 
 ## 6. Portabilité et robustesse
 
+- [~] Intégration continue : verte jusqu'au commit `8444a9f` (28/11/2026) ; **en échec sur `684b002` (5/12/2026)** sur les trois systèmes, à cause de l'empreinte de `leaflet.css` ([détail §41](../6-verification-ci/README.md))
 - [x] Linux : tests et `./deploy.sh --local --smoke` sous Ubuntu, et mode Docker, par le workflow (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026)
 - [x] Windows : lancement réel réussi en local (Git Bash), et tests + `deploy.sh --smoke` par le workflow
-- [x] macOS : tests et `deploy.sh --local --smoke` par le workflow (macOS n'a pas été testé à la main, ni Docker sur macOS)
+- [x] macOS : tests et `deploy.sh --local --smoke` par le workflow ; depuis le 14/11/2026, aussi à la main sur un Mac (macOS 15.5), mode local et Docker (corrigé le 5 décembre 2026)
 - [x] Pas de chemin absolu propre à une machine
 - [x] Comportement sans Docker : `./deploy.sh` retombe sur le mode local avec un avertissement ; `--docker` sans Docker donne l'erreur claire (code 1), testé
-- [~] Port déjà utilisé : détecté, message clair (pas rejoué de bout en bout)
-- [x] API indisponible : testé en simulation (10 tests), prix en dollars conservés
+- [~] Port déjà utilisé : rejoué en mode local sur un Mac ([test](../test_port_occupe_local.md)) ; pas en mode Docker (sous-action 2.2)
+- [x] API indisponible : tests automatiques et essai réel sur un Mac ([test](../test_api_indisponible.md)), prix en dollars conservés ; secours BCE ([détail §42](../6-verification-ci/README.md))
 - [x] Erreurs réseau : message dans la page, téléchargements avec reprise
 - [x] Aucune information sensible dans le frontend
 - [x] Redémarrage des conteneurs : `docker compose restart` puis retour à l'état « healthy » vérifié par le workflow (la reprise après un redémarrage de la machine, avec `restart: unless-stopped`, n'est pas testée)
-- [ ] Reproductibilité du déploiement
+- [~] Reproductibilité du déploiement : redéploiement complet et redémarrages successifs sur un Mac le 16/11/2026 ([test](../test_reproductibilite.md)) ; clonage propre sans `-b` impossible avant la fusion dans `main`, et cassé par §41 tant qu'il n'est pas corrigé
 
 ## 7. Documentation
 
-- [~] `README.md` : objectif, sources, fichiers, API et réglages documentés ; il manque le `git clone`, le déploiement, le réseau, les erreurs fréquentes
+README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documentation/README.md)).
+
+- [x] `README.md` : clonage, déploiement, réseau et erreurs fréquentes ajoutés
 - [x] Objectif, prérequis, technologies
-- [~] Architecture : tableau des fichiers, pas de schéma
-- [ ] Procédure de déploiement et `deploy.sh`
-- [x] Variables d'environnement (`.env.example`, README)
-- [ ] Configuration réseau
-- [~] Accès, arrêt (`Ctrl+C`) ; pas de redémarrage
-- [ ] Erreurs fréquentes
+- [x] Architecture : schéma frontend / backend et comparaison des modes Docker et local
+- [x] Procédure de déploiement et `deploy.sh` (commandes, options, codes de sortie)
+- [x] Variables d'environnement (`.env.example`, tableau du README)
+- [x] Configuration réseau (adresse d'écoute, ouverture au réseau, pare-feu)
+- [x] Accès, arrêt et redémarrage
+- [x] Erreurs fréquentes (tableau symptôme, cause, solution)
+- [~] Relecture par une personne extérieure : pas faite
 
 ## 8. Tests finaux
 
-Rien de fait : clonage propre, `deploy.sh`, logs Docker, test par une personne extérieure, démonstration.
+- [x] Fonctionnalités principales (F1 à F8) et journal Docker sans erreur (76 lignes, 0 erreur, « healthy ») sur un Mac le 18/11/2026, selon le compte rendu de l'utilisatrice ([test](../test_fonctionnalites.md))
+- [~] Accès depuis un autre appareil : téléphone sur le même réseau, carte et prix en euros affichés le 14/11/2026 ([test](../test_deploiement_autre_ordinateur.md)) ; pas de second ordinateur
+- [ ] Clonage propre sans `-b`, comme le professeur (après fusion dans `main` et correction de §41)
+- [ ] Test par une personne extérieure
+- [ ] Démonstration préparée
+
+*Corrigé le 5 décembre 2026 : cette section indiquait « Rien de fait ».*
 
 ## 9. Livrables
 
@@ -125,12 +137,11 @@ Rien de fait : clonage propre, `deploy.sh`, logs Docker, test par une personne e
 
 ## Plan d'action pour la suite
 
-1. **`deploy.sh` unique : fait** ([détail §29 à 33](../4-deploy-sh/README.md)). Reste : tester le mode Docker, et une actualisation périodique des données en mode local (aujourd'hui `restart` ou `./deploy.sh` après suppression de `data/brut` les rafraîchit).
-2. **Serveur web : fait** ([détail](../2-serveur-web/README.md)) : serveur Python restreint, en-têtes de sécurité, Leaflet avec empreinte ; `nginx.conf` reste à valider avec `nginx -t`.
-3. **Docker** (1 à 2 jours) : `Dockerfile` (image légère, utilisateur non root, `HEALTHCHECK`), `compose.yaml` (port, volume `data/`, redémarrage, `.env`), `deploy.sh` utilisant Docker s'il est présent.
-4. **Portabilité et tests** (1 jour) : Linux, macOS, cas d'échec rejoués (Docker absent, port occupé, API coupée), test de fumée du déploiement, intégration continue.
-5. **Documentation et rendu** (1 jour) : README complet (clonage, `./deploy.sh`, arrêt et redémarrage, réseau, erreurs fréquentes), essai sur une machine propre, test par une personne extérieure, démonstration.
+*Mis à jour le 5 décembre 2026 ; l'ancien plan (étapes 1 à 5 du 11 novembre) est fait pour l'essentiel : `deploy.sh`, serveur web, Docker, portabilité, README.*
 
-**Priorité si le temps manque** : 1, puis 3, puis 5 (l'étape 2 est faite) (ce sont elles qui permettent `git clone` puis `./deploy.sh`).
-
-**À réutiliser** : la branche `deploiement-html` contient un `deploy.sh`, un `Dockerfile`, un `docker-compose.yml`, un serveur Python restreint et une intégration continue déjà écrits et testés pour le projet des conflits ; les adapter aux matières premières sera plus rapide que de les refaire.
+1. **Corriger l'empreinte de `leaflet.css`** ([détail §41](../6-verification-ci/README.md)) : sans cela, la carte est cassée après un clonage et la CI reste rouge.
+2. **Commiter l'interface et le lexique des pays** (§44, §45), puis vérifier que la CI repasse au vert.
+3. **Fusionner `romane-v2` dans `main`** par une pull request, pour que `git clone` puis `./deploy.sh` fonctionnent sans option.
+4. **Tests finaux** : clonage propre, personne extérieure, démonstration.
+5. **Traduction** des matières, unités et libellés ([démarche](../demarche_lexique_francais_anglais.md)).
+6. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.

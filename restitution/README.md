@@ -1,6 +1,6 @@
 # Restitution : déploiement de la carte des matières premières
 
-État au 11 novembre 2026, branche `romane-v2` (la v2 de Romane, plus le travail de déploiement). Objectif de la consigne : qu'on puisse faire `git clone`, `cd`, `./deploy.sh`, et que l'application soit accessible dans un navigateur sans autre étape.
+État au 5 décembre 2026 (précédent : 11 novembre 2026), branche `romane-v2` (la v2 de Romane, plus le travail de déploiement). Objectif de la consigne : qu'on puisse faire `git clone`, `cd`, `./deploy.sh`, et que l'application soit accessible dans un navigateur sans autre étape.
 
 Ce dossier rassemble **toute la documentation de ce travail**. Ce document est la vue d'ensemble ; le détail de chaque partie est dans le sous-dossier indiqué.
 
@@ -23,7 +23,10 @@ restitution/
 │   ├── README.md                      ce qui a été fait pour le réseau, le pare-feu et les droits
 │   └── guide-reseau.md                le guide d'utilisation : ports, ouvrir à un réseau, pare-feu, permissions
 ├── 6-verification-ci/
-│   └── README.md                      ce que GitHub Actions a vérifié (Ubuntu, macOS, Windows, Docker)
+│   └── README.md                      ce que GitHub Actions a vérifié (Ubuntu, macOS, Windows, Docker), robustesse
+├── 7-documentation/
+│   └── README.md                      le README à la racine du dépôt
+├── test_*.md, checklist.md, …         comptes rendus de tests et notes de travail (liste plus bas)
 ├── test-autre-ordinateur/
 │   └── README.md                      la procédure à suivre pour tester le déploiement sur un autre ordinateur
 └── outils/
@@ -44,28 +47,30 @@ Tout concerne le projet **matières premières** ; le projet des conflits (`conf
 | 3. Docker (`Dockerfile`, `compose.yaml`, entrée du conteneur) | Terminée, vérifiée par GitHub Actions sur Linux | [3-docker](3-docker/README.md) |
 | 4. `deploy.sh` (démarrer, arrêter, redémarrer, tester) | Terminée | [4-deploy-sh](4-deploy-sh/README.md) |
 | 5. Réseau, pare-feu, permissions | Terminée, avec des réserves (voir plus bas) | [5-reseau-permissions](5-reseau-permissions/README.md), [guide](5-reseau-permissions/guide-reseau.md) |
-| 6. Portabilité et robustesse | Largement faite grâce à GitHub Actions (Ubuntu, macOS, Windows) | [6-verification-ci](6-verification-ci/README.md), [avancement](avancement/README.md) |
+| 6. Portabilité et robustesse | Faite (replis, tests de panne sur un Mac) ; **CI en échec depuis le 5/12/2026** (empreinte de `leaflet.css`) | [6-verification-ci](6-verification-ci/README.md), [avancement](avancement/README.md) |
+| 7. Documentation | README à la racine réécrit le 5/12/2026 ; pas relu par une personne extérieure | [7-documentation](7-documentation/README.md) |
+| 8. Tests finaux | En partie : fonctionnalités et journal Docker vérifiés ; clonage propre et personne extérieure à faire | [avancement](avancement/README.md) |
+| Interface et traduction | Navigation et infobulles améliorées, pays en français (non commité) | [1-preparation](1-preparation/README.md), §44 et §45 |
 
 En pratique :
 - **`./deploy.sh`** démarre la carte (Docker s'il est installé, sinon en local), attend qu'elle réponde et affiche `http://localhost:8001/`. Aussi : `stop`, `restart`, `status`, `logs`, `--smoke` (test de déploiement). Aide : `./deploy.sh --aide`.
 - **Les prix sont en dollars** (sources USGS et Banque mondiale). L'API de taux de change Frankfurter, appelée par le serveur, sert à afficher en plus le prix et la variation en euros.
 - **Sécurité** : la carte n'est visible que depuis l'ordinateur qui la lance, tant qu'on ne demande pas autrement ; le conteneur ne tourne pas en administrateur ; aucune clé n'est nécessaire.
-- **Tests** : 104 tests sans accès à Internet, dont 1 ignoré quand Docker est présent (`cd matieres_premieres && python3 -m unittest discover -s tests`) ; corrigé le 29 novembre 2026 (85 au 11 novembre).
+- **Tests** : 109 tests sans accès à Internet au 5 décembre 2026 (copie de travail, non commitée), dont 1 ignoré quand Docker est présent (`cd matieres_premieres && python3 -m unittest discover -s tests`) ; 104 dans le commit `684b002` (85 au 11 novembre).
 - **Un outil de revue** : le sous-agent [code-reviewer](outils/code-reviewer.md), en lecture seule, relit les changements par rapport à `main`.
 - **Un skill pour tenir cette documentation à jour** : [`/restitution`](outils/skill-restitution.md) met à jour le détail, les cases et ce document général à partir de l'état du dépôt, avec une règle de preuve (aucune case cochée sans vérification) et un contrôle des liens.
 
-**Preuves.** Le workflow [carte-matieres-premieres.yml](../.github/workflows/carte-matieres-premieres.yml) (onglet « Actions » du dépôt) construit l'image, lance le conteneur et déroule les contrôles sous Ubuntu, macOS et Windows ([détail](6-verification-ci/README.md)). Les cinq jobs étaient verts sur le commit `b0e0cf8` ; **les commits suivants (réseau, sous-agent, documentation) sont à vérifier dans l'onglet « Actions »**. Tout le reste a été essayé sur un seul ordinateur Windows (Git Bash).
+**Preuves.** Le workflow [carte-matieres-premieres.yml](../.github/workflows/carte-matieres-premieres.yml) (onglet « Actions » du dépôt) construit l'image, lance le conteneur et déroule les contrôles sous Ubuntu, macOS et Windows ([détail](6-verification-ci/README.md)). Les jobs étaient verts jusqu'au commit `8444a9f` (28/11/2026). **Le commit `684b002` (5/12/2026) échoue sur les trois systèmes** : un seul test, l'empreinte de `leaflet.css` modifiée par la conversion des fins de ligne ([détail §41](6-verification-ci/README.md)) ; les jobs Docker n'ont pas tourné. Les essais à la main ont été faits sur un ordinateur Windows (Git Bash) jusqu'au 11 novembre, puis sur un Mac (macOS 15.5, Docker 29.9.2) ; corrigé le 5 décembre 2026 (le texte disait « un seul ordinateur Windows »).
 
 ## Ce qui reste à faire
 
-1. **Faire tester le déploiement sur un autre ordinateur** : c'est la priorité (voir la demande ci-dessous).
-2. ~~**README final** (section 7)~~ : fait le 5/12/2026, [README à la racine](../README.md) (clonage, déploiement, variables, réseau, erreurs fréquentes).
-3. **Tests finaux** (section 8) : cloner sur un environnement propre, faire tester par une personne extérieure, préparer la démonstration.
-4. **Points écrits mais jamais vérifiés** :
-   - `nginx.conf` (jamais exécuté, à valider avec `nginx -t`) ;
-   - `pare_feu.sh --appliquer` sur un vrai `ufw` et la règle `DOCKER-USER` ([guide réseau](5-reseau-permissions/guide-reseau.md), §4) ;
-   - l'accès depuis un **second ordinateur** du même réseau.
-5. **Décisions à prendre** : fusionner ou non `romane-v2` dans `main` ; que faire de `numiqo.numbers` (840 Ko, versionné sans explication) ; mettre à jour les actions GitHub (avertissement Node.js 20).
+1. **Corriger l'empreinte de `leaflet.css`** ([§41](6-verification-ci/README.md)) : après un clonage, la carte s'affiche sans la mise en forme de Leaflet, et la CI est rouge.
+2. **Commiter** l'interface et le lexique des pays ([§44 et §45](1-preparation/README.md)), puis vérifier la CI.
+3. **Fusionner `romane-v2` dans `main`** (pull request), sinon `git clone` puis `./deploy.sh` échouent pour le professeur.
+4. **Tests finaux** (section 8) : clonage propre, test par une personne extérieure, démonstration.
+5. **Traduire** les matières, unités et libellés ([démarche](demarche_lexique_francais_anglais.md)).
+6. **Points écrits mais jamais vérifiés** : `nginx.conf` (`nginx -t`) ; la règle `DOCKER-USER` ; le port occupé en mode Docker ; l'accès depuis un second ordinateur (un téléphone a été testé).
+7. **Décisions à prendre** : `numiqo.numbers` et `journal.txt` (versionnés sans explication) ; `python/validation_llm.py` (dépend de bibliothèques externes, utilisé nulle part) ; mise à jour des actions GitHub (avertissement Node.js 20).
 
 Le détail des cases cochées et non cochées est dans [avancement](avancement/README.md).
 
@@ -78,7 +83,7 @@ Le détail des cases cochées et non cochées est dans [avancement](avancement/R
 
 ## Demande : tester sur votre ordinateur
 
-Jusqu'ici, le déploiement a été essayé depuis **un seul ordinateur** (Windows) et sur les machines temporaires de GitHub. Il faut le tester sur un autre poste, avec un autre système et un autre réseau, si possible sur **macOS ou Linux** (les systèmes visés par le README du projet). Vingt minutes suffisent.
+Jusqu'ici, le déploiement a été essayé par l'équipe (Windows, puis un Mac) et sur les machines temporaires de GitHub, mais pas par une personne extérieure. Il faut le tester sur un autre poste, avec un autre système et un autre réseau, si possible sur **macOS ou Linux** (les systèmes visés par le README du projet). Vingt minutes suffisent.
 
 **La procédure complète, avec les résultats attendus et ce qu'il faut renvoyer, est dans [test-autre-ordinateur](test-autre-ordinateur/README.md).** En résumé :
 

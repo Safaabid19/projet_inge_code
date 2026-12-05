@@ -1,6 +1,6 @@
 # Démarche : traduire en français tous les termes anglais de la carte
 
-**Date** : 2026-11-18 | **Statut** : démarche définie, traduction non commencée
+**Date** : 2026-11-18, mis à jour le 2026-12-05 | **Statut** : **pays faits** (voir §6) ; matières, unités et libellés extraits dans le lexique, traduction non commencée
 
 Les textes de l'interface sont déjà en français. Les termes anglais viennent des **données** : fichiers USGS et Banque mondiale, recopiés par `python/preparer.py` dans `data/mp.json`.
 
@@ -58,6 +58,15 @@ print(sum(k == m['nom'] for k, m in d.items()), 'matières affichées sous leur 
 "
 ```
 Résultat du 2026-11-18 : 112 pays, 111 avec `NAME_FR`, sans : `['Bahrain']` ; 43 matières sous leur nom anglais.
+
+## 6. Pays : réalisé le 2026-12-05
+
+- **Lexique** : [`matieres_premieres/lexique_fr.csv`](../matieres_premieres/lexique_fr.csv), colonnes `categorie;anglais;francais;valide;source` (colonne `source` ajoutée pour tracer la référence de chaque ligne). 233 lignes : 114 pays, 75 matières, 20 unités, 24 libellés ; seuls les pays sont remplis.
+- **114 pays et non 112** : le lexique couvre tous les pays du fichier USGS (copie `secours/`), y compris 2 qui ne figurent que dans des détails ou des réserves non retenus par la carte ; une nouvelle préparation ne fera donc pas apparaître de pays sans traduction.
+- **Source** : 113 pays depuis `NAME_FR` de Natural Earth, marqués validés (`valide=oui`, référence choisie au §1) ; `Bahrain` → `Bahreïn` ajouté à la main.
+- **Application** : `python/preparer.py` lit le lexique (lignes validées seulement) et ajoute `nom_fr` à chaque pays, sans changer la clé ; un pays sans traduction validée garde son nom anglais et est signalé (« ATTENTION : pays sans traduction validée ») — c'est le contrôle de maintenance. `carte_mp.js` affiche `nom_fr` dans l'infobulle, la fenêtre et le tableau des premiers producteurs ; un pays sans données utilise `NAME_FR` des frontières.
+- **Contrôles** : avant / après la préparation, 75 matières, 112 pays, 814 lignes pays, aucune autre valeur modifiée ; `tests/test_lexique.py` (5 tests : format du fichier, chaque pays du fichier USGS traduit et validé, application des seules lignes validées, terme manquant signalé, lexique absent) ; 109 tests au total, 1 ignoré. Navigateur : tableau du cuivre (Chili, République démocratique du Congo, Pérou…), infobulles et fenêtres en français.
+- **À trancher** : `China` → « République populaire de Chine » (texte de Natural Earth), long dans le tableau ; « Chine » serait plus court (modifier la ligne du lexique).
 
 ## Annexe — unités et libellés à traduire (sortie de la commande d'inventaire)
 
