@@ -11,3 +11,6 @@ compose.yaml text eol=lf
 
 # Copie de secours des données : octets conservés tels quels (CSV en fins de ligne Windows, encodage cp1252)
 matieres_premieres/secours/*.csv -text
+
+# Fichiers tiers (Leaflet) : octets conservés tels quels, sinon leur empreinte d'intégrité ne correspond plus
+matieres_premieres/vendor/** -text
