@@ -1,9 +1,36 @@
 // Carte des matières premières : lit data/mp.json, data/brut/pays.geojson et /api/change (facultatif).
 // Le navigateur ne parle qu'au serveur de la carte : c'est lui qui appelle l'API de change externe (voir python/serveur.py).
-const carte = L.map('carte', { worldCopyJump: true }).setView([20, 10], 2);
+// Un seul monde, sans répétition au dézoom : tuiles sans répétition (noWrap), déplacement limité aux bords du monde,
+// et zoom minimal tel que le monde occupe toute la largeur de la fenêtre.
+const MONDE = L.latLngBounds([[-85, -180], [85, 180]]);
+const VUE_INITIALE = { centre: [20, 10], zoom: 2 };
+const carte = L.map('carte', { maxBounds: MONDE, maxBoundsViscosity: 1.0 });
 const fond = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-  attribution: 'Fond &copy; Esri', maxZoom: 10
+  attribution: 'Fond &copy; Esri', maxZoom: 10, noWrap: true, bounds: MONDE
 }).addTo(carte);
+// Zoom minimal : un monde (256 px au zoom 0, doublé à chaque niveau) au moins aussi large que la carte
+const zoomMinimal = () => Math.max(1, Math.ceil(Math.log2(carte.getSize().x / 256)));
+function recentrer() {
+  carte.setMinZoom(zoomMinimal());
+  carte.setView(VUE_INITIALE.centre, Math.max(VUE_INITIALE.zoom, carte.getMinZoom()));
+}
+recentrer();
+carte.on('resize', () => carte.setMinZoom(zoomMinimal()));
+
+// Bouton de recentrage, sous les boutons de zoom
+const Recentrer = L.Control.extend({
+  options: { position: 'topleft' },
+  onAdd() {
+    const bloc = L.DomUtil.create('div', 'leaflet-bar');
+    const lien = L.DomUtil.create('a', 'bouton-recentrer', bloc);
+    lien.href = '#'; lien.textContent = '⌂';
+    lien.title = 'Revenir à la vue initiale'; lien.setAttribute('role', 'button'); lien.setAttribute('aria-label', lien.title);
+    L.DomEvent.disableClickPropagation(bloc);
+    L.DomEvent.on(lien, 'click', e => { L.DomEvent.preventDefault(e); recentrer(); });
+    return bloc;
+  }
+});
+new Recentrer().addTo(carte);
 // Sans Internet, seul le fond manque : les pays et les données viennent du serveur de la carte
 const avisFond = document.getElementById('avis-fond');
 // Avis seulement si aucune tuile d'un chargement n'a réussi : une tuile isolée en erreur ne compte pas
@@ -29,7 +56,8 @@ function courbe(serie) {   // petite courbe SVG du prix
   if (!serie || serie.length < 2) return '';
   const v = serie.map(x => x[1]), min = Math.min(...v), max = Math.max(...v), L = 270, H = 50;
   const pts = v.map((y, i) => `${(i / (v.length - 1) * L).toFixed(1)},${(H - (y - min) / ((max - min) || 1) * H).toFixed(1)}`).join(' ');
-  return `<svg width="${L}" height="${H + 4}" style="margin-top:4px"><polyline points="${pts}" fill="none" stroke="#b52b3a" stroke-width="1.5"/></svg>
+  // Largeur suivant celle du panneau (redimensionnable) ; trait d'épaisseur constante
+  return `<svg width="100%" height="${H + 4}" viewBox="0 0 ${L} ${H + 4}" preserveAspectRatio="none" style="margin-top:4px"><polyline points="${pts}" fill="none" stroke="#b52b3a" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
           <div style="display:flex;justify-content:space-between;color:#666;font-size:11px"><span>${serie[0][0]}</span><span>${serie[serie.length - 1][0]}</span></div>`;
 }
 
@@ -62,11 +90,20 @@ function afficher() {
                   return { color: '#888', weight: 0.5, fillColor: c || '#e0e0e0', fillOpacity: c ? 0.85 : 0.4 }; },
     onEachFeature: (f, l) => {
       const p = m.pays[f.properties.NAME];
-      l.bindPopup(p ? `<b>${esc(f.properties.NAME)}</b> · ${esc(m.nom)}<br>
+      // Nom affiché en français : lexique (nom_fr) pour les pays avec données, sinon NAME_FR des frontières.
+      // La clé NAME reste en anglais : elle relie la forme aux données.
+      const nom = (p && p.nom_fr) || f.properties.NAME_FR || f.properties.NAME;
+      l.bindPopup(p ? `<b>${esc(nom)}</b> · ${esc(m.nom)}<br>
           Production 2025 : <b>${fmt(p.production)}</b> ${esc(m.unite)}<br>
           Part mondiale : <b>${fmt(p.part)} %</b> · rang ${p.rang}<br>
           Réserves : ${fmt(p.reserves)} ${p.reserves != null ? esc(m.reserves_unite || '') : ''}`
-        : `<b>${esc(f.properties.NAME)}</b><br>Pas de production connue de ${esc(m.nom).toLowerCase()} (ou non publiée)`);
+        : `<b>${esc(nom)}</b><br>Pas de production connue de ${esc(m.nom).toLowerCase()} (ou non publiée)`);
+      // Infobulle au survol : l'essentiel sans clic ; le clic garde la fiche complète
+      const valeur = p && p[mesure] != null
+        ? `${mesure === 'production' ? 'Production 2025' : 'Réserves'} : <b>${fmt(p[mesure])}</b> ${esc(unite)}` +
+          (mesure === 'production' && p.part != null ? `<br>${fmt(p.part)} % du monde · rang ${p.rang}` : '')
+        : 'Pas de donnée';
+      l.bindTooltip(`<b>${esc(nom)}</b><br>${valeur}`, { sticky: true, direction: 'top', className: 'infobulle' });
       l.on('mouseover', () => l.setStyle({ weight: 2, color: '#333' }));
       l.on('mouseout', () => couche.resetStyle(l));
     }
@@ -89,7 +126,7 @@ function afficher() {
     ${totalMesure ? `<div>Total mondial : <b>${fmt(totalMesure)}</b> ${esc(m.unite)}</div>` : ''}
     ${prix}
     <b>${mesure === 'production' ? 'Premiers producteurs' : 'Plus grandes réserves'}</b>
-    <table>${top.map(([n, p]) => `<tr><td>${esc(n)}</td><td class="n">${fmt(p[mesure])}</td>
+    <table>${top.map(([n, p]) => `<tr><td>${esc(p.nom_fr || n)}</td><td class="n">${fmt(p[mesure])}</td>
       <td class="n">${mesure === 'production' ? fmt(p.part) + ' %' : ''}</td></tr>`).join('')}</table>
     <div class="source">Unité : ${esc(unite)}<br>${esc(donnees.sources.production)}<br>${esc(donnees.sources.frontieres)}</div>`;
 
@@ -108,7 +145,7 @@ function afficherErreur() {
 
 function cacherErreur() {
   document.getElementById('erreur').style.display = 'none';
-  document.getElementById('controle').style.display = 'block';
+  document.getElementById('controle').style.display = '';
   document.getElementById('legende').style.display = 'block';
 }
 
@@ -122,8 +159,6 @@ function chargerDonnees() {
       const choix = Object.entries(d.matieres).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
       document.getElementById('matiere').innerHTML = choix.map(([k, m]) =>
         `<option value="${esc(k)}" ${k === 'Copper' ? 'selected' : ''}>${esc(m.nom)}${m.critique ? ' ★' : ''}${m.prix && m.prix.source.startsWith('Banque') ? ' · prix mensuel' : ''}</option>`).join('');
-      document.getElementById('matiere').addEventListener('change', afficher);
-      document.querySelectorAll('input[name=mesure]').forEach(r => r.addEventListener('change', afficher));
       afficher();
     })
     .catch(e => {
@@ -131,6 +166,20 @@ function chargerDonnees() {
       console.error('Erreur chargement données :', e);
     });
 }
+
+// Écouteurs posés une seule fois (et non à chaque « Réessayer » réussi)
+document.getElementById('matiere').addEventListener('change', afficher);
+document.querySelectorAll('input[name=mesure]').forEach(r => r.addEventListener('change', afficher));
+
+// Réinitialiser les filtres : cuivre (ou la première matière), production 2025, fenêtres fermées
+document.getElementById('reinitialiser').addEventListener('click', () => {
+  if (!donnees) return;
+  const liste = document.getElementById('matiere');
+  liste.value = donnees.matieres.Copper ? 'Copper' : (liste.options[0] || {}).value;
+  document.querySelector('input[name=mesure][value=production]').checked = true;
+  carte.closePopup();
+  afficher();
+});
 
 // Charger les données au démarrage
 chargerDonnees();
@@ -145,5 +194,28 @@ const boutonReplier = document.getElementById('replier');
 boutonReplier.addEventListener('click', () => {
   const replie = document.getElementById('controle').classList.toggle('replie');
   boutonReplier.setAttribute('aria-expanded', String(!replie));
-  boutonReplier.textContent = replie ? '▼ Déplier' : '▲ Replier';
+  boutonReplier.textContent = replie ? '▼' : '▲';
+  const libelle = replie ? 'Déplier le panneau' : 'Replier le panneau';
+  boutonReplier.setAttribute('aria-label', libelle); boutonReplier.title = libelle;
+});
+
+// Panneau redimensionnable : glisser la poignée du bord droit, ou flèches gauche/droite quand elle a le focus
+const panneau = document.getElementById('controle'), poignee = document.getElementById('poignee');
+const LARGEUR_MIN = 220;
+function regler(largeur) {
+  const max = Math.max(LARGEUR_MIN, Math.round(window.innerWidth * 0.7));
+  panneau.style.width = Math.min(max, Math.max(LARGEUR_MIN, Math.round(largeur))) + 'px';
+}
+poignee.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  poignee.setPointerCapture(e.pointerId);
+  const depart = e.clientX, largeur = panneau.getBoundingClientRect().width - 24;   // 24 px : marges intérieures
+  const bouger = ev => regler(largeur + ev.clientX - depart);
+  poignee.addEventListener('pointermove', bouger);
+  poignee.addEventListener('pointerup', () => poignee.removeEventListener('pointermove', bouger), { once: true });
+});
+poignee.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  regler(panneau.getBoundingClientRect().width - 24 + (e.key === 'ArrowRight' ? 20 : -20));
 });

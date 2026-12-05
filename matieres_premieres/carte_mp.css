@@ -1,11 +1,23 @@
 html, body, #carte { height: 100%; margin: 0; font: 13px/1.4 sans-serif; }
 .panneau { position: absolute; z-index: 1000; background: white; padding: 10px 12px;
            border-radius: 6px; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
-#controle { top: 10px; left: 55px; width: 300px; max-height: calc(100% - 40px); overflow: auto; }
+/* Le contenu défile, pas le panneau : la poignée de redimensionnement reste sur toute la hauteur */
+#controle { top: 10px; left: 55px; width: 300px; max-height: calc(100% - 40px); overflow: hidden;
+            display: flex; flex-direction: column; }
+#contenu-controle { overflow: auto; min-height: 0; }
 #controle .entete { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 #controle h1 { font-size: 14px; margin: 0; line-height: 1.3; }
-#replier { flex: none; font-size: 12px; cursor: pointer; }
-#controle.replie { width: auto; max-width: 300px; }
+#replier { flex: none; font-size: 12px; cursor: pointer; min-width: 28px; }
+#reinitialiser { display: block; margin: 8px 0 2px; font-size: 12px; cursor: pointer; }
+/* Poignée sur le bord droit du panneau : largeur réglée par carte_mp.js (220 px à 70 % de la fenêtre) */
+#poignee { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: ew-resize; }
+#poignee:hover, #poignee:focus { background: rgba(0,0,0,.12); outline: none; }
+#controle.replie { width: auto !important; max-width: 300px; }
+#controle.replie #poignee { display: none; }
+/* Bouton de recentrage, sous les boutons de zoom */
+.bouton-recentrer { font-size: 16px; font-weight: bold; }
+/* Infobulle de survol */
+.infobulle { font-size: 12px; line-height: 1.35; }
 #controle.replie #contenu-controle { display: none; }
 #controle.replie .entete { margin-bottom: 0; }
 #legende { bottom: 25px; right: 10px; }
