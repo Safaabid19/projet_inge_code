@@ -7,13 +7,18 @@ nulle ou négative « en euros » si le dollar a bougé. Ce module récupère le
 une moyenne par mois (même format que les prix : AAAAMmm) et la page affiche le prix et sa variation sur un an en euros.
 
 Bon usage de l'API (https://frankfurter.dev) : aucune clé, une seule requête par lancement, délai maximal de 30 s,
-en-tête User-Agent honnête. Un échec (réseau coupé, service en panne, réponse inattendue) n'est PAS une erreur du
-lancement : la page garde les prix en dollars, et la dernière réponse réussie est conservée dans le fichier.
-Variables d'environnement : API_CHANGE=0 désactive l'appel ; CHANGE_API_URL change l'adresse du service.
+en-tête User-Agent honnête. Secours : si Frankfurter échoue sans délai dépassé (erreur HTTP, connexion refusée, réponse
+inattendue), une seule requête part vers l'API officielle de la BCE (mêmes cours de référence) ; après un délai dépassé,
+pas de secours, pour ne pas doubler l'attente. Un échec n'est PAS une erreur du lancement : la page garde les prix en
+dollars, et la dernière réponse réussie est conservée dans le fichier.
+Variables d'environnement : API_CHANGE=0 désactive l'appel ; CHANGE_API_URL et CHANGE_SECOURS_URL changent les adresses.
 """
+import csv
+import io
 import json
 import os
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -22,6 +27,9 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 URL = os.environ.get("CHANGE_API_URL", "https://api.frankfurter.dev/v1")
+URL_SECOURS = os.environ.get("CHANGE_SECOURS_URL", "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A")
+SOURCE = "API Frankfurter (Banque centrale européenne)"
+SOURCE_SECOURS = "Banque centrale européenne, portail de données (secours)"
 MOIS_DEPART = 14                         # le dernier prix mensuel date d'au moins un mois ; il faut 12 mois de plus
 DELAI = 30
 AGENT = "carte-matieres-premieres/0.1 (projet etudiant de deploiement)"
@@ -29,6 +37,10 @@ AGENT = "carte-matieres-premieres/0.1 (projet etudiant de deploiement)"
 
 class ApiIndisponible(Exception):
     """Le service n'a pas répondu utilement (réseau, code HTTP, réponse inattendue)."""
+
+    def __init__(self, message, delai_depasse=False):
+        super().__init__(message)
+        self.delai_depasse = delai_depasse
 
 
 def premier_du_mois(aujourdhui, retour):
@@ -42,15 +54,24 @@ def adresse(aujourdhui):
     return f"{URL}/{debut.isoformat()}..{aujourdhui.isoformat()}?" + urllib.parse.urlencode({"base": "USD", "symbols": "EUR"})
 
 
+def adresse_secours(aujourdhui):
+    debut = premier_du_mois(aujourdhui, MOIS_DEPART)
+    return f"{URL_SECOURS}?" + urllib.parse.urlencode(
+        {"startPeriod": debut.isoformat(), "endPeriod": aujourdhui.isoformat(), "format": "csvdata"})
+
+
 def _ouvrir_http(url):
-    req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": "application/json"})
+    # La BCE répond en JSON (SDMX) si on annonce application/json, même quand l'adresse demande du CSV
+    accept = "text/csv" if "format=csvdata" in url else "application/json"
+    req = urllib.request.Request(url, headers={"User-Agent": AGENT, "Accept": accept})
     try:
         with urllib.request.urlopen(req, timeout=DELAI) as r:
             return r.read()
     except urllib.error.HTTPError as e:
         raise ApiIndisponible(f"erreur HTTP {e.code}") from e
     except (urllib.error.URLError, OSError, TimeoutError) as e:
-        raise ApiIndisponible(f"réseau indisponible ({e})") from e
+        depasse = isinstance(e, TimeoutError) or isinstance(getattr(e, "reason", None), TimeoutError)
+        raise ApiIndisponible(f"réseau indisponible ({e})", delai_depasse=depasse) from e
 
 
 def moyennes_mensuelles(reponse):
@@ -73,17 +94,71 @@ def moyennes_mensuelles(reponse):
     return {m: round(sum(v) / len(v), 5) for m, v in sorted(par_mois.items())}
 
 
-def interroger(aujourdhui=None, ouvrir=_ouvrir_http):
-    aujourdhui = aujourdhui or date.today()
+def taux_bce(brut):
+    """Réponse CSV de la BCE (dollars pour 1 euro) -> même forme que Frankfurter (euros pour 1 dollar)."""
+    taux = {}
+    for ligne in csv.DictReader(io.StringIO(brut.decode("utf-8", "replace"))):
+        try:
+            valeur, jour = float(ligne["OBS_VALUE"]), ligne["TIME_PERIOD"]
+            date.fromisoformat(jour)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if valeur > 0:
+            taux[jour] = {"EUR": round(1 / valeur, 5)}
+    if not taux:
+        raise ApiIndisponible("réponse inattendue (pas de taux)")
+    return {"rates": taux}
+
+
+def _frankfurter(aujourdhui, ouvrir):
     brut = ouvrir(adresse(aujourdhui))
     try:
         reponse = json.loads(brut.decode("utf-8", "replace"))
     except ValueError as e:
         raise ApiIndisponible("réponse qui n'est pas du JSON") from e
-    mensuel = moyennes_mensuelles(reponse)
+    return reponse, moyennes_mensuelles(reponse)
+
+
+def interroger(aujourdhui=None, ouvrir=_ouvrir_http):
+    aujourdhui = aujourdhui or date.today()
+    source = SOURCE
+    try:
+        reponse, mensuel = _frankfurter(aujourdhui, ouvrir)
+    except ApiIndisponible as e:
+        if e.delai_depasse:
+            raise
+        try:
+            reponse = taux_bce(ouvrir(adresse_secours(aujourdhui)))
+            mensuel, source = moyennes_mensuelles(reponse), SOURCE_SECOURS
+        except ApiIndisponible as s:
+            raise ApiIndisponible(f"{e} ; secours BCE : {s}", delai_depasse=s.delai_depasse) from s
     dernier_jour = max(reponse["rates"])
-    return {"disponible": True, "raison": "", "mensuel": mensuel,
+    return {"disponible": True, "raison": "", "source": source, "mensuel": mensuel,
             "dernier": {"date": dernier_jour, "taux": float(reponse["rates"][dernier_jour]["EUR"])}}
+
+
+def envoyer_alerte(url, message):
+    """POST du message en texte brut (format de ntfy.sh). L'adresse n'est jamais écrite dans le journal."""
+    req = urllib.request.Request(url, data=message.encode("utf-8"), method="POST",
+                                 headers={"Content-Type": "text/plain; charset=utf-8", "User-Agent": AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=5):
+            return True
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        print(f"[alerte] envoi au webhook impossible ({type(e).__name__})", file=sys.stderr, flush=True)
+        return False
+
+
+def alerter(message, en_fond=False, journal=True):
+    """Ligne « [alerte] heure message » dans le journal, et envoi au webhook ALERTE_URL s'il est réglé."""
+    if journal:
+        heure = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        print(f"[alerte] {heure} {message}", file=sys.stderr, flush=True)
+    url = os.environ.get("ALERTE_URL", "")
+    if url and en_fond:
+        threading.Thread(target=envoyer_alerte, args=(url, message), daemon=True).start()
+    elif url:
+        envoyer_alerte(url, message)
 
 
 def mettre_a_jour(fichier, ouvrir=_ouvrir_http, aujourdhui=None, maintenant=None):
@@ -92,7 +167,7 @@ def mettre_a_jour(fichier, ouvrir=_ouvrir_http, aujourdhui=None, maintenant=None
         return {"disponible": False, "raison": "désactivé (API_CHANGE=0)"}
     fichier = Path(fichier)
     maintenant = maintenant or datetime.now(timezone.utc)
-    base = {"source": "API Frankfurter (Banque centrale européenne)", "devise": "EUR pour 1 USD",
+    base = {"source": SOURCE, "devise": "EUR pour 1 USD",
             "interroge_a": maintenant.strftime("%Y-%m-%dT%H:%M:%SZ")}
     try:
         resultat = {**base, **interroger(aujourdhui, ouvrir)}
@@ -114,7 +189,13 @@ def mettre_a_jour(fichier, ouvrir=_ouvrir_http, aujourdhui=None, maintenant=None
 if __name__ == "__main__":
     r = mettre_a_jour(sys.argv[1] if len(sys.argv) > 1 else "data/change.json")
     if r["disponible"]:
-        print(f"API de change : {len(r['mensuel'])} mois, dernier taux {r['dernier']['taux']} EUR/USD ({r['dernier']['date']})")
+        secours = r["source"] == SOURCE_SECOURS
+        print(f"API de change : {len(r['mensuel'])} mois, dernier taux {r['dernier']['taux']} EUR/USD ({r['dernier']['date']})"
+              + (" ; secours BCE, Frankfurter indisponible" if secours else ""))
+        if secours:
+            alerter("etat=secours Frankfurter indisponible : taux pris sur l'API de secours de la BCE", journal=False)
     else:
         print(f"API de change indisponible : {r['raison']} (les prix restent en dollars)", file=sys.stderr)
+        if not r["raison"].startswith("désactivé"):
+            alerter(f"etat=panne API de change indisponible : {r['raison']}", journal=False)
         sys.exit(2)

@@ -21,8 +21,8 @@ Rien n'a été testé sur une vraie machine serveur distante : les vérification
 | **8001/tcp** | entrant | la carte (`PORT_MP` pour le changer) | **non** : écoute sur `127.0.0.1` |
 | 80/tcp, 443/tcp | entrant | seulement si vous placez nginx devant (voir `nginx.conf`) | sans objet |
 | 22/tcp | entrant | SSH pour administrer la machine | à garder ouvert |
-| 443/tcp | **sortant** (navigateur) | `unpkg.com` (Leaflet), `server.arcgisonline.com` (fond de carte) | |
-| 443/tcp | **sortant** (serveur) | `sciencebase.gov` (USGS), `worldbank.org` et `thedocs.worldbank.org` (prix), `raw.githubusercontent.com` (frontières), `api.frankfurter.dev` (taux de change) | |
+| 443/tcp | **sortant** (navigateur) | `server.arcgisonline.com` (fond de carte ; sans lui, la carte s'affiche sans fond) | |
+| 443/tcp | **sortant** (serveur) | `sciencebase.gov` (USGS), `worldbank.org` et `thedocs.worldbank.org` (prix), `raw.githubusercontent.com` (frontières), `api.frankfurter.dev` (taux de change), `data-api.ecb.europa.eu` (secours des taux) | |
 
 Le serveur n'initie aucune autre connexion et n'écoute que sur le port de la carte.
 
@@ -96,6 +96,6 @@ Utilisateur non root ; système de fichiers en **lecture seule** (écriture perm
 ## 8. Communications avec les API et secrets
 
 - Les appels sortants du serveur (téléchargements, taux de change) sont en **HTTPS** avec vérification des certificats (comportement par défaut de Python), délai maximal de 30 s, en-tête `User-Agent` honnête. Une API en panne n'arrête rien (voir [préparation](../1-preparation/README.md) §4 et [serveur web](../2-serveur-web/README.md) §17).
-- **Le navigateur ne contacte que le serveur de la carte** pour les données (`connect-src 'self'`) ; il charge Leaflet depuis unpkg avec une empreinte d'intégrité et le fond de carte depuis Esri. Aucune clé ne passe par lui.
+- **Le navigateur ne contacte que le serveur de la carte** pour les données (`connect-src 'self'`) ; il charge Leaflet depuis le serveur de la carte (avec une empreinte d'intégrité) et seulement le fond de carte depuis Esri. Aucune clé ne passe par lui.
 - **Aucune clé d'API n'est nécessaire aujourd'hui.** Si une clé devient nécessaire : dans `.env` (permissions 600), jamais dans le code, la page ou l'image ; elle resterait côté serveur.
 - Pas de HTTPS sur le serveur Python lui-même : en dehors d'un réseau de confiance, passer par nginx avec un certificat (niveau 3).

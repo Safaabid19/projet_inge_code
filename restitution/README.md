@@ -50,7 +50,7 @@ En pratique :
 - **`./deploy.sh`** démarre la carte (Docker s'il est installé, sinon en local), attend qu'elle réponde et affiche `http://localhost:8001/`. Aussi : `stop`, `restart`, `status`, `logs`, `--smoke` (test de déploiement). Aide : `./deploy.sh --aide`.
 - **Les prix sont en dollars** (sources USGS et Banque mondiale). L'API de taux de change Frankfurter, appelée par le serveur, sert à afficher en plus le prix et la variation en euros.
 - **Sécurité** : la carte n'est visible que depuis l'ordinateur qui la lance, tant qu'on ne demande pas autrement ; le conteneur ne tourne pas en administrateur ; aucune clé n'est nécessaire.
-- **Tests** : 85 tests sans réseau (`cd matieres_premieres && python3 -m unittest discover -s tests`).
+- **Tests** : 104 tests sans accès à Internet, dont 1 ignoré quand Docker est présent (`cd matieres_premieres && python3 -m unittest discover -s tests`) ; corrigé le 29 novembre 2026 (85 au 11 novembre).
 - **Un outil de revue** : le sous-agent [code-reviewer](outils/code-reviewer.md), en lecture seule, relit les changements par rapport à `main`.
 - **Un skill pour tenir cette documentation à jour** : [`/restitution`](outils/skill-restitution.md) met à jour le détail, les cases et ce document général à partir de l'état du dépôt, avec une règle de preuve (aucune case cochée sans vérification) et un contrôle des liens.
 
@@ -59,7 +59,7 @@ En pratique :
 ## Ce qui reste à faire
 
 1. **Faire tester le déploiement sur un autre ordinateur** : c'est la priorité (voir la demande ci-dessous).
-2. **README final** (section 7 de la consigne) : clonage, déploiement, variables, réseau, erreurs fréquentes, dans un seul document de rendu (le [README du projet](../matieres_premieres/README.md) a déjà l'essentiel, mais pas la section « erreurs fréquentes »).
+2. ~~**README final** (section 7)~~ : fait le 5/12/2026, [README à la racine](../README.md) (clonage, déploiement, variables, réseau, erreurs fréquentes).
 3. **Tests finaux** (section 8) : cloner sur un environnement propre, faire tester par une personne extérieure, préparer la démonstration.
 4. **Points écrits mais jamais vérifiés** :
    - `nginx.conf` (jamais exécuté, à valider avec `nginx -t`) ;
@@ -68,6 +68,13 @@ En pratique :
 5. **Décisions à prendre** : fusionner ou non `romane-v2` dans `main` ; que faire de `numiqo.numbers` (840 Ko, versionné sans explication) ; mettre à jour les actions GitHub (avertissement Node.js 20).
 
 Le détail des cases cochées et non cochées est dans [avancement](avancement/README.md).
+
+## Comptes rendus de tests et notes de travail
+
+- Plan et suivi : [checklist](checklist.md), [actions restantes](actions_restantes.md).
+- Tests (section 6 et 8) : [Docker indisponible](test_docker_indisponible.md), [port occupé](test_port_occupe.md), [port occupé, mode local](test_port_occupe_local.md), [API indisponible](test_api_indisponible.md), [erreurs réseau](test_erreurs_reseau.md), [sécurité du frontend](test_securite_frontend.md), [redémarrage des conteneurs](test_redemarrage_conteneurs.md), [reproductibilité](test_reproductibilite.md), [autre ordinateur](test_deploiement_autre_ordinateur.md), [pare-feu](test_pare_feu.md), [fonctionnalités](test_fonctionnalites.md).
+- Replis et délais : [mécanismes en place](mecanismes_repli_erreurs.md), [replis à améliorer](replis_a_ameliorer.md), [replis réalisés](amelioration_actions_repli.md).
+- Interface : [traduction des termes anglais](demarche_lexique_francais_anglais.md).
 
 ## Demande : tester sur votre ordinateur
 

@@ -2,26 +2,53 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Matières premières : production par pays et prix (v0)</title>
+  <title>Cartographie des ressources stratégiques : production</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://server.arcgisonline.com https://unpkg.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <!-- Leaflet 1.9.4 depuis unpkg, avec empreinte d'intégrité : un fichier modifié sur le réseau est refusé par le navigateur -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <!-- Leaflet 1.9.4 servi par la carte (vendor/leaflet, licence BSD-2) : la carte s'affiche sans Internet.
+       Empreintes identiques aux fichiers publiés sur unpkg : un fichier modifié est refusé par le navigateur. -->
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
+  <script src="vendor/leaflet/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="carte_mp.css">
 </head>
 <body>
   <div id="carte"></div>
+  <!-- Bannière d'erreur (affichée si les données ne chargent pas) -->
+  <div id="erreur" class="banniere-erreur" style="display: none;">
+    <div class="contenu-erreur">
+      <span class="icone">⚠️</span>
+      <span class="message">Données indisponibles</span>
+      <span class="detail">Réessayez dans quelques instants</span>
+      <button id="btn-reessayer" class="btn-reessayer">Réessayer</button>
+
+      <div class="instructions">
+        <div class="instructions-contenu">
+          <p>📋 Exécutez les actions suivantes si le problème persiste :</p>
+          <p>Sur le terminal: <code style="display: inline; background: white; padding: 2px 6px; border: 1px solid #ddd; border-radius: 2px;">./deploy.sh restart</code></p>
+          <p>Puis cliquez sur le bouton <strong>Réessayer</strong> ci-dessus.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="controle" class="panneau">
-    <b>Matière première</b>
-    <select id="matiere"></select>
-    <label><input type="radio" name="mesure" value="production" checked> Production 2025</label>
-    <label style="margin-left:10px"><input type="radio" name="mesure" value="reserves"> Réserves</label>
-    <div id="fiche"></div>
+    <div class="entete">
+      <h1>Cartographie des ressources stratégiques : production</h1>
+      <button id="replier" type="button" aria-expanded="true" aria-controls="contenu-controle">▲ Replier</button>
+    </div>
+    <div id="contenu-controle">
+      <b>Matière première</b>
+      <select id="matiere"></select>
+      <label><input type="radio" name="mesure" value="production" checked> Production 2025</label>
+      <label style="margin-left:10px"><input type="radio" name="mesure" value="reserves"> Réserves</label>
+      <div id="fiche"></div>
+    </div>
   </div>
   <div id="legende" class="panneau"></div>
+  <div id="avis-fond" class="panneau" hidden>Fond de carte non mis à jour (pas d'accès à Internet ?) : il peut être incomplet ; les pays et les données restent affichés.</div>
   <script src="carte_mp.js" defer></script>
 </body>
 </html>

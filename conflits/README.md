@@ -40,6 +40,24 @@ Une corrélation ne prouve pas une causalité : la présence de cobalt dans une 
 
 4. Pour arrêter l'application, faire **Ctrl+C** dans le Terminal.
 
+### Carte filtrée
+
+Carte des événements retenus par la chaîne de nettoyage complète (filtres GKG), sur les 24 h de test des 2 et 3 novembre :
+
+```bash
+cd conflits
+python3 python/exporter_carte.py data/calibrage/brut data/calibrage/gkg data/analyse/recent conflits_filtres.json
+python3 -m http.server 8000
+```
+
+Ouvrir ensuite <http://localhost:8000/carte_filtree.html>. Cette carte suppose que les données de test ont été téléchargées : voir [docs/tests_solutions_filtrage.md](docs/tests_solutions_filtrage.md).
+
+## Chaîne de nettoyage : état et objectif
+
+- **Testée** : filtres, relocalisation des événements mal placés, score calibré sur un échantillon classé à la main, croisement avec le GKG de GDELT, regroupement en foyers de conflit.
+- **Mesure** (test du 6 novembre, [docs/croisement_gkg.md](docs/croisement_gkg.md)) : les règles proposées atteignent 65 % de précision et 89 % de rappel sur l'échantillon ; elles ne sont pas encore intégrées à `python/regles.py`.
+- **Objectif final** : montrer les conflits principaux, **nommés**, avec une fiche par conflit sur le modèle de [guerillamap.com](https://guerillamap.com), plutôt qu'un point par article.
+
 ## Ce que fait `lancer.sh`
 
 1. **Mise à jour des données** : il lance `maj.sh` en arrière-plan. GDELT publie un fichier toutes les 15 minutes. Le script télécharge tous ceux des **dernières 24 heures** dans le dossier `donnees/`, supprime ceux qui sont trop vieux, puis recommence toutes les 15 minutes. Il garde seulement :

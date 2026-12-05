@@ -16,6 +16,7 @@ services:
       API_CHANGE: "${API_CHANGE:-1}"
       CHANGE_DUREE: "${CHANGE_DUREE:-3600}"
       CHANGE_RETARD_ECHEC: "${CHANGE_RETARD_ECHEC:-300}"
+      ALERTE_URL: "${ALERTE_URL:-}"                    # webhook prévenu des pannes de l'API de change (voir .env.example)
     volumes:
       - donnees:/app/matieres_premieres/data           # téléchargements et fichiers préparés : gardés entre deux démarrages
     init: true                                         # arrêt propre et ramassage des processus fils

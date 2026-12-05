@@ -11,20 +11,20 @@ Section 2 de la consigne : serveur Python restreint, en-têtes de sécurité, pa
 - **Liste fermée de chemins** : la page (`/` et `/carte_mp.html`), `carte_mp.css`, `carte_mp.js`, `data/mp.json`, `data/change.json`, `data/brut/pays.geojson`, plus `/sante`. Tout le reste répond 404 : `.env`, `python/`, `lancer_mp.sh`, `data/brut/usgs_mcs2026.csv`, fichiers temporaires, listes de dossiers, tentatives avec `..` ou `%2e%2e`.
 - Méthodes GET et HEAD seulement (POST, PUT, DELETE : 501) ; pas de version de Python dans l'en-tête `Server` ; données jamais mises en cache ; arrêt propre sur Ctrl+C et SIGTERM.
 - **Écoute sur `127.0.0.1` par défaut** (la carte n'est pas visible du réseau) ; `ADRESSE=0.0.0.0` pour l'ouvrir. Sous Windows, un port déjà pris provoque une vraie erreur (sans cela, deux serveurs pouvaient se lier au même port).
-- `/sante` renvoie `{"statut":"ok","donnees_presentes":…,"age_donnees_secondes":…}` : prêt pour un contrôle de santé Docker et pour `deploy.sh`.
+- `/sante` renvoie `{"statut":"ok","donnees_presentes":…,"fichiers":{…},"age_donnees_secondes":…,"api_change":{…}}` : prêt pour un contrôle de santé Docker et pour `deploy.sh`.
 - [lancer_mp.sh](../../matieres_premieres/lancer_mp.sh) démarre ce serveur (variables `PORT_MP` et `ADRESSE`).
 
 ### 11. Page : plus de script en ligne, Leaflet vérifié
 - Le script de la page est déplacé dans [carte_mp.js](../../matieres_premieres/carte_mp.js) ; `carte_mp.html` n'a plus aucun script en ligne.
-- **Politique de contenu** (CSP) en balise `<meta>` dans la page et en en-tête HTTP : scripts de la page et d'unpkg seulement, connexions vers le serveur seul, aucune base ni formulaire externe. Les styles en ligne restent autorisés (Leaflet et la légende posent des attributs `style`) ; c'est la seule concession.
-- **Empreintes d'intégrité (SRI)** sur Leaflet 1.9.4 (CSS et JS, calculées sur les fichiers téléchargés d'unpkg) : un fichier modifié en route est refusé par le navigateur.
+- **Politique de contenu** (CSP) en balise `<meta>` dans la page et en en-tête HTTP : scripts servis par la carte seulement (Leaflet compris), connexions vers le serveur seul, aucune base ni formulaire externe. Les styles en ligne restent autorisés (Leaflet et la légende posent des attributs `style`) ; c'est la seule concession.
+- **Empreintes d'intégrité (SRI)** sur Leaflet 1.9.4, servi depuis `vendor/leaflet/` (empreintes identiques aux fichiers publiés sur unpkg) : un fichier modifié est refusé par le navigateur, et la carte s'affiche sans Internet.
 
 ### 12. Configuration nginx
 - [nginx.conf](../../matieres_premieres/nginx.conf) : mêmes règles que le serveur Python (liste fermée, 404 par défaut, GET et HEAD seulement, mêmes en-têtes, pas de cache pour les données, `/sante`) et redirection HTTP vers HTTPS, avec les emplacements des certificats à renseigner.
 - **Non testée** : nginx n'est pas installé sur cette machine. À valider avec `nginx -t` avant usage.
 
 ### 13. Tests
-- [tests/test_serveur.py](../../matieres_premieres/tests/test_serveur.py) : 17 tests dont un **vrai serveur** sur un port libre (chemins autorisés, 404 pour tout le reste, évasions de dossier, paramètres d'URL, en-têtes, cache, `/sante`, méthodes, port occupé, donnée manquante) et des contrôles statiques de la page (aucun script en ligne, empreinte sur toutes les ressources d'unpkg, CSP de la page identique à celle du serveur, chaque ressource et chaque `fetch` figure dans la liste autorisée, aucun mot de type clé ou jeton dans le code de la page).
+- [tests/test_serveur.py](../../matieres_premieres/tests/test_serveur.py) : 30 tests (au 5/12/2026) dont un **vrai serveur** sur un port libre (chemins autorisés, 404 pour tout le reste, évasions de dossier, paramètres d'URL, en-têtes, cache, `/sante`, méthodes, port occupé, donnée manquante) et des contrôles statiques de la page (aucun script en ligne, Leaflet local dont l'empreinte correspond au fichier, CSP de la page identique à celle du serveur, chaque ressource et chaque `fetch` figure dans la liste autorisée, aucun mot de type clé ou jeton dans le code de la page).
 - Au total **27 tests**, tous passent, sans réseau (environ 1 seconde).
 
 ### 14. Vérifications faites

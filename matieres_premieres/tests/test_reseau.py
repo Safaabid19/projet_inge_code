@@ -153,7 +153,7 @@ class TestDroitsEtAnnonces(unittest.TestCase):
         s.close()
 
     def tearDown(self):
-        self.deploy("stop")
+        self.deploy("stop", "--local")      # sans --local, un déploiement Docker en cours serait arrêté et supprimé
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
     def deploy(self, *args, **env):

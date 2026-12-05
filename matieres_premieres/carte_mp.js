@@ -1,9 +1,16 @@
 // Carte des matières premières : lit data/mp.json, data/brut/pays.geojson et /api/change (facultatif).
 // Le navigateur ne parle qu'au serveur de la carte : c'est lui qui appelle l'API de change externe (voir python/serveur.py).
 const carte = L.map('carte', { worldCopyJump: true }).setView([20, 10], 2);
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+const fond = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
   attribution: 'Fond &copy; Esri', maxZoom: 10
 }).addTo(carte);
+// Sans Internet, seul le fond manque : les pays et les données viennent du serveur de la carte
+const avisFond = document.getElementById('avis-fond');
+// Avis seulement si aucune tuile d'un chargement n'a réussi : une tuile isolée en erreur ne compte pas
+let tuilesChargees = 0;
+fond.on('loading', () => { tuilesChargees = 0; });
+fond.on('tileload', () => { tuilesChargees++; avisFond.hidden = true; });
+fond.on('load', () => { avisFond.hidden = tuilesChargees > 0; });
 const COULEURS = ['#fff3c4', '#fdd17f', '#fb9e4f', '#e8603c', '#b52b3a', '#6e0f3a'];
 const fmt = n => n == null ? '—' : n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -92,17 +99,51 @@ function afficher() {
 }
 
 const json = adresse => fetch(adresse).then(r => { if (!r.ok) throw new Error(adresse + ' : HTTP ' + r.status); return r.json(); });
-// Taux de change : facultatif. Serveur sans /api/change ou API indisponible : la page affiche seulement les prix en dollars.
-const tauxChange = json('api/change').catch(() => null);
-Promise.all([json('data/mp.json'), json('data/brut/pays.geojson'), tauxChange])
-  .then(([d, g, c]) => {
-    donnees = d; frontieres = g; change = c;
-    const choix = Object.entries(d.matieres).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
-    document.getElementById('matiere').innerHTML = choix.map(([k, m]) =>
-      `<option value="${esc(k)}" ${k === 'Copper' ? 'selected' : ''}>${esc(m.nom)}${m.critique ? ' ★' : ''}${m.prix && m.prix.source.startsWith('Banque') ? ' · prix mensuel' : ''}</option>`).join('');
-    document.getElementById('matiere').addEventListener('change', afficher);
-    document.querySelectorAll('input[name=mesure]').forEach(r => r.addEventListener('change', afficher));
-    afficher();
-  })
-  .catch(e => { document.getElementById('fiche').textContent =
-    'Données absentes (' + e.message + '). Lancer bash lancer_mp.sh pour les télécharger et les préparer.'; });
+
+function afficherErreur() {
+  document.getElementById('erreur').style.display = 'block';
+  document.getElementById('controle').style.display = 'none';
+  document.getElementById('legende').style.display = 'none';
+}
+
+function cacherErreur() {
+  document.getElementById('erreur').style.display = 'none';
+  document.getElementById('controle').style.display = 'block';
+  document.getElementById('legende').style.display = 'block';
+}
+
+function chargerDonnees() {
+  // Taux de change : facultatif. Serveur sans /api/change ou API indisponible : la page affiche seulement les prix en dollars.
+  const tauxChange = json('api/change').catch(() => null);
+  return Promise.all([json('data/mp.json'), json('data/brut/pays.geojson'), tauxChange])
+    .then(([d, g, c]) => {
+      donnees = d; frontieres = g; change = c;
+      cacherErreur();
+      const choix = Object.entries(d.matieres).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
+      document.getElementById('matiere').innerHTML = choix.map(([k, m]) =>
+        `<option value="${esc(k)}" ${k === 'Copper' ? 'selected' : ''}>${esc(m.nom)}${m.critique ? ' ★' : ''}${m.prix && m.prix.source.startsWith('Banque') ? ' · prix mensuel' : ''}</option>`).join('');
+      document.getElementById('matiere').addEventListener('change', afficher);
+      document.querySelectorAll('input[name=mesure]').forEach(r => r.addEventListener('change', afficher));
+      afficher();
+    })
+    .catch(e => {
+      afficherErreur();
+      console.error('Erreur chargement données :', e);
+    });
+}
+
+// Charger les données au démarrage
+chargerDonnees();
+
+// Bouton "Réessayer"
+document.getElementById('btn-reessayer').addEventListener('click', () => {
+  chargerDonnees();
+});
+
+// Panneau des prix repliable, pour mieux voir la carte
+const boutonReplier = document.getElementById('replier');
+boutonReplier.addEventListener('click', () => {
+  const replie = document.getElementById('controle').classList.toggle('replie');
+  boutonReplier.setAttribute('aria-expanded', String(!replie));
+  boutonReplier.textContent = replie ? '▼ Déplier' : '▲ Replier';
+});

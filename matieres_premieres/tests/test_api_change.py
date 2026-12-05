@@ -1,12 +1,17 @@
 """Tests du client de l'API de change (matieres_premieres/python/api_change.py). Aucun appel réseau : réponses simulées."""
+import contextlib
+import http.server
+import io
 import json
 import os
 import shutil
 import sys
 import tempfile
+import threading
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "python"))
 import api_change as A   # noqa: E402
@@ -23,6 +28,22 @@ def faux(corps):
 def en_panne(message="coupé"):
     def f(url):
         raise A.ApiIndisponible(message)
+    return f
+
+
+CSV_BCE = (b"KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE\n"
+           b"EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-10-01,1.25\n"
+           b"EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-10-02,1.0\n"
+           b"EXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-11-03,1.1014\n")
+
+
+def frankfurter_en_panne(appels, erreur=None):
+    """Frankfurter échoue (erreur donnée, sinon HTTP 502) ; la BCE répond CSV_BCE. Note chaque adresse appelée."""
+    def f(url):
+        appels.append(url)
+        if "ecb.europa.eu" in url:
+            return CSV_BCE
+        raise erreur or A.ApiIndisponible("erreur HTTP 502")
     return f
 
 
@@ -88,6 +109,53 @@ class TestApiChange(unittest.TestCase):
             del os.environ["API_CHANGE"]
         self.assertFalse(r["disponible"])
         self.assertFalse(self.fichier.exists())
+
+    def test_secours_bce_quand_frankfurter_echoue(self):
+        appels = []
+        r = A.mettre_a_jour(self.fichier, frankfurter_en_panne(appels), date(2026, 11, 7))
+        self.assertTrue(r["disponible"])
+        self.assertEqual(r["source"], A.SOURCE_SECOURS)
+        self.assertEqual(r["mensuel"], {"2026M10": 0.9, "2026M11": 0.90794})
+        self.assertEqual(r["dernier"], {"date": "2026-11-03", "taux": 0.90794})
+        self.assertEqual(len(appels), 2)
+
+    def test_pas_de_secours_apres_un_delai_depasse(self):
+        appels = []
+        lent = A.ApiIndisponible("réseau indisponible (timed out)", delai_depasse=True)
+        r = A.mettre_a_jour(self.fichier, frankfurter_en_panne(appels, lent), date(2026, 11, 7))
+        self.assertFalse(r["disponible"])
+        self.assertEqual(len(appels), 1)
+
+    def test_csv_bce_illisible(self):
+        with self.assertRaises(A.ApiIndisponible):
+            A.taux_bce(b"<html>erreur</html>")
+
+    def test_alerte_envoyee_au_webhook(self):
+        recu = []
+
+        class Recepteur(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                recu.append(self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8"))
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *args):
+                pass
+
+        serveur = http.server.HTTPServer(("127.0.0.1", 0), Recepteur)
+        threading.Thread(target=serveur.handle_request, daemon=True).start()
+        try:
+            with mock.patch.dict(os.environ, {"ALERTE_URL": f"http://127.0.0.1:{serveur.server_address[1]}/"}):
+                A.alerter("etat=panne essai", journal=False)
+        finally:
+            serveur.server_close()
+        self.assertEqual(recu, ["etat=panne essai"])
+
+    def test_webhook_injoignable_sans_exception_ni_adresse_dans_le_journal(self):
+        sortie = io.StringIO()
+        with contextlib.redirect_stderr(sortie):
+            self.assertFalse(A.envoyer_alerte("http://127.0.0.1:9/sujet-prive", "essai"))
+        self.assertNotIn("sujet-prive", sortie.getvalue())
 
 
 if __name__ == "__main__":

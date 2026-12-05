@@ -243,6 +243,8 @@ controler() {   # test de déploiement : chaque ligne doit répondre comme prév
 / 200
 /carte_mp.css 200
 /carte_mp.js 200
+/vendor/leaflet/leaflet.js 200
+/favicon.svg 200
 /.env 404
 /python/preparer.py 404
 /telecharger.sh 404

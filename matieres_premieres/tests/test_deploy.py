@@ -4,6 +4,7 @@ Chaque test utilise un port libre et un dossier d'exécution temporaire (DEPLOY_
 éventuellement démarré par l'utilisateur.
 """
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -38,7 +39,7 @@ class TestDeploy(unittest.TestCase):
         self.port = port_libre()
 
     def tearDown(self):
-        self.deploy("stop")
+        self.deploy("stop", "--local")      # sans --local, un déploiement Docker en cours serait arrêté et supprimé
         shutil.rmtree(self.run_dir, ignore_errors=True)
 
     def deploy(self, *args, **env):
@@ -101,6 +102,28 @@ class TestDeploy(unittest.TestCase):
         r = self.deploy("stop", "--local")
         self.assertEqual(r.returncode, 0)
         self.assertIn("aucun serveur local", r.stdout)
+
+
+@unittest.skipIf(BASH is None, "bash absent")
+class TestEnvExample(unittest.TestCase):
+    def test_copie_en_env_et_reglages_decommentes_sans_commentaire_dans_les_valeurs(self):
+        # outils.sh prend pour valeur tout ce qui suit le « = » : un commentaire en fin de ligne en ferait partie
+        texte = (RACINE / ".env.example").read_text(encoding="utf-8")
+        tout_actif = re.sub(r"(?m)^# ?(?=[A-Z_]+=)", "", texte)         # chaque réglage proposé est décommenté
+        noms = re.findall(r"(?m)^([A-Z_]+)=", tout_actif)
+        self.assertIn("PORT_MP", noms)
+        environnement = {k: v for k, v in os.environ.items() if k not in noms}      # le terminal l'emporterait sur .env
+        script = '. "$1/outils.sh"; charger_env "$2"; shift 2; for n in "$@"; do printf "%s=%s\\n" "$n" "${!n}"; done'
+        with tempfile.TemporaryDirectory() as dossier:
+            (Path(dossier) / ".env").write_bytes(tout_actif.encode("utf-8"))
+            r = subprocess.run([BASH, "-c", script, "bash", RACINE.as_posix(), Path(dossier).as_posix(), *noms],
+                               capture_output=True, text=True, env=environnement, timeout=30,
+                               encoding="utf-8", errors="replace")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        valeurs = dict(ligne.split("=", 1) for ligne in r.stdout.splitlines())
+        fautives = {n: v for n, v in valeurs.items() if "#" in v or v != v.strip()}
+        self.assertEqual(fautives, {})
+        self.assertEqual((valeurs["PORT_MP"], valeurs["API_CHANGE"]), ("8001", "1"))
 
 
 class TestScripts(unittest.TestCase):

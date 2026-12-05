@@ -36,6 +36,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 |---|---|
 | `lancer_mp.sh` | Point d'entrée : téléchargement, préparation, serveur local, ouverture de la carte |
 | `telecharger.sh` | Télécharge les trois sources dans `data/brut/` (`--force` pour tout retélécharger) |
+| `secours/` | Copie du fichier USGS (téléchargé le 18/11/2026), utilisée seulement si le téléchargement échoue et qu'aucun fichier n'est présent |
 | `python/preparer.py` | Lit l'USGS et la Banque mondiale, choisit la bonne ligne de production, relie les noms de pays, calcule parts et rangs, puis écrit `data/mp.json` |
 | `python/lire_xlsx.py` | Lit un fichier Excel sans dépendance (bibliothèque standard) |
 | `python/api_change.py` | Appelle l'API REST Frankfurter (taux de change BCE) et écrit `data/change.json` ; échec sans gravité |
@@ -43,14 +44,14 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 | `pare_feu.sh` | Règles `ufw` pour n'ouvrir la carte qu'à un réseau précis (simulation par défaut) |
 | `nginx.conf` | Configuration nginx équivalente pour un serveur public (non testée) |
 | `carte_mp.html`, `carte_mp.css`, `carte_mp.js` | La page Leaflet, son style et son script (aucun script en ligne) |
-| `tests/` | 55 tests sans réseau : client d'API, serveur, sécurité de la page, fichiers Docker (`python3 -m unittest discover -s tests`) |
+| `tests/` | 104 tests sans accès à Internet (au 29/11/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker (`python3 -m unittest discover -s tests`) |
 | `../Dockerfile`, `../compose.yaml`, `../.dockerignore`, `../docker/entrypoint.sh` | Mise en conteneur (voir « Docker » ci-dessous) |
 | `../outils.sh` | Fonctions communes : lecture de `.env`, prérequis, port libre, recherche de Python |
 | `data/` | Données téléchargées et préparées (ignorées par git) |
 
 ## Serveur web et sécurité
 
-`lancer_mp.sh` démarre `python/serveur.py` au lieu de `python3 -m http.server`, qui exposait tout le dossier. Le nouveau serveur ne sert qu'une liste fermée de chemins (la page, son CSS et son JS, `data/mp.json`, `data/brut/pays.geojson`) et la route `/api/change` ; `.env`, `python/`, les fichiers bruts et temporaires répondent 404. Il n'accepte que GET et HEAD, envoie les en-têtes de sécurité (politique de contenu, `nosniff`, pas de référent, pas d'encadrement), ne met pas les données en cache, et écoute sur `127.0.0.1` seulement : pour ouvrir la carte au réseau, `ADRESSE=0.0.0.0 bash lancer_mp.sh`. `GET /sante` répond 200 tant qu'il tourne. La page n'a plus de script en ligne, et Leaflet (chargé depuis unpkg) est vérifié par une empreinte d'intégrité : un fichier modifié est refusé par le navigateur. Pour un serveur public, `nginx.conf` applique les mêmes règles.
+`lancer_mp.sh` démarre `python/serveur.py` au lieu de `python3 -m http.server`, qui exposait tout le dossier. Le nouveau serveur ne sert qu'une liste fermée de chemins (la page, son CSS et son JS, Leaflet dans `vendor/leaflet/`, `data/mp.json`, `data/brut/pays.geojson`) et la route `/api/change` ; `.env`, `python/`, les fichiers bruts et temporaires répondent 404. Il n'accepte que GET et HEAD, envoie les en-têtes de sécurité (politique de contenu, `nosniff`, pas de référent, pas d'encadrement), ne met pas les données en cache, et écoute sur `127.0.0.1` seulement : pour ouvrir la carte au réseau, `ADRESSE=0.0.0.0 bash lancer_mp.sh`. `GET /sante` répond 200 tant qu'il tourne. La page n'a plus de script en ligne, et Leaflet (servi par la carte, plus par unpkg) est vérifié par une empreinte d'intégrité : un fichier modifié est refusé par le navigateur, et la carte s'affiche sans Internet (sans le fond de carte). Pour un serveur public, `nginx.conf` applique les mêmes règles.
 
 ## Déploiement en une commande
 
@@ -68,7 +69,7 @@ Le script vérifie les prérequis, utilise **Docker s'il est installé et démar
 | `./deploy.sh restart` | arrête puis redémarre |
 | `./deploy.sh status` | dit si elle tourne et si elle répond |
 | `./deploy.sh logs` | suit le journal |
-| `./deploy.sh --smoke` | test de déploiement : démarre, fait 10 contrôles, arrête ; code de sortie 0 si tout va bien |
+| `./deploy.sh --smoke` | test de déploiement : démarre, fait 12 contrôles (10 avec `--sans-donnees`), arrête ; code de sortie 0 si tout va bien |
 | `--docker`, `--local` | force le mode ; `--sans-donnees` : aucun téléchargement ; `--aide` : l'aide |
 
 Réglages : fichier `.env` (copier `.env.example`) ou variables, par exemple `PORT_MP=8011 ./deploy.sh`. Codes de sortie : 0 succès, 1 prérequis manquant, 2 mauvaise utilisation, 3 port occupé, 4 échec du démarrage ou d'un contrôle. Le mode local écrit son processus et son journal dans `.run/` (ignoré par Git).
@@ -87,16 +88,16 @@ docker compose down                 # arrêter (les données restent dans le vol
 ```
 
 - **Image** : `python:3.11-slim` plus `curl`, utilisateur sans privilèges (`uid 10001`), serveur `python/serveur.py`, contrôle de santé sur `/sante`.
-- **Démarrage** : le serveur démarre tout de suite ; les données sont téléchargées et préparées en arrière-plan (la page affiche « Données absentes » en attendant), puis actualisées toutes les 24 h (`ACTUALISER_HEURES`).
+- **Démarrage** : le serveur démarre tout de suite ; les données sont téléchargées et préparées en arrière-plan (la page affiche « Données indisponibles » en attendant), puis actualisées toutes les 24 h (`ACTUALISER_HEURES`).
 - **Données** : dans le volume Docker `donnees` (`/app/matieres_premieres/data`), donc conservées entre deux démarrages. L'image ne contient ni données, ni `.env`, ni l'autre projet.
 - **Durcissement** : système de fichiers en lecture seule (sauf `/tmp` et le volume), aucune capacité Linux (`cap_drop: ALL`), `no-new-privileges`, redémarrage automatique (`unless-stopped`).
 - **Réseau** : la carte n'est publiée que sur `127.0.0.1`. Pour l'ouvrir au réseau : `HOTE=0.0.0.0 docker compose up -d`. Autre port : `PORT_MP=8011 docker compose up -d`.
 - **Sans compose** : `docker build -t carte-matieres-premieres .` puis `docker run --init -p 127.0.0.1:8001:8001 -v donnees:/app/matieres_premieres/data carte-matieres-premieres`.
-- **État** : ces fichiers ont été contrôlés par des tests de lecture et par une exécution locale du script d'entrée, mais **l'image n'a pas été construite sur la machine de développement** (Docker n'y est pas installé). Le workflow `.github/workflows/carte-matieres-premieres.yml` la construit et la teste sur GitHub (santé, utilisateur non root, lecture seule, volume, redémarrage, arrêt, téléchargement réel, actualisation) : son résultat, visible dans l'onglet « Actions », est la vérification.
+- **État** : le 29/11/2026, l'image a été construite et lancée sur un Mac (Docker 29.9.2), dans un essai isolé : `./deploy.sh --docker --smoke` réussi, utilisateur `10001`, démarrage avec la source USGS rendue injoignable (copie de secours). Le workflow `.github/workflows/carte-matieres-premieres.yml` la construit et la teste aussi sur GitHub (santé, utilisateur non root, lecture seule, volume, redémarrage, arrêt, téléchargement, actualisation) ; il n'a pas encore tourné sur les derniers changements. Avec la copie de secours, son étage « téléchargement réel » peut réussir même si l'USGS refuse le téléchargement.
 
 ## Prix en euros : le navigateur, le serveur et l'API
 
-Les prix sont en dollars. La page appelle `GET /api/change` sur le serveur de la carte, et **c'est le serveur qui appelle l'API** [Frankfurter](https://frankfurter.dev) (taux de la Banque centrale européenne, sans clé). Le navigateur ne contacte jamais l'API externe : la politique de contenu ne l'autoriserait pas, aucune clé ne passerait par lui si l'API en demandait une, et le serveur limite les appels. La carte affiche en plus le prix en euros et sa variation sur un an en euros, calculée avec le taux moyen de chaque mois. Les deux variations peuvent différer nettement : si le dollar monte, une hausse en dollars est plus forte en euros. Le serveur interroge l'API au plus **une fois par heure** quel que soit le nombre de visiteurs, attend 5 minutes après un échec avant de réessayer, et renvoie alors la dernière réponse réussie (avec la mention « dernière réponse conservée »). Sans aucune réponse, la carte garde les prix en dollars et l'indique. `lancer_mp.sh` préchauffe ce cache au démarrage.
+Les prix sont en dollars. La page appelle `GET /api/change` sur le serveur de la carte, et **c'est le serveur qui appelle l'API** [Frankfurter](https://frankfurter.dev) (taux de la Banque centrale européenne, sans clé). Le navigateur ne contacte jamais l'API externe : la politique de contenu ne l'autoriserait pas, aucune clé ne passerait par lui si l'API en demandait une, et le serveur limite les appels. La carte affiche en plus le prix en euros et sa variation sur un an en euros, calculée avec le taux moyen de chaque mois. Les deux variations peuvent différer nettement : si le dollar monte, une hausse en dollars est plus forte en euros. Le serveur interroge l'API au plus **une fois par heure** quel que soit le nombre de visiteurs, attend 5 minutes après un échec avant de réessayer, et renvoie alors la dernière réponse réussie (avec la mention « dernière réponse conservée »). Si Frankfurter échoue sans délai dépassé, le serveur essaie une fois l'API officielle de la BCE (mêmes cours). Sans aucune réponse, la carte garde les prix en dollars et l'indique. Chaque panne, passage au secours ou retour à la normale est signalé une fois par une ligne `[alerte]` dans le journal et, si `ALERTE_URL` est réglée dans `.env`, envoyé à ce webhook (par exemple un sujet ntfy.sh). `lancer_mp.sh` préchauffe ce cache au démarrage.
 
 Réglages dans un fichier `.env` à la racine (copier `.env.example`, ignoré par git) ou dans le terminal : `PORT_MP` (défaut 8001), `ADRESSE` (défaut 127.0.0.1), `CHANGE_DUREE` (secondes entre deux appels, défaut 3600), `CHANGE_RETARD_ECHEC` (défaut 300), `API_CHANGE=0` (pas d'appel d'API), `CHANGE_API_URL`. Aucune clé n'est nécessaire ; rien de ce fichier n'est envoyé au navigateur.
 

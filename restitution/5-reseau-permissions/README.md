@@ -27,6 +27,6 @@ Guide : [guide réseau](guide-reseau.md).
 
 ### 40. Ce qui n'est pas vérifié
 - Aucun deuxième ordinateur ni serveur distant : « tester l'accès depuis un autre poste autorisé » n'est vérifié que par la connexion de la machine à sa propre adresse réseau.
-- `pare_feu.sh --appliquer` et `--retirer` n'ont jamais tourné sur un vrai `ufw` (le runner GitHub n'est pas un bon endroit pour couper les connexions entrantes).
+- `pare_feu.sh --appliquer` et `--retirer` testés sur un vrai `ufw` le 2026-11-18, dans des conteneurs Linux jetables : port bloqué pour un autre réseau, ouvert pour le réseau autorisé, bloqué après retrait ([test_pare_feu.md](../test_pare_feu.md)). Pas encore sur un serveur Linux complet.
 - La règle `DOCKER-USER`.
 - Les tests de droits Unix (`.env`, `.run`) ne tournent que sous Linux et macOS (workflow) ; sous Windows ils sont ignorés.

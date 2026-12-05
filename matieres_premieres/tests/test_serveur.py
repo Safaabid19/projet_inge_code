@@ -1,8 +1,11 @@
 """Tests du serveur restreint (python/serveur.py) et de la sécurité statique de la page. Serveur réel sur un port libre."""
+import base64
+import hashlib
 import http.client
 import json
 import re
 import shutil
+import socket
 import sys
 import tempfile
 import threading
@@ -23,7 +26,7 @@ class TestServeur(unittest.TestCase):
         d = cls.dossier
         for chemin, contenu in {
             "carte_mp.html": "<html>carte</html>", "carte_mp.css": "body{}", "carte_mp.js": "var a=1;",
-            "data/mp.json": '{"matieres":{}}',
+            "data/mp.json": '{"matieres":{}}', "vendor/leaflet/leaflet.js": "var L={};",
             "data/brut/pays.geojson": '{"features":[]}',
             "data/brut/usgs_mcs2026.csv": "brut", "data/mp.tmp": "temporaire", ".env": "SECRET=1",
             "python/preparer.py": "print('code')", "lancer_mp.sh": "#!/bin/bash",
@@ -52,7 +55,7 @@ class TestServeur(unittest.TestCase):
 
     def test_chemins_autorises(self):
         for chemin in ("/", "/carte_mp.html", "/carte_mp.css", "/carte_mp.js", "/data/mp.json",
-                       "/data/brut/pays.geojson"):
+                       "/data/brut/pays.geojson", "/vendor/leaflet/leaflet.js"):
             self.assertEqual(self.requete(chemin)[0], 200, chemin)
 
     def test_la_racine_sert_la_page(self):
@@ -60,7 +63,7 @@ class TestServeur(unittest.TestCase):
 
     def test_tout_le_reste_est_refuse(self):
         for chemin in ("/.env", "/python/preparer.py", "/python/", "/lancer_mp.sh", "/data/", "/data/mp.tmp",
-                       "/data/brut/usgs_mcs2026.csv", "/data/brut/", "/inconnu"):
+                       "/data/brut/usgs_mcs2026.csv", "/data/brut/", "/inconnu", "/vendor/", "/vendor/leaflet/LICENSE"):
             self.assertEqual(self.requete(chemin)[0], 404, chemin)
 
     def test_pas_de_sortie_du_dossier(self):
@@ -77,8 +80,18 @@ class TestServeur(unittest.TestCase):
         self.assertEqual(h["X-Content-Type-Options"], "nosniff")
         self.assertEqual(h["Referrer-Policy"], "no-referrer")
         self.assertEqual(h["X-Frame-Options"], "DENY")
-        self.assertIn("script-src 'self' https://unpkg.com", h["Content-Security-Policy"])
+        self.assertIn("script-src 'self';", h["Content-Security-Policy"])
+        self.assertNotIn("unpkg", h["Content-Security-Policy"])                                   # Leaflet est servi par la carte
         self.assertNotIn("'unsafe-inline'", h["Content-Security-Policy"].split("style-src")[0])   # aucun script en ligne
+
+    def test_connexion_muette_fermee(self):
+        ancien, S.Gestionnaire.timeout = S.Gestionnaire.timeout, 1    # 60 s en vrai ; 1 s pour le test
+        try:
+            with socket.create_connection(("127.0.0.1", self.port), timeout=5) as s:
+                self.assertEqual(s.recv(1), b"")                       # le serveur ferme sans rien recevoir
+        finally:
+            S.Gestionnaire.timeout = ancien
+        self.assertEqual(ancien, 60)
 
     def test_donnees_jamais_en_cache(self):
         for chemin in ("/data/mp.json", "/api/change", "/sante"):
@@ -149,11 +162,13 @@ class TestTaux(unittest.TestCase):
         self.fichier = self.dossier / "change.json"
         self.maintenant = [1_000_000.0]
         self.horloge = lambda: self.maintenant[0]
+        self.alertes = []
 
     def tearDown(self):
         shutil.rmtree(self.dossier, ignore_errors=True)
 
     def taux(self, faux, **kw):
+        kw.setdefault("alerter", self.alertes.append)
         return S.Taux(self.fichier, duree=3600, retard_echec=300, actualiser=faux, horloge=self.horloge, **kw)
 
     def test_un_seul_appel_pour_plusieurs_visiteurs(self):
@@ -212,6 +227,32 @@ class TestTaux(unittest.TestCase):
         self.assertFalse(r["disponible"])
         self.assertIn("RuntimeError", r["raison"])
 
+    def test_une_alerte_par_changement_d_etat(self):
+        self.maintenant[0] = 4e9                          # bien après l'écriture du fichier : jamais « frais » avec duree=0
+        t = S.Taux(self.fichier, duree=0, retard_echec=300, actualiser=FauxChange(), horloge=self.horloge,
+                   alerter=self.alertes.append)
+        t.lire()                                          # premier appel réussi : pas d'alerte
+        t.actualiser = FauxChange(reussit=False)
+        for _ in range(2):                                # deux échecs, après la pause : une seule alerte
+            self.maintenant[0] += 400
+            t.lire()
+        t.actualiser = FauxChange()
+        self.maintenant[0] += 400
+        t.lire()
+        self.assertEqual(len(self.alertes), 2, self.alertes)
+        self.assertIn("etat=panne", self.alertes[0])
+        self.assertIn("dernière réponse conservée", self.alertes[0])
+        self.assertIn("etat=ok", self.alertes[1])
+
+    def test_alerte_quand_le_secours_prend_le_relais(self):
+        self.taux(lambda fichier: {"disponible": True, "raison": "", "source": S.api_change.SOURCE_SECOURS}).lire()
+        self.assertEqual(len(self.alertes), 1)
+        self.assertIn("etat=secours", self.alertes[0])
+
+    def test_pas_d_alerte_si_l_appel_est_desactive(self):
+        self.taux(lambda fichier: {"disponible": False, "raison": "désactivé (API_CHANGE=0)"}).lire()
+        self.assertEqual(self.alertes, [])
+
 
 class TestPageStatique(unittest.TestCase):
     """La page et ses fichiers respectent les règles de sécurité annoncées."""
@@ -225,10 +266,15 @@ class TestPageStatique(unittest.TestCase):
             self.assertIn("src=", m.group(1))
             self.assertEqual(m.group(2).strip(), "")
 
-    def test_leaflet_avec_empreinte(self):
-        for balise in re.findall(r"<(?:script|link)\b[^>]*unpkg\.com[^>]*>", self.html, re.S):
-            self.assertRegex(balise, r'integrity="sha256-[A-Za-z0-9+/=]+"')
-            self.assertIn("crossorigin", balise)
+    def test_leaflet_local_avec_empreinte_exacte(self):
+        balises = re.findall(r"<(?:script|link)\b[^>]*vendor/leaflet/[^>]*>", self.html, re.S)
+        self.assertEqual(len(balises), 2)
+        for balise in balises:
+            chemin = re.search(r'(?:src|href)="([^"]+)"', balise).group(1)
+            attendu = re.search(r'integrity="sha256-([A-Za-z0-9+/=]+)"', balise).group(1)
+            calcule = base64.b64encode(hashlib.sha256((DOSSIER_MP / chemin).read_bytes()).digest()).decode()
+            self.assertEqual(calcule, attendu, chemin)
+        self.assertNotIn("unpkg.com", self.html)
 
     def test_politique_de_contenu_identique_au_serveur(self):
         meta = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', self.html).group(1)

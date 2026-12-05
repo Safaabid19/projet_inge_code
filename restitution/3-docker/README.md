@@ -8,6 +8,8 @@ Section 3 de la consigne : `Dockerfile`, `compose.yaml`, script d'entrée, et co
 
 **Important : l'image n'a pas été construite ni lancée.** Docker n'est installé ni sous Windows ni via WSL sur cette machine. Tout ce qui suit est écrit, contrôlé par des tests de lecture et par une exécution locale du script d'entrée, mais pas dans un conteneur.
 
+**Mise à jour du 29 novembre 2026** : depuis, l'image a été construite et lancée sur un Mac (Docker 29.9.2), dans un essai isolé (`./deploy.sh --docker --smoke` réussi).
+
 ### 21. Fichiers créés
 - [Dockerfile](../../Dockerfile) : `python:3.11-slim` (multi-architecture) ; installe `curl` (utilisé par `telecharger.sh`) sans laisser de cache ; utilisateur sans privilèges (`uid 10001`) ; `pip install` seulement s'il existe une dépendance (aujourd'hui aucune) ; copie uniquement `matieres_premieres/` et `docker/` ; corrige d'éventuelles fins de ligne Windows ; `HEALTHCHECK` sur `/sante` ; `ENTRYPOINT` sur le script d'entrée.
 - [docker/entrypoint.sh](../../docker/entrypoint.sh) : **le serveur démarre en premier**, la préparation des données se fait en arrière-plan (téléchargement, préparation, taux de change), puis une actualisation toutes les `ACTUALISER_HEURES` (24). Le contrôle de santé répond donc sans attendre, et la page affiche « Données absentes » au lieu d'une erreur de connexion. Un échec de téléchargement ou d'API est signalé et n'arrête rien.

@@ -31,7 +31,7 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
 ## 3. Containerisation avec Docker
 
-**Vérifiée sur un Linux propre par le workflow GitHub** (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026 : les cinq jobs sont verts). Pas encore sur la machine de développement (Docker n'y est pas installé ; WSL2 en cours d'installation).
+**Vérifiée sur un Linux propre par le workflow GitHub** (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026 : les cinq jobs sont verts). Pas encore sur la machine de développement (Docker n'y est pas installé ; WSL2 en cours d'installation). *Mise à jour du 29 novembre 2026 : image construite et lancée sur un Mac, dans un essai isolé.*
 
 - [ ] Docker installé et vérifié **sur la machine de développement** (fait dans le workflow GitHub, pas ici)
 - [x] `Dockerfile` (`python:3.11-slim`, `curl`, utilisateur non root, `HEALTHCHECK`, sans cache apt)
@@ -59,7 +59,7 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [x] Gestion des erreurs : `set -euo pipefail`, codes de sortie distincts (1 prérequis, 2 usage, 3 port occupé, 4 échec du démarrage ou d'un contrôle), erreurs non fatales signalées (téléchargement incomplet, API de change)
 - [x] Permissions d'exécution : les scripts sont enregistrés en `100755` dans Git (commit `e6ae6e7`) ; le workflow le contrôle désormais et n'exécute plus `chmod +x` lui-même
 - [x] Arrêt et redémarrage : `./deploy.sh stop` et `restart`, sans processus orphelin (vérifié : port libéré)
-- [x] Test du déploiement automatisé : `./deploy.sh --smoke` (10 contrôles HTTP) et 12 tests Python qui lancent le vrai script
+- [x] Test du déploiement automatisé : `./deploy.sh --smoke` (12 contrôles HTTP, 10 sans données) et des tests Python qui lancent le vrai script (`test_deploy.py` : 13 tests ; chiffres corrigés le 29 novembre 2026)
 
 **Le bit exécutable.** Sous Windows, Git n'enregistre pas le droit d'exécution : il faut le faire au commit (`git add --chmod=+x deploy.sh`, idem pour les autres scripts), sinon `./deploy.sh` donne « Permission denied » après un clone sous Linux ou macOS (`bash deploy.sh` marcherait toujours). C'est fait pour les cinq scripts, et le workflow échoue maintenant si l'un d'eux repasse en `100644`.
 
@@ -112,16 +112,16 @@ Rien de fait : clonage propre, `deploy.sh`, logs Docker, test par une personne e
 |---|---|
 | Dépôt structuré | [x] |
 | Application HTML/CSS/JS | [x] |
-| Backend Python | [x] (préparation et client d'API ; pas de serveur applicatif) |
-| `Dockerfile` | [ ] |
-| `nginx.conf` | [ ] |
-| `deploy.sh` | [ ] |
-| `compose.yaml` | [ ] |
+| Backend Python | [x] (préparation, client d'API, serveur restreint `python/serveur.py`) |
+| `Dockerfile` | [x] |
+| `nginx.conf` | [~] (écrit, jamais exécuté) |
+| `deploy.sh` | [x] |
+| `compose.yaml` | [x] |
 | `.gitignore` | [x] |
 | `.env.example` | [x] |
 | Fichier de dépendances | [x] |
-| `README.md` | [~] |
-| Déploiement reproductible | [ ] |
+| `README.md` | [x] (README racine réécrit le 5/12/2026) |
+| Déploiement reproductible | [~] (essai sur ce Mac : [test](../test_reproductibilite.md) ; clonage sans `-b` impossible tant que `romane-v2` n'est pas fusionnée dans `main`) |
 
 ## Plan d'action pour la suite
 
