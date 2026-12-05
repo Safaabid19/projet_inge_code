@@ -18,8 +18,8 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [x] API identifiées : Frankfurter (appelée) ; USGS, Banque mondiale, Natural Earth (fichiers téléchargés)
 - [x] Appel d'API implémenté : `python/api_change.py` (taux EUR/USD, prix et variations en euros)
 - [x] Gestion des erreurs et des réponses de l'API ([détail §4](../1-preparation/README.md)) ; secours BCE et alertes depuis le 5/12/2026 ([détail §42](../6-verification-ci/README.md))
-- [x] Interface : navigation, recentrage, réinitialisation, infobulles, panneau redimensionnable ([détail §44](../1-preparation/README.md) ; non commité, vérifié en local)
-- [~] Traduction française : pays faits ([détail §45](../1-preparation/README.md), non commité) ; matières, unités et libellés à traduire ([démarche](../demarche_lexique_francais_anglais.md))
+- [x] Interface : navigation, recentrage, réinitialisation, infobulles, panneau redimensionnable ([détail §44](../1-preparation/README.md) ; commit `f9ceb60`, vérifié en local et par la CI du 5/12/2026)
+- [~] Traduction française : pays faits ([détail §45](../1-preparation/README.md), commit `f62278d`) ; matières, unités et libellés à traduire ([démarche](../demarche_lexique_francais_anglais.md))
 - [x] Clés et variables d'environnement : `.env.example`, `.env` ignoré, lecture sécurisée ; aucune clé nécessaire, rien envoyé au navigateur
 
 ## 2. Configuration du serveur web
@@ -81,7 +81,7 @@ Guide complet : [guide réseau](../5-reseau-permissions/guide-reseau.md). **Aucu
 
 ## 6. Portabilité et robustesse
 
-- [~] Intégration continue : verte jusqu'au commit `8444a9f` (28/11/2026) ; **en échec sur `684b002` (5/12/2026)** sur les trois systèmes, à cause de l'empreinte de `leaflet.css` ([détail §41](../6-verification-ci/README.md))
+- [x] Intégration continue : verte sur le commit `368971c` (exécution `47536588602`, 5/12/2026, 5 jobs verts, [détail §46](../6-verification-ci/README.md)) ; elle avait échoué sur `684b002` à cause de l'empreinte de `leaflet.css` ([§41](../6-verification-ci/README.md), corrigé)
 - [x] Linux : tests et `./deploy.sh --local --smoke` sous Ubuntu, et mode Docker, par le workflow (workflow GitHub, exécution n°2 du commit `b0e0cf8`, 11/11/2026)
 - [x] Windows : lancement réel réussi en local (Git Bash), et tests + `deploy.sh --smoke` par le workflow
 - [x] macOS : tests et `deploy.sh --local --smoke` par le workflow ; depuis le 14/11/2026, aussi à la main sur un Mac (macOS 15.5), mode local et Docker (corrigé le 5 décembre 2026)
@@ -92,7 +92,7 @@ Guide complet : [guide réseau](../5-reseau-permissions/guide-reseau.md). **Aucu
 - [x] Erreurs réseau : message dans la page, téléchargements avec reprise
 - [x] Aucune information sensible dans le frontend
 - [x] Redémarrage des conteneurs : `docker compose restart` puis retour à l'état « healthy » vérifié par le workflow (la reprise après un redémarrage de la machine, avec `restart: unless-stopped`, n'est pas testée)
-- [~] Reproductibilité du déploiement : redéploiement complet et redémarrages successifs sur un Mac le 16/11/2026 ([test](../test_reproductibilite.md)) ; clonage propre sans `-b` impossible avant la fusion dans `main`, et cassé par §41 tant qu'il n'est pas corrigé
+- [~] Reproductibilité du déploiement : redéploiement complet et redémarrages successifs sur un Mac le 16/11/2026 ([test](../test_reproductibilite.md)) ; clonage propre sans `-b` impossible avant la fusion dans `main` (le défaut d'empreinte de `leaflet.css`, §41, est corrigé : §46)
 
 ## 7. Documentation
 
@@ -112,7 +112,7 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 
 - [x] Fonctionnalités principales (F1 à F8) et journal Docker sans erreur (76 lignes, 0 erreur, « healthy ») sur un Mac le 18/11/2026, selon le compte rendu de l'utilisatrice ([test](../test_fonctionnalites.md))
 - [~] Accès depuis un autre appareil : téléphone sur le même réseau, carte et prix en euros affichés le 14/11/2026 ([test](../test_deploiement_autre_ordinateur.md)) ; pas de second ordinateur
-- [ ] Clonage propre sans `-b`, comme le professeur (après fusion dans `main` et correction de §41)
+- [ ] Clonage propre sans `-b`, comme le professeur (après fusion dans `main`)
 - [ ] Test par une personne extérieure
 - [ ] Démonstration préparée
 
@@ -139,9 +139,9 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 
 *Mis à jour le 5 décembre 2026 ; l'ancien plan (étapes 1 à 5 du 11 novembre) est fait pour l'essentiel : `deploy.sh`, serveur web, Docker, portabilité, README.*
 
-1. **Corriger l'empreinte de `leaflet.css`** ([détail §41](../6-verification-ci/README.md)) : sans cela, la carte est cassée après un clonage et la CI reste rouge.
-2. **Commiter l'interface et le lexique des pays** (§44, §45), puis vérifier que la CI repasse au vert.
-3. **Fusionner `romane-v2` dans `main`** par une pull request, pour que `git clone` puis `./deploy.sh` fonctionnent sans option.
-4. **Tests finaux** : clonage propre, personne extérieure, démonstration.
-5. **Traduction** des matières, unités et libellés ([démarche](../demarche_lexique_francais_anglais.md)).
-6. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.
+*Fait le 5 décembre 2026 : empreinte de `leaflet.css` corrigée, interface et lexique des pays commités, CI verte ([§46](../6-verification-ci/README.md)).*
+
+1. **Fusionner `romane-v2` dans `main`** par une pull request, pour que `git clone` puis `./deploy.sh` fonctionnent sans option.
+2. **Tests finaux** : clonage propre, personne extérieure, démonstration.
+3. **Traduction** des matières, unités et libellés ([démarche](../demarche_lexique_francais_anglais.md)).
+4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.

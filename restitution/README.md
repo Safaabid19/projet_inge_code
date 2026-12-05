@@ -47,30 +47,28 @@ Tout concerne le projet **matières premières** ; le projet des conflits (`conf
 | 3. Docker (`Dockerfile`, `compose.yaml`, entrée du conteneur) | Terminée, vérifiée par GitHub Actions sur Linux | [3-docker](3-docker/README.md) |
 | 4. `deploy.sh` (démarrer, arrêter, redémarrer, tester) | Terminée | [4-deploy-sh](4-deploy-sh/README.md) |
 | 5. Réseau, pare-feu, permissions | Terminée, avec des réserves (voir plus bas) | [5-reseau-permissions](5-reseau-permissions/README.md), [guide](5-reseau-permissions/guide-reseau.md) |
-| 6. Portabilité et robustesse | Faite (replis, tests de panne sur un Mac) ; **CI en échec depuis le 5/12/2026** (empreinte de `leaflet.css`) | [6-verification-ci](6-verification-ci/README.md), [avancement](avancement/README.md) |
+| 6. Portabilité et robustesse | Faite (replis, tests de panne sur un Mac) ; CI verte le 5/12/2026 après correction de l'empreinte de `leaflet.css` (§41, §46) | [6-verification-ci](6-verification-ci/README.md), [avancement](avancement/README.md) |
 | 7. Documentation | README à la racine réécrit le 5/12/2026 ; pas relu par une personne extérieure | [7-documentation](7-documentation/README.md) |
 | 8. Tests finaux | En partie : fonctionnalités et journal Docker vérifiés ; clonage propre et personne extérieure à faire | [avancement](avancement/README.md) |
-| Interface et traduction | Navigation et infobulles améliorées, pays en français (non commité) | [1-preparation](1-preparation/README.md), §44 et §45 |
+| Interface et traduction | Navigation et infobulles améliorées, pays en français (commits `f9ceb60`, `f62278d`) | [1-preparation](1-preparation/README.md), §44 et §45 |
 
 En pratique :
 - **`./deploy.sh`** démarre la carte (Docker s'il est installé, sinon en local), attend qu'elle réponde et affiche `http://localhost:8001/`. Aussi : `stop`, `restart`, `status`, `logs`, `--smoke` (test de déploiement). Aide : `./deploy.sh --aide`.
 - **Les prix sont en dollars** (sources USGS et Banque mondiale). L'API de taux de change Frankfurter, appelée par le serveur, sert à afficher en plus le prix et la variation en euros.
 - **Sécurité** : la carte n'est visible que depuis l'ordinateur qui la lance, tant qu'on ne demande pas autrement ; le conteneur ne tourne pas en administrateur ; aucune clé n'est nécessaire.
-- **Tests** : 109 tests sans accès à Internet au 5 décembre 2026 (copie de travail, non commitée), dont 1 ignoré quand Docker est présent (`cd matieres_premieres && python3 -m unittest discover -s tests`) ; 104 dans le commit `684b002` (85 au 11 novembre).
+- **Tests** : 109 tests sans accès à Internet au 5 décembre 2026 (commit `368971c`), dont 1 ignoré quand Docker est présent (`cd matieres_premieres && python3 -m unittest discover -s tests`) ; 104 au commit `684b002` (85 au 11 novembre).
 - **Un outil de revue** : le sous-agent [code-reviewer](outils/code-reviewer.md), en lecture seule, relit les changements par rapport à `main`.
 - **Un skill pour tenir cette documentation à jour** : [`/restitution`](outils/skill-restitution.md) met à jour le détail, les cases et ce document général à partir de l'état du dépôt, avec une règle de preuve (aucune case cochée sans vérification) et un contrôle des liens.
 
-**Preuves.** Le workflow [carte-matieres-premieres.yml](../.github/workflows/carte-matieres-premieres.yml) (onglet « Actions » du dépôt) construit l'image, lance le conteneur et déroule les contrôles sous Ubuntu, macOS et Windows ([détail](6-verification-ci/README.md)). Les jobs étaient verts jusqu'au commit `8444a9f` (28/11/2026). **Le commit `684b002` (5/12/2026) échoue sur les trois systèmes** : un seul test, l'empreinte de `leaflet.css` modifiée par la conversion des fins de ligne ([détail §41](6-verification-ci/README.md)) ; les jobs Docker n'ont pas tourné. Les essais à la main ont été faits sur un ordinateur Windows (Git Bash) jusqu'au 11 novembre, puis sur un Mac (macOS 15.5, Docker 29.9.2) ; corrigé le 5 décembre 2026 (le texte disait « un seul ordinateur Windows »).
+**Preuves.** Le workflow [carte-matieres-premieres.yml](../.github/workflows/carte-matieres-premieres.yml) (onglet « Actions » du dépôt) construit l'image, lance le conteneur et déroule les contrôles sous Ubuntu, macOS et Windows ([détail](6-verification-ci/README.md)). Les jobs étaient verts jusqu'au commit `8444a9f` (28/11/2026). Le commit `684b002` (5/12/2026) a échoué sur les trois systèmes à cause de l'empreinte de `leaflet.css` ([§41](6-verification-ci/README.md)) ; **après correction, l'exécution `47536588602` du commit `368971c` est verte sur les 5 jobs**, tests Ubuntu, macOS, Windows et les deux jobs Docker ([§46](6-verification-ci/README.md)). Les essais à la main ont été faits sur un ordinateur Windows (Git Bash) jusqu'au 11 novembre, puis sur un Mac (macOS 15.5, Docker 29.9.2) ; corrigé le 5 décembre 2026 (le texte disait « un seul ordinateur Windows »).
 
 ## Ce qui reste à faire
 
-1. **Corriger l'empreinte de `leaflet.css`** ([§41](6-verification-ci/README.md)) : après un clonage, la carte s'affiche sans la mise en forme de Leaflet, et la CI est rouge.
-2. **Commiter** l'interface et le lexique des pays ([§44 et §45](1-preparation/README.md)), puis vérifier la CI.
-3. **Fusionner `romane-v2` dans `main`** (pull request), sinon `git clone` puis `./deploy.sh` échouent pour le professeur.
-4. **Tests finaux** (section 8) : clonage propre, test par une personne extérieure, démonstration.
-5. **Traduire** les matières, unités et libellés ([démarche](demarche_lexique_francais_anglais.md)).
-6. **Points écrits mais jamais vérifiés** : `nginx.conf` (`nginx -t`) ; la règle `DOCKER-USER` ; le port occupé en mode Docker ; l'accès depuis un second ordinateur (un téléphone a été testé).
-7. **Décisions à prendre** : `numiqo.numbers` et `journal.txt` (versionnés sans explication) ; `python/validation_llm.py` (dépend de bibliothèques externes, utilisé nulle part) ; mise à jour des actions GitHub (avertissement Node.js 20).
+1. **Fusionner `romane-v2` dans `main`** (pull request), sinon `git clone` puis `./deploy.sh` échouent pour le professeur.
+2. **Tests finaux** (section 8) : clonage propre, test par une personne extérieure, démonstration.
+3. **Traduire** les matières, unités et libellés ([démarche](demarche_lexique_francais_anglais.md)).
+4. **Points écrits mais jamais vérifiés** : `nginx.conf` (`nginx -t`) ; la règle `DOCKER-USER` ; le port occupé en mode Docker ; l'accès depuis un second ordinateur (un téléphone a été testé).
+5. **Décisions à prendre** : `numiqo.numbers` et `journal.txt` (versionnés sans explication) ; `python/validation_llm.py` (dépend de bibliothèques externes, utilisé nulle part) ; mise à jour des actions GitHub (avertissement Node.js 20).
 
 Le détail des cases cochées et non cochées est dans [avancement](avancement/README.md).
 
