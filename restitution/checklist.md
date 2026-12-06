@@ -88,7 +88,7 @@ Testé en simulation seulement (tests unitaires). Il faut un essai réel.
 ### 6.4 Erreurs réseau (45 min à 1 h)
 
 - [ ] Carte lancée, couper le Wi-Fi, puis recharger la page :
-  - Leaflet (la bibliothèque de carte) est servi par la carte ; seul le fond de carte vient d'internet (arcgisonline.com). Attendu : pays et données affichés, fond absent, avis « Fond de carte non mis à jour ». Noter ce qui s'affiche et ce qui manque ;
+  - Leaflet (la bibliothèque de carte) est servi par la carte ; plus aucun fond de carte externe (retiré le 6/12/2026). Attendu : carte identique avec ou sans Internet. Noter ce qui s'affiche et ce qui manque ;
   - noter si un message d'erreur apparaît dans la page.
 - [ ] Wi-Fi coupé, données déjà présentes : `./deploy.sh --local restart` (attendu : démarrage avec les données existantes, et des avertissements de téléchargement).
 - [ ] Wi-Fi coupé : `./deploy.sh --local --sans-donnees --smoke ; echo "code=$?"`
@@ -99,7 +99,7 @@ Testé en simulation seulement (tests unitaires). Il faut un essai réel.
 
 - [ ] `./deploy.sh --smoke`. Il contrôle déjà que `/.env`, `/python/preparer.py`, `/telecharger.sh` et `/data/` répondent 404.
 - [ ] Dans le navigateur : clic droit, « Afficher la source ». Vérifier qu'aucune clé, adresse IP, chemin de votre Mac (`/Users/...`) ou nom d'utilisateur n'apparaît.
-- [ ] Outils de développement, onglet Réseau : le navigateur ne doit appeler que `localhost:8001` et arcgisonline.com. Aucun appel direct à Frankfurter.
+- [ ] Outils de développement, onglet Réseau : le navigateur ne doit appeler que `localhost:8001`. Aucun appel direct à Frankfurter.
 - [ ] Recherche dans les fichiers servis : `grep -nE "key|token|secret|password|/Users/" matieres_premieres/carte_mp.*`
 - [ ] Trace écrite : un paragraphe dans `restitution/test_docker_indisponible.md` ou dans un fichier dédié.
 

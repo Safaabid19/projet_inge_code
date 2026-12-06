@@ -71,3 +71,10 @@ Les deux cases restantes de la section 2 : « communication frontend ↔ backend
 - Le cas « API en panne » n'a été vérifié qu'en simulation, pas en coupant vraiment le réseau.
 - Le comportement avec plusieurs visiteurs en parallèle n'est testé que par la logique du verrou (appels successifs), pas par des connexions simultanées réelles.
 - Linux et macOS non testés.
+
+### 49. Les fichiers de la page sont revérifiés à chaque chargement (6 décembre 2026, non commité)
+- **Fait** ([serveur.py](../../matieres_premieres/python/serveur.py)) : en-tête `Cache-Control: no-cache` sur tout ce qui n'est pas une donnée (page, styles, scripts, Leaflet) ; les données, `/api/change` et `/sante` gardent `no-store`. Le navigateur garde une copie mais redemande au serveur si elle est à jour.
+- **Pourquoi** : sans consigne de cache, le navigateur intégré a gardé l'ancien `carte_mp.js` après un redéploiement (cache « heuristique » fondé sur la date du fichier), donc la nouvelle case et les noms de pays n'apparaissaient pas. Un rechargement forcé a tout corrigé. Un affichage en anglais signalé par l'utilisateur après `restart` n'a pas été reproduit : l'ancienne version en cache en est l'explication probable, pas une preuve.
+- **Vérifié** (6/12/2026) : `curl` sur `carte_mp.js` après redéploiement Docker : `Cache-Control: no-cache` ; requête avec `If-Modified-Since` : HTTP 304, 0 octet, sans : HTTP 200, 16 376 octets ; données servies avec noms français (Cuivre, Chili, Pérou) ; test ajouté dans [test_serveur.py](../../matieres_premieres/tests/test_serveur.py) ; 114 tests passent.
+- **Non vérifié** : [nginx.conf](../../matieres_premieres/nginx.conf) n'est pas modifié (il ne fixe que `no-store` pour les données, jamais exécuté) ; l'affichage en anglais chez l'utilisateur après un rechargement forcé.
+

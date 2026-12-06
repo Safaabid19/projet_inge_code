@@ -1,6 +1,6 @@
 # Avancement du déploiement : projet matières premières
 
-Branche `romane-v2`, état du 5 décembre 2026 (précédent : 11 novembre 2026). Périmètre : `matieres_premieres/` uniquement. Le détail de ce qui a été fait est dans la [restitution](../README.md).
+Branche `romane-v2`, état du 6 décembre 2026 (précédent : 11 novembre 2026). Périmètre : `matieres_premieres/` uniquement. Le détail de ce qui a été fait est dans la [restitution](../README.md).
 
 Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 
@@ -18,8 +18,10 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [x] API identifiées : Frankfurter (appelée) ; USGS, Banque mondiale, Natural Earth (fichiers téléchargés)
 - [x] Appel d'API implémenté : `python/api_change.py` (taux EUR/USD, prix et variations en euros)
 - [x] Gestion des erreurs et des réponses de l'API ([détail §4](../1-preparation/README.md)) ; secours BCE et alertes depuis le 5/12/2026 ([détail §42](../6-verification-ci/README.md))
-- [x] Interface : navigation, recentrage, réinitialisation, infobulles, panneau redimensionnable ([détail §44](../1-preparation/README.md) ; commit `f9ceb60`, vérifié en local et par la CI du 5/12/2026)
-- [~] Traduction française : pays faits ([détail §45](../1-preparation/README.md), commit `f62278d`) ; matières, unités et libellés à traduire ([démarche](../demarche_lexique_francais_anglais.md))
+- [x] Interface : navigation, recentrage, infobulles, panneau redimensionnable (bouton « Réinitialiser les filtres » retiré le 6/12/2026, [§50](../1-preparation/README.md)) ([détail §44](../1-preparation/README.md) ; commit `f9ceb60`, vérifié en local et par la CI du 5/12/2026)
+- [~] Traduction française : pays faits ([détail §45](../1-preparation/README.md), commit `f62278d`) ; matières faites le 6/12/2026, non commitées : 75 sur 75 validées, IATE non consulté ([détail §47](../1-preparation/README.md)) ; unités et libellés à traduire ([démarche](../demarche_lexique_francais_anglais.md))
+- [x] Noms des pays écrits sur la carte, avec case à cocher (6/12/2026, non commité ; vérifié en local sur un port libre, pas encore sous Docker : [détail §48](../1-preparation/README.md))
+- [x] Cache : la page est revérifiée à chaque chargement (6/12/2026, non commité ; vérifié par `curl` sous Docker : [détail §49](../2-serveur-web/README.md))
 - [x] Clés et variables d'environnement : `.env.example`, `.env` ignoré, lecture sécurisée ; aucune clé nécessaire, rien envoyé au navigateur
 
 ## 2. Configuration du serveur web
@@ -139,9 +141,11 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 
 *Mis à jour le 5 décembre 2026 ; l'ancien plan (étapes 1 à 5 du 11 novembre) est fait pour l'essentiel : `deploy.sh`, serveur web, Docker, portabilité, README.*
 
+*Fait le 6 décembre 2026 (non commité) : matières en français, noms des pays sur la carte, cache de la page ([§47, §48, §50 à §53](../1-preparation/README.md) et [§49](../2-serveur-web/README.md)).*
+
 *Fait le 5 décembre 2026 : empreinte de `leaflet.css` corrigée, interface et lexique des pays commités, CI verte ([§46](../6-verification-ci/README.md)).*
 
 1. **Fusionner `romane-v2` dans `main`** par une pull request, pour que `git clone` puis `./deploy.sh` fonctionnent sans option.
 2. **Tests finaux** : clonage propre, personne extérieure, démonstration.
-3. **Traduction** des matières, unités et libellés ([démarche](../demarche_lexique_francais_anglais.md)).
+3. **Traduction** des unités et libellés ([démarche](../demarche_lexique_francais_anglais.md)) ; les matières sont faites (§47). **Commiter** les changements du 6 décembre (§47 à §53) puis relancer la CI.
 4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.

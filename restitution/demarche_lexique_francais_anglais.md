@@ -9,7 +9,7 @@ Les textes de l'interface sont déjà en français. Les termes anglais viennent 
 | Catégorie | Nombre | Exemple | Où le texte est produit | Référence pour traduire |
 |---|---|---|---|---|
 | Noms de pays | 112 | United States of America | clés de `mp.json`, affichées par `carte_mp.js:61-69` | **déjà dans le projet** : champ `NAME_FR` de `data/brut/pays.geojson` (Natural Earth) pour 111 pays ; 1 à ajouter à la main (`Bahrain`) |
-| Noms de matières | 75, dont 43 encore affichés en anglais | Asbestos, Bromine, Feldspar And Nepheline Syenite | `NOMS_FR`, `preparer.py:36` | glossaire minéralogique à fournir et valider |
+| Noms de matières | 75 | Asbestos, Bromine, Feldspar And Nepheline Syenite | `lexique_fr.csv`, lu par `preparer.py` (le dictionnaire `NOMS_FR` a disparu le 2026-12-06) | **fait** : 75 lignes validées ; 18 noms identiques en français et en anglais (Cobalt, Zinc…) |
 | Unités | 20 | thousand metric tons, dollars per troy ounce | `preparer.py:146-157` | conventions françaises (tonne, once troy…) à valider |
 | Libellés de production | 24 | Mine production, Smelter production | `preparer.py:157` (`detail`) | glossaire à valider |
 | Descriptions de prix USGS | 52 | Price, annual average unit value… | `preparer.py:153` (`source`) | à traduire ou à remplacer par une formule courte |
@@ -27,6 +27,7 @@ Les 43 noms affichés en anglais (une partie s'écrit pareil en français, à co
 1. **Extraire** les termes dans un squelette de lexique (colonne `francais` vide), par une commande sur `mp.json` et `pays.geojson`.
 2. **Remplir automatiquement** les 111 pays depuis `NAME_FR` ; ajouter `Bahrain` → `Bahreïn`.
 3. **Proposer** les traductions des matières, unités et libellés (colonne `valide` vide), puis **valider** avec la référence choisie (cours, glossaire minéral). Seules les lignes validées sont appliquées.
+   - **Quand deux termes français existent pour un même mot** (par exemple baryte et barytine), s'arrêter et chercher la distinction avant de choisir : lequel désigne le minéral naturel, lequel le composé chimique, lequel est d'usage dans les sources du domaine. Noter dans la colonne `source` le terme retenu, l'autre terme et la raison. Cas décidé le 2026-12-06 : **Barytine** pour le minéral naturel (la baryte désigne le composé chimique) ; distinction indiquée par l'utilisateur, source de référence à citer.
 4. **Appliquer** :
    - `preparer.py` lit le lexique et traduit `nom`, `detail`, `unite`, `reserves_unite` et `prix.unite` ; il ajoute à chaque pays un nom affiché (`nom_fr`) sans toucher à la clé.
    - `carte_mp.js` affiche `nom_fr` dans les fenêtres des pays et le tableau des premiers producteurs ; les pays sans données utilisent `NAME_FR` du fichier des frontières.

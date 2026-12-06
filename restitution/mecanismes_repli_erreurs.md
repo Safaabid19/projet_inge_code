@@ -32,7 +32,7 @@ Relevé dans le code le 2026-11-17. **auto** = test automatique (`matieres_premi
 | Défaillance | Repli | Code | Vérifié |
 |---|---|---|---|
 | Données absentes | Bannière « Données indisponibles » et bouton Réessayer | `carte_mp.js:100-138` | manuel (`amelioration_actions_repli.md`) |
-| Pas d'accès à Internet (serveur joignable) | Leaflet servi par la carte : pays et données affichés ; avis « Fond de carte non mis à jour » | `carte_mp.html`, `carte_mp.js:4-13`, `vendor/leaflet/` | auto : fichier servi, empreinte exacte (`test_serveur.py`, `deploy.sh --smoke`) ; navigateur non testé |
+| Pas d'accès à Internet (serveur joignable) | Leaflet servi par la carte et aucun fond externe : carte identique (l'avis « Fond de carte non mis à jour » a été supprimé le 6/12/2026) | `carte_mp.html`, `carte_mp.js:4-13`, `vendor/leaflet/` | auto : fichier servi, empreinte exacte (`test_serveur.py`, `deploy.sh --smoke`) ; navigateur non testé |
 
 ### Déploiement
 
