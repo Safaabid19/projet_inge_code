@@ -19,7 +19,7 @@ pays;Burundi;Burundi;oui;Natural Earth NAME_FR
 pays;Cameroon;Cameroun;oui;Natural Earth NAME_FR
 pays;Canada;Canada;oui;Natural Earth NAME_FR
 pays;Chile;Chili;oui;Natural Earth NAME_FR
-pays;China;République populaire de Chine;oui;Natural Earth NAME_FR
+pays;China;Chine;oui;"Natural Earth NAME_FR (« République populaire de Chine ») ; abrégé en « Chine » à la demande de l'utilisateur le 2026-12-06"
 pays;Cuba;Cuba;oui;Natural Earth NAME_FR
 pays;Cyprus;Chypre;oui;Natural Earth NAME_FR
 pays;Czechia;Tchéquie;oui;Natural Earth NAME_FR
@@ -113,122 +113,122 @@ pays;Uzbekistan;Ouzbékistan;oui;Natural Earth NAME_FR
 pays;Vietnam;Viêt Nam;oui;Natural Earth NAME_FR
 pays;Zambia;Zambie;oui;Natural Earth NAME_FR
 pays;Zimbabwe;Zimbabwe;oui;Natural Earth NAME_FR
-matiere;Alumina;;;
-matiere;Aluminum;;;
-matiere;Antimony;;;
-matiere;Arsenic;;;
-matiere;Asbestos;;;
-matiere;Barite;;;
-matiere;Bauxite;;;
-matiere;Beryllium;;;
-matiere;Bismuth;;;
-matiere;Bromine;;;
-matiere;Cadmium;;;
-matiere;Cement;;;
-matiere;Chromium;;;
-matiere;Clays;;;
-matiere;Cobalt;;;
-matiere;Copper;;;
-matiere;Diamond (Industrial);;;
-matiere;Diatomite;;;
-matiere;Feldspar And Nepheline Syenite;;;
-matiere;Fluorspar;;;
-matiere;Gallium;;;
-matiere;Garnet (Industrial);;;
-matiere;Gemstones;;;
-matiere;Gold;;;
-matiere;Graphite (Natural);;;
-matiere;Gypsum;;;
-matiere;Helium;;;
-matiere;Indium;;;
-matiere;Iodine;;;
-matiere;Iron And Steel;;;
-matiere;Iron Ore;;;
-matiere;Iron Oxide Pigments;;;
-matiere;Kyanite And Related Minerals;;;
-matiere;Lead;;;
-matiere;Lime;;;
-matiere;Lithium;;;
-matiere;Magnesium Compounds;;;
-matiere;Magnesium Metal;;;
-matiere;Manganese;;;
-matiere;Mercury;;;
-matiere;Mica (Natural);;;
-matiere;Molybdenum;;;
-matiere;Nickel;;;
-matiere;Niobium (Columbium);;;
-matiere;Nitrogen (Fixed)—Ammonia;;;
-matiere;Palladium;;;
-matiere;Peat;;;
-matiere;Perlite;;;
-matiere;Phosphate Rock;;;
-matiere;Platinum;;;
-matiere;Potash;;;
-matiere;Pumice And Pumicite;;;
-matiere;Rare Earths;;;
-matiere;Rhenium;;;
-matiere;Salt;;;
-matiere;Sand And Gravel (Industrial);;;
-matiere;Selenium;;;
-matiere;Silicon;;;
-matiere;Silver;;;
-matiere;Soda Ash;;;
-matiere;Strontium;;;
-matiere;Sulfur;;;
-matiere;Talc And Pyrophyllite;;;
-matiere;Tantalum;;;
-matiere;Tellurium;;;
-matiere;Tin;;;
-matiere;Titanium Mineral Concentrates;;;
-matiere;Titanium Sponge Metal;;;
-matiere;Tungsten;;;
-matiere;Vanadium;;;
-matiere;Vermiculite;;;
-matiere;Wollastonite;;;
-matiere;Zeolites (Natural);;;
-matiere;Zinc;;;
-matiere;Zirconium;;;
-unite; thousands of carats;;;
-unite;$/dmtu;;;
-unite;$/mt;;;
-unite;$/troy oz;;;
-unite;cents per pound;;;
-unite;dollars per dry metric ton unit;;;
-unite;dollars per kilogram;;;
-unite;dollars per metric ton;;;
-unite;dollars per pound;;;
-unite;dollars per short ton;;;
-unite;dollars per ton;;;
-unite;dollars per troy ounce;;;
-unite;index;;;
-unite;kilograms;;;
-unite;metric tons;;;
-unite;million carats;;;
-unite;million cubic meters;;;
-unite;million metric tons;;;
-unite;thousand metric dry tons;;;
-unite;thousand metric tons;;;
-libelle;Alumina, refinery production;;;
-libelle;Bauxite, mine production;;;
-libelle;Cement production;;;
-libelle;Ferrosilicon;;;
-libelle;Helium Production;;;
-libelle;Mica (Scrap and flake): production;;;
-libelle;Mine production;;;
-libelle;Mine production: Bentonite;;;
-libelle;Mine production: Ilmenite;;;
-libelle;Mine production: Natural;;;
-libelle;Mine production: Palladium;;;
-libelle;Mine production: Platinum;;;
-libelle;Mine production: Usable ore;;;
-libelle;Mine production: andalusite;;;
-libelle;Pig iron;;;
-libelle;Plant production;;;
-libelle;Primary production;;;
-libelle;Production;;;
-libelle;Production (arsenic trioxide, gross weight);;;
-libelle;Production, all forms;;;
-libelle;Refinery production;;;
-libelle;Smelter production;;;
-libelle;Titanium sponge metal production;;;
-libelle;Zirconium mineral concentrates, mine production (thousand metric tons, gross weight);;;
+matiere;Alumina;Alumine;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Aluminum;Aluminium;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Antimony;Antimoine;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Arsenic;Arsenic;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Asbestos;Amiante;oui;Wikidata Q104085
+matiere;Barite;Barytine;oui;"Décision de l'utilisateur le 2026-12-06 : barytine pour le minéral naturel ; BRGM et NOMS_FR : barytine ; le règlement (UE) 2024/1252 écrit « baryte » ; distinction non sourcée"
+matiere;Bauxite;Bauxite;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Beryllium;Béryllium;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Bismuth;Bismuth;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Bromine;Brome;oui;Wikidata Q879
+matiere;Cadmium;Cadmium;oui;Wikidata Q1091
+matiere;Cement;Ciment;oui;Wikidata Q45190
+matiere;Chromium;Chrome;oui;Wikidata Q725
+matiere;Clays;Argiles;oui;BRGM, Les principaux minéraux industriels en France (2018)
+matiere;Cobalt;Cobalt;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Copper;Cuivre;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Diamond (Industrial);Diamant industriel;oui;"NOMS_FR de preparer.py ; « industriel » retiré à la demande de l'utilisateur le 2026-12-06 ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Diatomite;Diatomite;oui;BRGM, Les principaux minéraux industriels en France (2018)
+matiere;Feldspar And Nepheline Syenite;Feldspath et syénite néphélinique;oui;"Règlement (UE) 2024/1252, annexe II (feldspath) ; Wikidata Q1281844 (syénite néphélinique)"
+matiere;Fluorspar;Fluorine;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Gallium;Gallium;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Garnet (Industrial);Grenat industriel;oui;"Wikidata Q105368 (grenat) ; traduction littérale du reste du terme anglais ; « industriel » retiré à la demande de l'utilisateur le 2026-12-06 ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Gemstones;Pierres précieuses et fines;oui;"Wikidata Q83437 ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Gold;Or;oui;Wikidata Q897
+matiere;Graphite (Natural);Graphite naturel;oui;"Règlement (UE) 2024/1252, annexe II (graphite) ; traduction littérale du reste du terme anglais (naturel)"
+matiere;Gypsum;Gypse;oui;Wikidata Q82658
+matiere;Helium;Hélium;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Indium;Indium;oui;Wikidata Q1094
+matiere;Iodine;Iode;oui;Wikidata Q1103
+matiere;Iron And Steel;Fer et acier;oui;"NOMS_FR de preparer.py ; Wikidata Q901785 (fonte brute) ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Iron Ore;Minerai de fer;oui;Wikidata Q191552
+matiere;Iron Oxide Pigments;Pigments d'oxyde de fer;oui;"Wikidata Q721849 (oxyde de fer) ; traduction littérale du reste du terme anglais"
+matiere;Kyanite And Related Minerals;Cyanite (disthène) et minéraux apparentés;oui;"BRGM, Les principaux minéraux industriels en France (2018) (disthène, andalousite) ; traduction littérale du reste du terme anglais ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Lead;Plomb;oui;Wikidata Q708
+matiere;Lime;Chaux;oui;"proposition Claude, à valider (Wikidata Q185006 : oxyde de calcium) ; validé par l'utilisateur le 2026-12-06 (terme sans source externe)"
+matiere;Lithium;Lithium;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Magnesium Compounds;Composés de magnésium;oui;"proposition Claude, à valider ; validé par l'utilisateur le 2026-12-06 (terme sans source externe)"
+matiere;Magnesium Metal;Magnésium métal;oui;"Règlement (UE) 2024/1252, annexe II (magnésium) ; traduction littérale du reste du terme anglais (métal)"
+matiere;Manganese;Manganèse;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Mercury;Mercure;oui;Wikidata Q925
+matiere;Mica (Natural);Mica naturel;oui;"BRGM, Les principaux minéraux industriels en France (2018) (mica) ; traduction littérale du reste du terme anglais (naturel)"
+matiere;Molybdenum;Molybdène;oui;Wikidata Q1053
+matiere;Nickel;Nickel;oui;"Règlement (UE) 2024/1252, annexe II (nickel de qualité batterie) ; Wikidata Q744"
+matiere;Niobium (Columbium);Niobium (columbium);oui;"Règlement (UE) 2024/1252, annexe II ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Nitrogen (Fixed)—Ammonia;Azote fixé — ammoniac;oui;"Wikidata Q4087 (ammoniac) ; traduction littérale du reste du terme anglais ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Palladium;Palladium;oui;Wikidata Q1089
+matiere;Peat;Tourbe;oui;Wikidata Q184624
+matiere;Perlite;Perlite;oui;Wikidata Q655819
+matiere;Phosphate Rock;Roche phosphatée;oui;"Règlement (UE) 2024/1252, annexe II ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Platinum;Platine;oui;Wikidata Q880
+matiere;Potash;Potasse;oui;Wikidata Q10564271
+matiere;Pumice And Pumicite;Pierre ponce et pumicite;oui;"Wikidata Q180044 (ponce) ; proposition Claude, à valider (pumicite) ; validé par l'utilisateur le 2026-12-06 (terme sans source externe) ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Rare Earths;Terres rares;oui;Règlement (UE) 2024/1252, annexe II (terres rares lourdes / légères)
+matiere;Rhenium;Rhénium;oui;Wikidata Q737
+matiere;Salt;Sel;oui;"NOMS_FR de preparer.py ; Wikidata Q2314 (chlorure de sodium)"
+matiere;Sand And Gravel (Industrial);Sables et graviers industriels;oui;"BRGM, Les principaux minéraux industriels en France (2018) (sables) ; traduction littérale du reste du terme anglais ; « industriel » retiré à la demande de l'utilisateur le 2026-12-06 ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Selenium;Sélénium;oui;Wikidata Q876
+matiere;Silicon;Silicium;oui;Règlement (UE) 2024/1252, annexe II (silicium métal)
+matiere;Silver;Argent;oui;Wikidata Q1090
+matiere;Soda Ash;Carbonate de sodium;oui;Wikidata Q190227
+matiere;Strontium;Strontium;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Sulfur;Soufre;oui;Wikidata Q682
+matiere;Talc And Pyrophyllite;Talc et pyrophyllite;oui;"BRGM, Les principaux minéraux industriels en France (2018) (talc) ; Wikidata Q409470 (pyrophyllite)"
+matiere;Tantalum;Tantale;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Tellurium;Tellure;oui;Wikidata Q1100
+matiere;Tin;Étain;oui;Wikidata Q1096
+matiere;Titanium Mineral Concentrates;Concentrés de minerais de titane;oui;"NOMS_FR de preparer.py ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Titanium Sponge Metal;Titane métallique spongieux (éponge de titane);oui;"Règlement (UE) 2024/1252, annexe II (titane métal) ; proposition Claude, à valider ; validé par l'utilisateur le 2026-12-06 (terme sans source externe) ; validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)"
+matiere;Tungsten;Tungstène;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Vanadium;Vanadium;oui;Règlement (UE) 2024/1252, annexe II
+matiere;Vermiculite;Vermiculite;oui;Wikidata Q194358
+matiere;Wollastonite;Wollastonite;oui;Wikidata Q423018
+matiere;Zeolites (Natural);Zéolithes naturelles;oui;"Wikidata Q181332 (zéolithe) ; traduction littérale du reste du terme anglais (naturelles)"
+matiere;Zinc;Zinc;oui;Wikidata Q758
+matiere;Zirconium;Zirconium;oui;Wikidata Q1038
+unite; thousands of carats;milliers de carats;;proposition de Claude, non sourcée, à valider
+unite;$/dmtu;$/dmtu (dollars par unité de tonne métrique sèche);;proposition de Claude, non sourcée, à valider
+unite;$/mt;$/t;;proposition de Claude, non sourcée, à valider
+unite;$/troy oz;$/once troy;;proposition de Claude, non sourcée, à valider
+unite;cents per pound;cents par livre;;proposition de Claude, non sourcée, à valider
+unite;dollars per dry metric ton unit;dollars par unité de tonne métrique sèche;;proposition de Claude, non sourcée, à valider
+unite;dollars per kilogram;dollars par kilogramme;;proposition de Claude, non sourcée, à valider
+unite;dollars per metric ton;dollars par tonne métrique;;proposition de Claude, non sourcée, à valider
+unite;dollars per pound;dollars par livre;;proposition de Claude, non sourcée, à valider
+unite;dollars per short ton;dollars par tonne courte;;proposition de Claude, non sourcée, à valider
+unite;dollars per ton;dollars par tonne;;proposition de Claude, non sourcée, à valider
+unite;dollars per troy ounce;dollars par once troy;;proposition de Claude, non sourcée, à valider
+unite;index;indice;;proposition de Claude, non sourcée, à valider
+unite;kilograms;kilogrammes;;proposition de Claude, non sourcée, à valider
+unite;metric tons;tonnes métriques;;proposition de Claude, non sourcée, à valider
+unite;million carats;millions de carats;;proposition de Claude, non sourcée, à valider
+unite;million cubic meters;millions de mètres cubes;;proposition de Claude, non sourcée, à valider
+unite;million metric tons;millions de tonnes métriques;;proposition de Claude, non sourcée, à valider
+unite;thousand metric dry tons;milliers de tonnes métriques sèches;;proposition de Claude, non sourcée, à valider
+unite;thousand metric tons;milliers de tonnes métriques;;proposition de Claude, non sourcée, à valider
+libelle;Alumina, refinery production;Alumine, production des raffineries;;proposition de Claude, non sourcée, à valider
+libelle;Bauxite, mine production;Production minière de bauxite;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
+libelle;Cement production;Production de ciment;;proposition de Claude, non sourcée, à valider
+libelle;Ferrosilicon;Ferrosilicium;;proposition de Claude, non sourcée, à valider
+libelle;Helium Production;Production d'hélium;;proposition de Claude, non sourcée, à valider
+libelle;Mica (Scrap and flake): production;Production de mica en déchets et en paillettes;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
+libelle;Mine production;Production minière;;proposition de Claude, non sourcée, à valider
+libelle;Mine production: Bentonite;Production minière : bentonite;;proposition de Claude, non sourcée, à valider
+libelle;Mine production: Ilmenite;Production minière : ilménite;;proposition de Claude, non sourcée, à valider
+libelle;Mine production: Natural;Production minière de carbonate de sodium naturel;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
+libelle;Mine production: Palladium;Production minière : palladium;;proposition de Claude, non sourcée, à valider
+libelle;Mine production: Platinum;Production minière : platine;;proposition de Claude, non sourcée, à valider
+libelle;Mine production: Usable ore;Production minière de minerai exploitable;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
+libelle;Mine production: andalusite;Production minière : andalousite;;proposition de Claude, non sourcée, à valider
+libelle;Pig iron;Fonte brute;;proposition de Claude, non sourcée, à valider
+libelle;Plant production;Production d'usines (installations industrielles);oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
+libelle;Primary production;Production primaire;;proposition de Claude, non sourcée, à valider
+libelle;Production;Production;;proposition de Claude, non sourcée, à valider
+libelle;Production (arsenic trioxide, gross weight);Production (trioxyde d'arsenic, poids brut);;proposition de Claude, non sourcée, à valider
+libelle;Production, all forms;Production, toutes formes;;proposition de Claude, non sourcée, à valider
+libelle;Refinery production;Production des raffineries;;proposition de Claude, non sourcée, à valider
+libelle;Smelter production;Production des fonderies (installations de fusion);oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
+libelle;Titanium sponge metal production;Production de titane métallique spongieux;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
+libelle;Zirconium mineral concentrates, mine production (thousand metric tons, gross weight);Concentrés de minerais de zirconium, production minière (milliers de tonnes métriques, poids brut);oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)

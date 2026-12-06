@@ -33,18 +33,6 @@ PRIX_BANQUE_MONDIALE = {"Aluminum": "Aluminum", "Iron Ore": "Iron ore, cfr spot"
                         "Platinum": "Platinum", "Silver": "Silver", "Phosphate Rock": "Phosphate rock",
                         "Potash": "Potassium chloride **"}
 
-NOMS_FR = {"Aluminum": "Aluminium", "Alumina": "Alumine", "Antimony": "Antimoine", "Bauxite": "Bauxite",
-           "Chromium": "Chrome", "Cobalt": "Cobalt", "Copper": "Cuivre", "Gold": "Or", "Graphite (Natural)": "Graphite",
-           "Iron Ore": "Minerai de fer", "Lead": "Plomb", "Lithium": "Lithium", "Manganese": "Manganèse",
-           "Molybdenum": "Molybdène", "Nickel": "Nickel", "Palladium": "Palladium", "Phosphate Rock": "Phosphate",
-           "Platinum": "Platine", "Potash": "Potasse", "Rare Earths": "Terres rares", "Silver": "Argent",
-           "Tantalum": "Tantale", "Tin": "Étain", "Titanium Mineral Concentrates": "Titane (concentrés)",
-           "Tungsten": "Tungstène", "Uranium": "Uranium", "Vanadium": "Vanadium", "Zinc": "Zinc", "Gallium": "Gallium",
-           "Germanium": "Germanium", "Silicon": "Silicium", "Magnesium Metal": "Magnésium", "Niobium (Columbium)": "Niobium",
-           "Helium": "Hélium", "Salt": "Sel", "Cement": "Ciment", "Iron And Steel": "Fer et acier (fonte brute)",
-           "Indium": "Indium", "Bismuth": "Bismuth", "Mercury": "Mercure", "Fluorspar": "Fluorine", "Barite": "Barytine",
-           "Boron": "Bore", "Diamond (Industrial)": "Diamant industriel", "Sulfur": "Soufre"}
-
 # Lexique anglais -> français (matieres_premieres/lexique_fr.csv, modifiable dans un tableur). Seules les lignes
 # validées (valide = oui) sont appliquées. Les clés restent en anglais : elles relient les données aux formes des pays.
 LEXIQUE = Path(__file__).resolve().parent.parent / "lexique_fr.csv"
@@ -143,7 +131,7 @@ def main():
     brut, sortie = Path(sys.argv[1]), Path(sys.argv[2])
     prod, reserves, prix_usgs, critique = lire_usgs(brut / "usgs_mcs2026.csv")
     wb, maj_wb = lire_banque_mondiale(brut / "wb_prix_mensuels.xlsx")
-    lexique, pays_sans_fr = lire_lexique(), set()
+    lexique, pays_sans_fr, matieres_sans_fr = lire_lexique(), set(), set()
     noms_ne = {f["properties"]["NAME"] for f in json.loads((brut / "pays.geojson").read_text(encoding="utf-8"))["features"]}
 
     matieres = {}
@@ -181,7 +169,7 @@ def main():
                         "periode": serie[-1][0],
                         "variation_12_mois": round(100 * (serie[-1][1] / serie[-2][1] - 1), 1)
                         if len(serie) > 1 and serie[-2][1] else None, "serie": serie}
-        matieres[m] = {"nom": NOMS_FR.get(m, m), "detail": d, "unite": unite, "annee": "2025 (estimation)",
+        matieres[m] = {"nom": traduire(lexique, "matiere", m, matieres_sans_fr), "detail": d, "unite": unite, "annee": "2025 (estimation)",
                        "monde": monde, "critique": bool(critique.get(m)), "pays": pays, "prix": prix,
                        "reserves_unite": next(iter(reserves[m].values()))[1] if reserves.get(m) else None}
 
@@ -196,6 +184,8 @@ def main():
     print(f"{len(matieres)} matières, dont {sum(1 for x in matieres.values() if x['prix'])} avec un prix "
           f"({sum(1 for x in matieres.values() if x['prix'] and 'Banque' in x['prix']['source'])} mensuels) -> {sortie}")
     print("Pays sans forme sur la carte (trop petits à cette échelle ou nom différent) :", ", ".join(hors))
+    if matieres_sans_fr:  # nouvelle publication USGS : matières à ajouter au lexique (affichées en anglais en attendant)
+        print("ATTENTION : matières sans traduction validée dans lexique_fr.csv :", ", ".join(sorted(matieres_sans_fr)))
     if pays_sans_fr:      # nouvelle publication USGS : pays à ajouter au lexique (affichés en anglais en attendant)
         print("ATTENTION : pays sans traduction validée dans lexique_fr.csv :", ", ".join(sorted(pays_sans_fr)))
 

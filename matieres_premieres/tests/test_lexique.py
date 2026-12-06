@@ -41,6 +41,9 @@ class TestFichier(unittest.TestCase):
         self.assertEqual(sorted(p for p in pays if ("pays", p) not in lexique), [])
         self.assertEqual(len(pays), 114)
 
+    def test_chine_s_affiche_chine(self):
+        self.assertEqual(P.lire_lexique()[("pays", "China")], "Chine")
+
 
 class TestApplication(unittest.TestCase):
     def setUp(self):
@@ -67,6 +70,39 @@ class TestApplication(unittest.TestCase):
 
     def test_lexique_absent(self):
         self.assertEqual(P.lire_lexique(self.dossier / "absent.csv"), {})
+
+
+def matieres_affichees():
+    """Matières que la préparation retient dans mp.json (au moins 3 pays producteurs), d'après la copie versionnée du fichier USGS."""
+    prod, _, _, _ = P.lire_usgs(DOSSIER_MP / "secours" / "usgs_mcs2026.csv")
+    retenues = []
+    for m, details in sorted(prod.items()):
+        d = P.choisir_detail(details)
+        pays = {p for p, (v, _) in details[d].items() if v is not None and p not in P.HORS_PAYS}
+        if len(pays) >= 3:
+            retenues.append(m)
+    return retenues
+
+
+# Mots identiques en français et en anglais (le lexique les valide tels quels)
+IDENTIQUES = {"Arsenic", "Bauxite", "Bismuth", "Cadmium", "Cobalt", "Diatomite", "Gallium", "Indium", "Lithium", "Nickel",
+              "Palladium", "Perlite", "Strontium", "Vanadium", "Vermiculite", "Wollastonite", "Zinc", "Zirconium"}
+
+
+class TestMatieres(unittest.TestCase):
+    def test_chaque_matiere_affichee_a_une_traduction_validee(self):
+        retenues, lexique = matieres_affichees(), P.lire_lexique()
+        self.assertEqual(len(retenues), 75)
+        self.assertEqual([m for m in retenues if ("matiere", m) not in lexique], [])
+
+    def test_le_nom_affiche_differe_de_la_cle_anglaise_sauf_mots_identiques(self):
+        lexique, manquants = P.lire_lexique(), set()
+        noms = {m: P.traduire(lexique, "matiere", m, manquants) for m in matieres_affichees()}
+        self.assertEqual(manquants, set())
+        self.assertEqual({m for m, n in noms.items() if n == m}, IDENTIQUES)
+
+    def test_noms_fr_supprime(self):
+        self.assertFalse(hasattr(P, "NOMS_FR"))
 
 
 if __name__ == "__main__":
