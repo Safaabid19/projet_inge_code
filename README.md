@@ -63,12 +63,9 @@ Les limites des données sont détaillées dans [matieres_premieres/README.md](m
                                              ^
                                              |  HTTP : page, mp.json, pays.geojson, /api/change, /sante
                         FRONTEND  navigateur : carte_mp.html, carte_mp.js, carte_mp.css, Leaflet
-                                             |
-                                             v
-                                  fond de carte : server.arcgisonline.com
 ```
 
-**Frontend** : une page statique (HTML, CSS, JavaScript, sans framework). Leaflet est servi par l'application elle-même. La page lit `data/mp.json`, `data/brut/pays.geojson` et `/api/change` ; seul le fond de carte vient d'un site externe.
+**Frontend** : une page statique (HTML, CSS, JavaScript, sans framework). Leaflet est servi par l'application elle-même. La page lit `data/mp.json`, `data/brut/pays.geojson` et `/api/change` ; aucun fond de carte externe (mer et terre sont dessinées par la page).
 
 **Backend** : un serveur Python qui ne sert qu'une liste fermée de chemins (tout le reste répond 404), n'accepte que GET et HEAD et envoie des en-têtes de sécurité. C'est lui, et non le navigateur, qui appelle l'API de change (au plus une fois par heure). `/sante` indique son état.
 
@@ -241,7 +238,6 @@ Autres variables : `DEPLOY_RUN`, `DEPLOY_ENV`, `USGS_URL`, `PAYS_URL` et `PAGE_W
 | 8001/tcp (`PORT_MP`)                                                                                 | entrant             | la carte       |
 | `sciencebase.gov`, `worldbank.org`, `thedocs.worldbank.org`, `raw.githubusercontent.com` (443) | sortant, serveur    | données       |
 | `api.frankfurter.dev`, `data-api.ecb.europa.eu` (443)                                              | sortant, serveur    | taux de change |
-| `server.arcgisonline.com` (443)                                                                      | sortant, navigateur | fond de carte  |
 
 Ouvrir la carte au réseau local :
 
@@ -311,7 +307,6 @@ En Docker, le réglage `restart: unless-stopped` de `compose.yaml` demande à Do
 | `données de base absentes` (code 4)                                       | pas de connexion au premier lancement                                                            | rétablir la connexion, relancer `./deploy.sh`                                                                                                                                                                                                                                                           |
 | `API de change indisponible`                                               | API injoignable                                                                                  | rien d'urgent : prix en dollars seulement, nouvel essai plus tard                                                                                                                                                                                                                                          |
 | La page affiche « Données indisponibles »                                 | préparation pas terminée ou en échec                                                          | attendre, « Réessayer » ; sinon `./deploy.sh logs`                                                                                                                                                                                                                                                    |
-| Bandeau « Fond de carte non mis à jour »                                  | le navigateur n'atteint pas le fond de carte                                                     | les pays et les données restent affichés ; vérifier la connexion                                                                                                                                                                                                                                        |
 | Autre échec (code 4)                                                        | voir le journal affiché                                                                         | `./deploy.sh logs`                                                                                                                                                                                                                                                                                       |
 
 ## Lancer les tests

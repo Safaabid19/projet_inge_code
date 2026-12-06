@@ -8,20 +8,28 @@ html, body, #carte { height: 100%; margin: 0; font: 13px/1.4 sans-serif; }
 #controle .entete { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 #controle h1 { font-size: 14px; margin: 0; line-height: 1.3; }
 #replier { flex: none; font-size: 12px; cursor: pointer; min-width: 28px; }
-#reinitialiser { display: block; margin: 8px 0 2px; font-size: 12px; cursor: pointer; }
 /* Poignée sur le bord droit du panneau : largeur réglée par carte_mp.js (220 px à 70 % de la fenêtre) */
 #poignee { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: ew-resize; }
 #poignee:hover, #poignee:focus { background: rgba(0,0,0,.12); outline: none; }
 #controle.replie { width: auto !important; max-width: 300px; }
 #controle.replie #poignee { display: none; }
-/* Bouton de recentrage, sous les boutons de zoom */
-.bouton-recentrer { font-size: 16px; font-weight: bold; }
-/* Infobulle de survol */
-.infobulle { font-size: 12px; line-height: 1.35; }
 #controle.replie #contenu-controle { display: none; }
 #controle.replie .entete { margin-bottom: 0; }
+/* Bouton de recentrage, sous les boutons de zoom */
+.bouton-recentrer { font-size: 16px; font-weight: bold; }
+/* Noms écrits sur la carte : non cliquables, sans halo. Pays colorés : texte blanc (classe « clair ») ; pays sans données : texte sombre.
+   Océans et mers : italique gris-bleu sur la mer. */
+.option-noms { display: block; margin: 6px 0 0; font-size: 12px; }
+.nom-pays, .nom-mer { background: none; border: 0; pointer-events: none; }
+.nom-pays span, .nom-mer span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: block; width: max-content;
+                                 text-align: center; line-height: 1.15; }
+.nom-pays span { font-size: 9px; white-space: nowrap; text-transform: uppercase; letter-spacing: .14em; font-weight: 400; color: #6e6e6e;
+                 font-family: "Avenir Next", "Segoe UI", Arial, sans-serif; }
+.nom-pays span.clair { color: #fff; }
+.nom-mer span { max-width: 110px; font-size: 12px; font-style: italic; letter-spacing: .06em; color: #4a5460; }
+/* Infobulle de survol */
+.infobulle { font-size: 12px; line-height: 1.35; }
 #legende { bottom: 25px; right: 10px; }
-#avis-fond { bottom: 25px; left: 10px; max-width: 280px; color: #8a4b00; }
 select { width: 100%; font-size: 13px; margin: 4px 0 8px; }
 h2 { font-size: 16px; margin: 4px 0; }
 .prix { background: #f5f5f5; border-radius: 4px; padding: 6px 8px; margin: 8px 0; }

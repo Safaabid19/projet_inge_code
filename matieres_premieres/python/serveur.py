@@ -52,7 +52,7 @@ RETARD_ECHEC = int(os.environ.get("CHANGE_RETARD_ECHEC", "300"))  # pause après
 # Identique à la balise <meta> de carte_mp.html. 'unsafe-inline' pour les styles seulement (Leaflet et la légende posent
 # des attributs style) ; aucun script en ligne n'est autorisé.
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-       "img-src 'self' data: https://server.arcgisonline.com; connect-src 'self'; "
+       "img-src 'self' data:; connect-src 'self'; "
        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
@@ -193,6 +193,8 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         self.send_header("Content-Security-Policy", CSP)
         if self._chemin_url() in DONNEES or self._chemin_url() == "/sante":
             self.send_header("Cache-Control", "no-store")
+        else:   # page, styles, scripts : le navigateur revérifie à chaque chargement (sinon il garde une ancienne version après un redéploiement)
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def log_message(self, format, *args):

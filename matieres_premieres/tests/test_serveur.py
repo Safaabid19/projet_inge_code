@@ -97,6 +97,11 @@ class TestServeur(unittest.TestCase):
         for chemin in ("/data/mp.json", "/api/change", "/sante"):
             self.assertEqual(self.requete(chemin)[1].get("Cache-Control"), "no-store", chemin)
 
+    def test_page_revalidee_a_chaque_chargement(self):
+        # Sans cette consigne, un navigateur garde l'ancien carte_mp.js après un redéploiement (cache heuristique)
+        for chemin in ("/", "/carte_mp.html", "/carte_mp.css", "/carte_mp.js"):
+            self.assertEqual(self.requete(chemin)[1].get("Cache-Control"), "no-cache", chemin)
+
     def test_sante(self):
         statut, _, corps = self.requete("/sante")
         self.assertEqual(statut, 200)
@@ -290,6 +295,63 @@ class TestPageStatique(unittest.TestCase):
     def test_aucun_secret_dans_le_code_de_la_page(self):
         for mot in ("api_key", "apikey", "token", "secret", "password", "ACLED_KEY"):
             self.assertNotIn(mot.lower(), (self.html + self.js).lower(), mot)
+
+    def test_noms_des_pays_sur_la_carte(self):
+        css = (DOSSIER_MP / "carte_mp.css").read_text(encoding="utf-8")
+        self.assertIn('id="noms-pays"', self.html)
+        self.assertRegex(self.html, r'<input type="checkbox" id="noms-pays" checked>')   # affichés par défaut
+        self.assertIn("getElementById('noms-pays')", self.js)
+        self.assertIn("nom_fr", self.js)                        # noms français du lexique
+        self.assertIn("NAME_FR", self.js)                       # sinon ceux des frontières
+        self.assertIn("interactive: false", self.js)            # ne gênent ni l'infobulle ni la fiche du pays
+        self.assertIn(".nom-pays", css)
+        self.assertIn("pointer-events: none", css)
+
+    def test_aucun_fond_de_carte_externe(self):
+        html = (DOSSIER_MP / "carte_mp.html").read_text(encoding="utf-8")
+        nginx = (DOSSIER_MP / "nginx.conf").read_text(encoding="utf-8")
+        self.assertNotIn("tileLayer", self.js)                      # plus de tuiles
+        self.assertIn("maxZoom: 10", self.js)                       # le zoom maximal ne vient plus des tuiles
+        for texte in (self.js, html, nginx, S.CSP):
+            self.assertNotIn("arcgisonline", texte)                 # aucun domaine externe autorisé ni appelé
+        self.assertIn("img-src 'self' data:;", S.CSP)
+        self.assertIn('add_header Cache-Control "no-cache" always;', nginx)   # nginx revalide la page comme python/serveur.py
+        self.assertNotIn("(?<=", self.js)                           # pas de lookbehind : Safari avant 16.4 ne charge plus le script
+
+    def test_noms_de_pays_en_majuscules_petits_et_dans_la_frontiere(self):
+        css = (DOSSIER_MP / "carte_mp.css").read_text(encoding="utf-8")
+        regle = re.search(r"\.nom-pays span \{[^}]*\}", css).group(0)
+        self.assertIn("text-transform: uppercase", regle)
+        self.assertIn("font-size: 9px", regle)
+        self.assertIn("Avenir Next", regle)                         # police proche de celle des fonds de carte usuels (Esri)
+        self.assertIn("nomDansPays(e, d, z)", self.js)              # le nom doit tenir dans le contour du pays
+        self.assertIn("d.largeur", self.js)                         # largeur mesurée, pas estimée
+        self.assertIn("function dispositions", self.js)             # nom long : retour à la ligne pour tenir dans le pays
+
+    def test_mers_et_terre_opaques_et_noms_francais_des_mers(self):
+        css = (DOSSIER_MP / "carte_mp.css").read_text(encoding="utf-8")
+        self.assertIn("COULEUR_MER", self.js)                      # mer opaque, dessinée par l'application
+        self.assertIn("pane: 'mer'", self.js)
+        for nom in ("Océan Atlantique", "Océan Pacifique", "Océan Indien", "Mer Méditerranée", "Mer Rouge", "Golfe Persique"):
+            self.assertIn(f'"{nom}"', self.js)
+        self.assertEqual(len(re.findall(r'^  \["[^"]+", -?[\d.]+, -?[\d.]+, [01]\],?$', self.js, re.M)), 29)   # 29 zones, source Natural Earth
+        self.assertIn("ZOOM_MERS", self.js)                        # mers et golfes seulement en zoomant
+        self.assertIn(".nom-mer", css)
+        for regle in re.findall(r"\.nom-(?:pays|mer)[^{]*\{[^}]*\}", css):
+            self.assertNotIn("text-shadow", regle)                  # pas de halo blanc autour des noms
+
+    def test_ruban_legende_et_noms_de_pays_en_zoomant(self):
+        css = (DOSSIER_MP / "carte_mp.css").read_text(encoding="utf-8")
+        for absent in ("reinitialiser", "Réinitialiser"):
+            for texte in (self.html, self.js, css):
+                self.assertNotIn(absent, texte, absent)               # bouton « Réinitialiser les filtres » supprimé
+        bouton = re.search(r'<button id="replier"[^>]*>([^<]*)</button>', self.html)
+        self.assertEqual(bouton.group(1), "▲")                        # le bouton replier reste : une flèche seule (état du commit f9ceb60)
+        self.assertIn("e.clair = !!c", self.js)                      # pays colorés : nom en blanc, jamais en noir
+        self.assertIn("Absence de données", self.js)                 # légende
+        self.assertNotIn("pas de donnée</div>", self.js)
+        self.assertIn("z > carte.getMinZoom()", self.js)             # aucun nom de pays en vue du monde entier
+        self.assertIn("nomsPays[f.properties.NAME]", self.js)        # même nom français partout (infobulle, fiche, carte)
 
 
 if __name__ == "__main__":

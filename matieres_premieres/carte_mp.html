@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Cartographie des ressources stratégiques : production</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://server.arcgisonline.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- Leaflet 1.9.4 servi par la carte (vendor/leaflet, licence BSD-2) : la carte s'affiche sans Internet.
        Empreintes identiques aux fichiers publiés sur unpkg : un fichier modifié est refusé par le navigateur. -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
@@ -45,7 +45,7 @@
       <select id="matiere"></select>
       <label><input type="radio" name="mesure" value="production" checked> Production 2025</label>
       <label style="margin-left:10px"><input type="radio" name="mesure" value="reserves"> Réserves</label>
-      <button id="reinitialiser" type="button" title="Revenir au cuivre et à la production 2025">↺ Réinitialiser les filtres</button>
+      <label class="option-noms"><input type="checkbox" id="noms-pays" checked> Noms des pays et des mers</label>
       <div id="fiche"></div>
     </div>
     <!-- Poignée de redimensionnement : glisser (ou flèches gauche/droite au clavier) pour élargir le panneau -->
@@ -53,7 +53,6 @@
          title="Glisser pour redimensionner le panneau"></div>
   </div>
   <div id="legende" class="panneau"></div>
-  <div id="avis-fond" class="panneau" hidden>Fond de carte non mis à jour (pas d'accès à Internet ?) : il peut être incomplet ; les pays et les données restent affichés.</div>
   <script src="carte_mp.js" defer></script>
 </body>
 </html>

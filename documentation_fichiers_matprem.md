@@ -30,11 +30,11 @@ Documentation technique du projet [`matieres_premieres/`](matieres_premieres/). 
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Menu « Matière première »                   | 75 matières triées par nom français. ★ = minerai critique selon l'USGS ; « · prix mensuel » = prix Banque mondiale. Le cuivre est sélectionné au départ |
 | Boutons « Production 2025 » / « Réserves » | Changent la mesure qui colore la carte, le classement et la légende                                                                                              |
-| Pays colorés                                   | 6 classes en échelle logarithmique. Gris : pas de donnée                                                                                                        |
+| Pays colorés                                   | 6 classes en échelle logarithmique. Gris : absence de données                                                                                                        |
 | Survol d'un pays                                | Contour renforcé                                                                                                                                                 |
 | Clic sur un pays                                | Production, unité, part mondiale, rang, réserves ; sinon « Pas de production connue »                                                                         |
 | Fiche à gauche                                 | Nom, ligne de production retenue, total mondial, prix (dernière valeur, période, variation sur un an, courbe), 8 premiers pays, unité et sources               |
-| Légende en bas à droite                       | Seuils des 6 classes et case « pas de donnée »                                                                                                                 |
+| Légende en bas à droite                       | Seuils des 6 classes et case « Absence de données »                                                                                                                 |
 
 ---
 
@@ -54,7 +54,7 @@ Le projet a trois points d'entrée.
 | 5      | Installe un `trap` : `Ctrl+C` (INT) ou TERM tue le serveur et affiche « Carte arrêtée. »                                                                                                                      | —                                                                                                          |
 | 6      | Attend 1 seconde, puis ouvre `http://localhost:$PORT/carte_mp.html` avec `open` (macOS) ou `xdg-open` (Linux), ou affiche l'adresse                                                                             | —                                                                                                          |
 | 7      | `wait` : le script reste actif tant que le serveur tourne                                                                                                                                                           | —                                                                                                          |
-| 8      | **Dans le navigateur**, la page charge Leaflet 1.9.4 (servi par la carte, `vendor/leaflet/`), le fond de carte Esri « World Light Gray », puis en parallèle `data/mp.json` et `data/brut/pays.geojson` | Fichiers servis → carte                                                                                    |
+| 8      | **Dans le navigateur**, la page charge Leaflet 1.9.4 (servi par la carte, `vendor/leaflet/`), puis en parallèle `data/mp.json` et `data/brut/pays.geojson` | Fichiers servis → carte                                                                                    |
 
 **Rien ne se répète en boucle** : les données ne changent qu'au prochain lancement, et seulement si un fichier source est absent ou si on lance `telecharger.sh --force`. La page ne se recharge pas d'elle-même.
 
@@ -93,7 +93,7 @@ flowchart LR
     J[(data/mp.json)]
   end
   subgraph Affichage["http.server :8001"]
-    H[carte_mp.html<br/>Leaflet + fond Esri]
+    H[carte_mp.html<br/>Leaflet, sans fond externe]
   end
   U --> B
   W --> B
@@ -178,7 +178,7 @@ flowchart LR
 | `PAYS_USGS`            | Correspondance des noms de pays USGS vers Natural Earth (7 cas : Birmanie, les deux Congo, Côte d'Ivoire, les deux Corées, États-Unis) |
 | `HORS_PAYS`            | Lignes qui ne sont pas des pays                                                                                                           |
 | `PRIX_BANQUE_MONDIALE` | Les 12 matières associées à une colonne de la Pink Sheet                                                                               |
-| `NOMS_FR`              | Noms français affichés. Les matières absentes gardent leur nom anglais                                                                 |
+| `lexique_fr.csv`         | Noms français des pays et des matières (lignes validées seulement), lus par `preparer.py`. Un terme absent garde son nom anglais et est signalé        |
 | `DETAILS_PREFERES`     | Ordre de préférence des lignes de production                                                                                            |
 | Seuil « 3 pays »       | Codé en dur dans `main()` et `choisir_detail()`                                                                                      |
 
@@ -204,7 +204,7 @@ flowchart LR
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Rôle**     | Page web de la carte, autonome (HTML, CSS et JavaScript dans un seul fichier)                                                                                                                                   |
 | **Lancement** | Servie par `http.server` et ouverte par `lancer_mp.sh`. Elle **ne fonctionne pas** ouverte directement depuis le Finder (`file://`), car le navigateur bloque alors le chargement des fichiers JSON |
-| **Entrées**  | `data/mp.json` et `data/brut/pays.geojson`, chargés par `fetch`. Bibliothèque Leaflet 1.9.4 servie par la carte (`vendor/leaflet/`). Fond de carte Esri « World Light Gray Base », zoom maximal 10  |
+| **Entrées**  | `data/mp.json` et `data/brut/pays.geojson`, chargés par `fetch`. Bibliothèque Leaflet 1.9.4 servie par la carte (`vendor/leaflet/`). Aucun fond externe : mer et terre dessinées par la page, zoom maximal 10  |
 | **Sorties**   | Aucune : affichage seulement, sans stockage dans le navigateur                                                                                                                                                  |
 
 **Fonctions JavaScript :**
@@ -294,7 +294,7 @@ Tout le dossier `data/` est ignoré par git et exclu de l'image Docker.
   "sources":  { "production": "...", "prix": "... Updated on ... ; sinon USGS", "frontieres": "..." },
   "matieres": {
     "<nom USGS, ex. Copper>": {
-      "nom":            "Cuivre",                  // nom affiché (NOMS_FR, sinon anglais)
+      "nom":            "Cuivre",                  // nom affiché (lexique_fr.csv, sinon anglais)
       "detail":         "Mine production",         // ligne de production retenue
       "unite":          "thousand metric tons",
       "annee":          "2025 (estimation)",
@@ -382,7 +382,7 @@ Les deux projets suivent la même chaîne :
 | --------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------- |
 | Collecte (bash, `curl`)                     | `maj.sh` (GDELT, toutes les 15 min)                                         | `telecharger.sh` (une fois, ou `--force`) |
 | Préparation (Python, bibliothèque standard) | filtres `awk` dans `maj.sh` ; règles avancées dans `python/regles.py` | `python/preparer.py`                        |
-| Affichage                                     | `carte.html` (Leaflet, fond Esri)                                           | `carte_mp.html` (Leaflet, fond Esri)        |
+| Affichage                                     | `carte.html` (Leaflet, fond Esri)                                           | `carte_mp.html` (Leaflet, sans fond externe)        |
 | Service local                                 | `python3 -m http.server 8000`                                               | `python3 -m http.server 8001`               |
 | Point d'entrée                               | `lancer.sh`                                                                 | `lancer_mp.sh` (ou Docker)                  |
 
@@ -417,7 +417,7 @@ Ces points ont été relevés en lisant le code et en vérifiant les données. I
 | **Plusieurs séries de prix USGS** (32 matières)                                                                | `main()`, branche USGS       | La **première** série est retenue. Pour les terres rares : « mischmetal » plutôt que l'oxyde NdPr, plus représentatif                                            | Table de choix de la série par matière                        |
 | **« Variation sur un an »** pour les prix USGS                                                                 | `main()`                     | C'est une variation d'une année sur l'autre (2024 → 2025), pas sur 12 mois glissants                                                                                       | Libellé à adapter dans la fiche                               |
 | **Champ `sur_carte`**                                                                                          | `main()` / `carte_mp.html` | Calculé mais jamais utilisé par la carte ; il sert seulement au message de fin de `preparer.py`                                                                          | L'utiliser pour signaler, dans la fiche, les pays non dessinés |
-| **Noms non traduits**                                                                                            | `NOMS_FR`                    | Certaines matières restent en anglais (« Clays », « Feldspar And Nepheline Syenite »…)                                                                                 | Compléter `NOMS_FR`                                          |
+| **Noms non traduits**                                                                                            | `lexique_fr.csv`            | Un terme absent du lexique reste en anglais (aujourd'hui : aucune matière)                                                                                 | Compléter `lexique_fr.csv`                                  |
 | **Arrêt de `telecharger.sh` à la première erreur**                                                          | `set -e`                     | Si l'USGS ou Natural Earth échoue, la Banque mondiale n'est pas tentée                                                                                                     | Acceptable ; à documenter                                      |
 | **Adresse USGS figée**                                                                                          | `telecharger.sh`             | L'édition 2027 demandera de changer l'adresse et le nom du fichier à la main                                                                                               | Prévu par la nature annuelle de la source                      |
-| **Dépendances réseau du navigateur**                                                                           | `carte_mp.html`              | Seul le fond Esri est chargé en ligne : sans internet, la carte s'affiche sans fond, avec un avis                                                                           | Fait : Leaflet embarqué dans `vendor/leaflet/`               |
+| **Dépendances réseau du navigateur**                                                                           | `carte_mp.html`              | Aucune : le navigateur ne contacte que le serveur de la carte (le fond Esri a été retiré le 6/12/2026)                                                                           | Fait : Leaflet embarqué dans `vendor/leaflet/`               |
