@@ -1,108 +1,127 @@
 # Plan : lancer la carte quand l'utilisateur n'a pas Python
 
-Statut : **plan, rien n'est encore implémenté** (version du 11 décembre 2026, branche de travail `python-portable`).
+Statut : **plan, rien n'est encore implémenté**. Version 2 du 11 décembre 2026, relue contre le code (`deploy.sh`, `outils.sh`, `matieres_premieres/lancer_mp.sh`, `matieres_premieres/tests/test_deploy.py`, `.gitignore`, `.dockerignore`, workflow CI). Branche de travail : `python-portable` (`romane-v2` reste intacte jusqu'à la fusion).
 
 ## Objectif
 
-Sur une machine qui n'a que `bash` et `curl` (plus `tar` et `gzip`, présents par défaut sur macOS, Linux et Git Bash), la commande `bash deploy.sh` doit pouvoir démarrer la carte, **après que la personne a accepté** l'installation d'un Python portable.
+Sur une machine qui n'a que `bash` et `curl` (plus `tar` et `gzip`, présents par défaut sur macOS, Linux et Git Bash), la commande `bash deploy.sh` démarre la carte, **après que la personne a accepté** l'installation d'un Python portable.
 
 Décisions de l'utilisateur (11/12/2026) :
 - les trois systèmes sont couverts : macOS, Linux, Windows (Git Bash) ;
-- l'installation de Python est **demandée par une question « o/n » posée dans le terminal** ; aucun téléchargement silencieux.
+- l'installation est **demandée par une question « o/n » dans le terminal** ; aucun téléchargement silencieux.
+
+**Terminé quand** : sur une machine sans Python, `bash deploy.sh` puis « o » donne une carte dont `/sante` répond 200 ; les tests passent sur les trois systèmes de la CI ; la restitution (§64) est écrite.
 
 ## Principes
 
-1. **Docker garde la priorité.** Si Docker est installé et démarré, `deploy.sh` l'utilise comme aujourd'hui et ne touche à rien d'autre.
-2. **Python du système d'abord.** Le Python portable n'est proposé que si aucun Python 3.8 ou plus récent n'est trouvé. On vise une version unique, **3.11**, la même que le Dockerfile et la CI.
-3. **Rien n'est installé hors du dossier du projet.** Tout va dans `.python/` (ignoré par Git et par Docker). Pour désinstaller : supprimer ce dossier.
-4. **Aucun programme n'est lancé avant la vérification de son empreinte SHA-256.** L'empreinte vient d'un fichier **versionné dans le dépôt** (relu en revue), pas d'un fichier téléchargé au même moment au même endroit. HTTPS seulement, jamais `curl … | sh`.
-5. **Pas de question sans terminal.** Sans terminal (CI, tube, cron), le script s'arrête avec un message et le code 1, sans rien télécharger.
+1. **Docker garde la priorité.** Si Docker est installé et démarré, `deploy.sh` l'utilise comme aujourd'hui. S'il est installé mais **arrêté**, la question le signale (« démarrez Docker, ou installez Python portable »).
+2. **Python du système d'abord.** Le Python portable n'est proposé que si aucun Python 3.8 ou plus récent ne fonctionne. Seuil vérifié : `serveur.py`, `api_change.py` et `preparer.py` n'utilisent aucune syntaxe de Python 3.9 ou plus (`validation_llm.py` n'est pas lancé par le déploiement). Version installée : **3.11**, la même que le Dockerfile et la CI.
+3. **Rien hors du dossier du projet.** Tout va dans `.python/`, à la racine du dépôt, ignoré par Git et par Docker. Désinstaller = supprimer ce dossier.
+4. **Rien n'est extrait ni lancé avant la vérification de l'empreinte SHA-256.** L'empreinte vient d'un fichier **versionné dans le dépôt** et relu en revue, pas d'un fichier téléchargé en même temps. HTTPS seulement (`curl --proto '=https' --tlsv1.2`), jamais `curl … | sh`, aucun binaire dans le dépôt.
+5. **Pas de question sans terminal.** Sans terminal (CI, tube, tâche planifiée), le script s'arrête avec le code 1 et un message, sans rien télécharger, sauf si l'option `--installer-python` a été donnée.
 
-## Étapes
+## Ce que fait la personne (une fois le travail terminé)
 
-### Étape 1 : relever les sources officielles (avec l'accord de l'utilisateur)
+```bash
+unzip projet_ingenieurie_code-romane-v2.zip
+cd projet_ingenieurie_code-romane-v2
+bash deploy.sh            # « bash » : le zip ne garde pas le droit d'exécution
+```
+
+Elle répond `o` à la question, puis ouvre l'adresse affichée (`http://localhost:8001/`). Arrêt : `bash deploy.sh stop`. Désinstallation de Python portable : supprimer le dossier `.python/`.
+
+Texte prévu de la question :
+
+```
+Python 3.8 ou plus récent est introuvable sur cette machine (et Docker n'est pas démarré).
+Télécharger Python 3.11 portable (environ N Mo) depuis <adresse officielle>
+dans <dossier du projet>/.python/ ? Rien n'est installé ailleurs ; pour l'enlever, supprimez ce dossier. (o/n)
+```
+
+En cas de refus : une ligne par système pour installer Python soi-même (python.org, `brew install python3`, `sudo apt install python3`), puis arrêt avec le code 1.
+
+## Étapes, regroupées en jalons
+
+Après chaque jalon : tests, commit sur `python-portable`, et **arrêt pour l'accord de l'utilisateur** avant le suivant.
+
+### Jalon 1 : sources, détection et installation (sans réseau dans les tests)
+
+**Étape 1 : relever les sources officielles** (accord de l'utilisateur requis pour télécharger la liste d'empreintes, quelques Ko).
 - Choisir une version fixée de Python 3.11 dans les publications de **python-build-standalone** (dépôt officiel à confirmer : il a changé de propriétaire ; de mémoire, non vérifié).
-- Pour chaque système, relever le nom exact de l'archive, son adresse HTTPS et son empreinte SHA-256, publiée avec la version : macOS Intel, macOS Apple, Linux x86-64, Linux ARM64, Windows x86-64.
-- Les enregistrer dans **`python_portable.csv`** (à la racine, à côté de `outils.sh`) : système, processeur, adresse, empreinte, taille, date du relevé, version.
-- Choisir les archives « install_only » en `.tar.gz` (de mémoire, non vérifié) : Git Bash et macOS n'ont pas de décompresseur `zstd` par défaut.
-- **Fait quand** : chaque ligne a une adresse et une empreinte relevées sur la page officielle, et la taille réelle de chaque archive est notée.
-- Besoin de l'accord de l'utilisateur pour télécharger la liste d'empreintes (quelques Ko) ; pas besoin des archives complètes.
+- Pour macOS Intel, macOS Apple, Linux x86-64, Linux ARM64 et Windows x86-64 : nom de l'archive, adresse HTTPS, empreinte SHA-256, taille.
+- Fichier **`python_portable.csv`** à la racine, à côté de `outils.sh` : système, processeur, version, adresse, empreinte, taille, date du relevé.
+- Archives « install_only » en `.tar.gz` (de mémoire, non vérifié) : macOS et Git Bash n'ont pas de décompresseur `zstd` par défaut.
 
-### Étape 2 : détecter le système et trouver Python (`outils.sh`)
-- Nouvelle fonction qui lit `uname -s` et `uname -m` : `Darwin`, `Linux`, `MINGW*`/`MSYS*`/`CYGWIN*` ; `x86_64`, `arm64`/`aarch64`. Système inconnu : message clair, arrêt.
-- `trouver_python` regarde **d'abord** `.python/` (chemins différents selon le système : `bin/python3` sous Linux et macOS, `python.exe` sous Windows ; à vérifier sur l'archive), puis `python3`, puis `python`.
-- **Piège macOS** : `python3` peut être un faux programme qui ouvre une fenêtre d'installation des outils Apple. On teste donc `python3 -c 'import sys…'` et pas seulement `command -v`.
-- **Fait quand** : le test d'un `python3` factice (script qui échoue) est refusé ; un Python 3.8 ou plus récent réel est accepté.
+**Étape 2 : détecter le système et trouver Python (`outils.sh`).**
+- Fonction de détection : `uname -s` (`Darwin`, `Linux`, `MINGW*`/`MSYS*`/`CYGWIN*`) et `uname -m` (`x86_64`, `arm64`/`aarch64`). Système inconnu : message clair, arrêt.
+- Le chemin de `.python/` est calculé depuis l'emplacement de `outils.sh` (`BASH_SOURCE`), car `lancer_mp.sh` s'exécute depuis `matieres_premieres/`.
+- `trouver_python` reste **sans effet de bord** : il regarde d'abord `.python/` (`bin/python3` sous Linux et macOS, `python.exe` sous Windows ; à vérifier sur l'archive), puis `python3`, puis `python`. Il teste toujours l'exécution (`-c 'import sys…'`), ce qui écarte le faux `python3` de macOS, qui ouvre une fenêtre d'installation des outils Apple.
 
-### Étape 3 : télécharger, vérifier, installer (`outils.sh`)
-- Télécharger avec `curl -fL --proto '=https'` dans un dossier temporaire, avec les délais déjà utilisés par `telecharger.sh`.
-- Calculer l'empreinte avec l'outil disponible : `sha256sum` (Linux, Git Bash), `shasum -a 256` (macOS), à défaut `openssl dgst -sha256`.
-- **Empreinte différente** : supprimer le téléchargement, message « fichier refusé », code 4. Rien n'est extrait ni lancé.
-- Empreinte correcte : extraire avec `tar -xzf` dans `.python/`, puis lancer `--version` pour confirmer.
-- Téléchargement interrompu ou disque plein : supprimer le fichier partiel, code 4.
-- **Fait quand** : un test avec une archive locale à mauvaise empreinte est refusé, et avec la bonne empreinte l'installation réussit.
+**Étape 3 : télécharger, vérifier, installer (`outils.sh`).**
+- Téléchargement avec `curl -fL --proto '=https' --tlsv1.2` et les délais de `telecharger.sh`, dans un fichier temporaire.
+- Empreinte calculée avec `sha256sum` (Linux, Git Bash), `shasum -a 256` (macOS), sinon `openssl dgst -sha256`.
+- Empreinte différente : fichier supprimé, message « fichier refusé », **code 4**, rien n'est extrait.
+- Empreinte correcte : extraction dans **`.python.tmp/`**, puis renommage en `.python/`. Une extraction interrompue ne laisse donc jamais un Python à moitié installé.
+- Un fichier témoin (`.python/VERSION`) garde la version installée. Python est considéré valide s'il s'exécute **et** si sa version est celle du CSV ; sinon il est réinstallé (changement de version).
+- Facultatif : une ligne dans `matieres_premieres/data/journal.txt` (« python portable 3.11.x installé »).
 
-### Étape 4 : poser la question (`deploy.sh`)
-- La question est écrite sur **stderr** et la réponse lue sur **`/dev/tty`**, car `trouver_python` est appelé dans `$(…)` qui capture la sortie standard.
-- Texte : « Python 3.8 ou plus récent est absent. Télécharger Python 3.11 (environ N Mo) dans `.python/` ? (o/n) ». Le N vient du fichier de l'étape 1.
-- **Oui** : étapes 3 puis la suite normale de `deploy.sh`.
-- **Non** : le message explique comment installer Python soi-même (une ligne par système) et le script s'arrête avec le code 1.
-- **Pas de terminal** : arrêt avec le code 1, sans question. Option `--installer-python` pour répondre « oui » d'avance (scripts, CI).
+**Tests du jalon 1** (`matieres_premieres/tests/`) : un **faux paquet** `.tar.gz` local contenant un faux Python qui affiche la version permet de tester tout le parcours sans réseau, avec des sources `file://` comme `tests/test_telecharger.py`. Cas testés : choix de la ligne du CSV (dont un système inconnu), mauvaise empreinte refusée et fichier supprimé, bonne empreinte installée, extraction interrompue, version différente réinstallée, faux `python3` refusé.
+
+### Jalon 2 : la question dans `deploy.sh`
+
+- Nouvelle fonction **`assurer_python`**, appelée **directement** dans `local_demarrer` à la place de `PYTHON=$(trouver_python)` (`deploy.sh`, ligne 146). Hors de `$(…)`, la question s'écrit normalement et la réponse se lit sur l'entrée standard, si celle-ci est un terminal (`[ -t 0 ]`).
+- Ordre : Python du système valide → on continue. Sinon Python portable valide → on continue. Sinon question (ou `--installer-python`) → étape 3 → on continue. Sinon refus → message et code 1.
 - Les commandes `stop`, `status` et `logs` ne posent jamais la question.
-- Le même mécanisme sert à `matieres_premieres/lancer_mp.sh`, qui utilise aussi `trouver_python`.
-- Pour les tests, la réponse peut être imposée par une variable d'environnement (`DEPLOY_REPONSE=o|n`), comme `DEPLOY_ENV` pour les droits de `.env`.
-- **Fait quand** : « n » s'arrête avec le code 1 et le message ; « o » installe ; sans terminal, aucune question.
+- **`lancer_mp.sh`** (recommandé) : il ne pose pas la question ; il affiche un message qui renvoie vers `bash deploy.sh`, le point d'entrée officiel.
+- Pour les tests, la réponse peut être imposée par `DEPLOY_REPONSE=o|n`, sur le modèle de `DEPLOY_ENV` et `DEPLOY_RUN`.
+- En-tête de `deploy.sh` : option `--installer-python` et codes de sortie (1 : Python refusé ou introuvable ; 4 : téléchargement ou empreinte en échec).
+- `.gitignore` et `.dockerignore` : ajouter `.python/` et `.python.tmp/` (absents aujourd'hui).
+- **Tests** avec la fonction `deploy()` de `tests/test_deploy.py` : réponse « n » (code 1, message), réponse « o » (installation du faux paquet puis démarrage), pas de terminal (code 1, aucune question), `--installer-python`.
 
-### Étape 5 : cas particuliers par système
-- **Windows (Git Bash)** : vérifier le format de l'archive et l'emplacement de `python.exe` ; confirmer que `tar` et l'outil d'empreinte existent. Sinon, message qui renvoie vers python.org et code 1.
-- **macOS** : le piège du faux `python3` (étape 2), et le premier lancement d'un programme téléchargé peut être bloqué par Gatekeeper (à vérifier ; de mémoire, non vérifié).
-- **Linux** : vérifier le cas d'une distribution minimale sans `tar` ou sans certificats (`ca-certificates`).
-- Réseau absent ou proxy : message explicite (« téléchargement impossible, vérifiez la connexion »).
+### Jalon 3 : CI et test réel
 
-### Étape 6 : fichiers d'accompagnement
-- `.gitignore` et `.dockerignore` : ajouter `.python/`.
-- Code de sortie documenté dans l'en-tête de `deploy.sh` : 1 pour « Python refusé ou introuvable », 4 pour « téléchargement ou empreinte en échec ».
-- Procédure de mise à jour : comment relever à nouveau les empreintes quand on change de version de Python (à écrire dans ce fichier une fois la procédure vécue).
+- **Faux `python3` et `python`** (des scripts qui échouent) placés en tête du `PATH` dans un nouveau job CI : ils simulent l'absence de Python sur les trois systèmes. Un « PATH sans Python » n'est pas faisable, car `python3` est dans `/usr/bin` avec `bash`, `curl` et `tar`. Le job lance `bash deploy.sh --local --installer-python --smoke --sans-donnees` avec le vrai téléchargement. Il est marqué `continue-on-error`, comme le job « téléchargement », car il dépend d'un site externe.
+- **Conteneur Ubuntu** minimal, depuis le Mac de l'utilisateur : `ubuntu:24.04` avec `curl` et `ca-certificates` seulement. L'image n'aurait pas Python (de mémoire, non vérifié ; à contrôler avec `command -v python3` dans le conteneur). Le téléchargement de l'image demande l'accord de l'utilisateur.
+- **Fait quand** : `/sante` répond 200 dans le conteneur et dans les trois jobs CI.
 
-### Étape 7 : tests automatiques (`matieres_premieres/tests/`)
-- Choix de la ligne du CSV selon le système et le processeur (dont un système inconnu).
-- Empreinte mauvaise : refus et fichier supprimé ; empreinte bonne : installation.
-- Saut du téléchargement si `.python/` contient déjà un Python valide.
-- Réponse « n », réponse « o », absence de terminal.
-- Faux `python3` refusé.
-- Sources locales `file://`, comme les tests de `telecharger.sh` : aucun accès au réseau.
+### Jalon 4 : documentation et livraison
 
-### Étape 8 : tests réels et CI
-- **Conteneur Ubuntu** minimal avec seulement `bash`, `curl`, `tar`, `gzip` : `bash deploy.sh --installer-python --local --smoke`. Nécessite de télécharger l'image Ubuntu (accord de l'utilisateur).
-- **CI GitHub** : un job avec un `PATH` réduit sans Python, sur Linux, macOS et Windows ; téléchargement réel, donc `continue-on-error` comme le job « téléchargement ». C'est le seul moyen de tester Windows et macOS depuis ici.
-- **Fait quand** : `/sante` répond 200 depuis la machine sans Python.
-
-### Étape 9 : documentation et livraison
-- Section « sans Python » dans `restitution/test-autre-ordinateur/README.md` : décompression du zip (le zip perd le droit d'exécution : `bash deploy.sh`, pas `./deploy.sh`), la question « o/n », comment supprimer `.python/`.
-- `README.md` et un paragraphe dans la restitution (§64).
-- Deux commits (code et tests, puis documentation), `/code-review`, puis décision de l'utilisateur de pousser. Puis fusion dans `romane-v2` ; la branche de travail protège `romane-v2` d'ici là.
+- Section « sans Python » dans `restitution/test-autre-ordinateur/README.md` (zip, `bash deploy.sh`, question, désinstallation) ; `README.md` ; restitution §64 et nombre de tests mis à jour.
+- Procédure de mise à jour de la version de Python : relever à nouveau les empreintes, modifier le CSV, relancer les tests.
+- `/code-review`, puis décision de l'utilisateur de pousser, puis fusion dans `romane-v2`.
 
 ## Risques
 
 | Risque | Parade |
 |---|---|
 | L'adresse d'une archive disparaît ou change | version fixée dans le CSV ; message d'échec clair ; procédure de mise à jour |
-| Archive compromise | empreinte vérifiée avant toute exécution ; limite : on fait confiance à la source officielle au moment du relevé |
-| Windows ou macOS non testable ici | CI GitHub ; résultats à consigner dans la restitution |
-| Archive lourde, connexion lente | question avec la taille annoncée avant le téléchargement ; délais de `curl` |
-| Le faux `python3` de macOS | test d'exécution, pas seulement de présence |
-| Question lue dans `$(…)` | lecture sur `/dev/tty`, écriture sur stderr |
+| Archive compromise | empreinte vérifiée avant extraction ; limite : confiance dans la source officielle au moment du relevé |
+| Extraction interrompue | dossier temporaire puis renommage ; contrôle de version |
+| Windows ou macOS non testables ici | jobs CI avec faux Python ; résultats consignés dans la restitution |
+| Archive lourde, connexion lente | taille annoncée dans la question ; délais de `curl` |
+| Faux `python3` de macOS | test d'exécution, pas seulement de présence |
+| Docker installé mais arrêté | message qui propose de le démarrer |
 
-## Hypothèses non vérifiées (à contrôler à l'étape 1)
+## Alternatives écartées
 
-- Existence, pour chaque système, d'archives « install_only » en `.tar.gz` avec leurs empreintes publiées.
+- **Python dans le dépôt** : plusieurs dizaines de Mo par système, à mettre à jour à la main.
+- **`uv`** : un exécutable de plus à télécharger et à qui faire confiance, pour le même résultat.
+- **Gestionnaire de paquets du système** (`apt`, `brew`, `winget`) : droits administrateur, et absent de certaines machines.
+
+## Hypothèses non vérifiées (à contrôler au jalon 1, sauf mention)
+
+- Archives « install_only » en `.tar.gz`, avec empreintes publiées, pour les cinq combinaisons système et processeur.
 - Emplacement de `python3` et `python.exe` après extraction.
-- Taille de chaque archive et espace disque après extraction.
-- Comportement de Gatekeeper sur macOS.
+- Taille de chaque archive et place occupée après extraction.
+- `[ -t 0 ]` sous Git Bash (fenêtre mintty) (jalon 2).
+- Pas de blocage Gatekeeper sur macOS pour un fichier téléchargé par `curl`, qui ne poserait pas l'attribut de quarantaine (de mémoire, non vérifié).
+- Absence de Python dans l'image `ubuntu:24.04` (jalon 3).
 - Présence de `tar` et d'un outil SHA-256 dans toutes les installations de Git Bash.
 
 ## Questions ouvertes
 
-1. Accord pour télécharger la liste d'empreintes officielles (étape 1) ?
-2. Accord pour télécharger l'image Ubuntu du test réel (étape 8) ?
+1. Accord pour télécharger la liste d'empreintes officielles (jalon 1) ?
+2. Accord pour télécharger l'image Ubuntu du test réel (jalon 3) ?
 3. Fusion finale : dans `romane-v2` directement, ou par pull request ?
+4. Nom de l'option qui répond « oui » d'avance : `--installer-python` convient-il ?
+5. `lancer_mp.sh` : renvoyer vers `deploy.sh` (recommandé), ou poser aussi la question ?
