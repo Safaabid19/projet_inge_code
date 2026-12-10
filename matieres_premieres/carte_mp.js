@@ -40,11 +40,12 @@ carte.attributionControl.addAttribution('Frontières et mers : Natural Earth');
 
 // Noms français des océans et mers : Natural Earth (ne_110m_geography_marine_polys, champ name_fr), placés au centre de la
 // zone. [nom, latitude, longitude, type] : 0 = océan (toujours affiché), 1 = mer ou golfe (affiché en zoomant).
+// (« Océan Pacifique » placé loin du nom du Mexique, même en fenêtre large)
 const MERS = [
   ["Océan Arctique", 83.9, -5.84, 0],
   ["Océan Austral", -65.42, -18.41, 0],
   ["Océan Atlantique", 31.64, -37.33, 0],
-  ["Océan Pacifique", 23.75, -141.5, 0],
+  ["Océan Pacifique", 15, -150, 0],
   ["Océan Indien", -33.85, 82.31, 0],
   ["Mer Noire", 43.25, 34.16, 1],
   ["Mer des Philippines", 18.72, 133.67, 1],
