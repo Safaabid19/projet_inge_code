@@ -93,6 +93,13 @@ class TestVersions(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertEqual(self.actuel(), "v1")
 
+    def test_lien_banque_mondiale_introuvable_la_copie_de_secours_est_utilisee(self):
+        self.copie_de_secours()
+        (self.dossier / "secours" / "wb_prix_mensuels.xlsx").write_text("secours-wb", encoding="utf-8")
+        r = self.lancer()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.dossier / "data" / "brut" / "wb_prix_mensuels.xlsx").read_text(encoding="utf-8"), "secours-wb")
+
     def test_source_injoignable_sans_copie_de_secours_echoue(self):
         r = self.lancer(usgs=None)
         self.assertEqual(r.returncode, 1)

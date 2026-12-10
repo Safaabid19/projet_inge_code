@@ -47,6 +47,8 @@ for octet in $(printf '%s' "${RESEAU%/*}" | tr '.' ' '); do
   [ "$octet" -le 255 ] || echec 2 "réseau invalide : « $RESEAU » (un nombre dépasse 255)"
 done
 [ "$RESEAU" != "0.0.0.0/0" ] || echec 2 "0.0.0.0/0 ouvrirait la carte à tout Internet : indiquez un réseau précis"
+# Un masque très court (10.0.0.0/0, 0.0.0.0/1) revient au même : on refuse tout masque inférieur à /8
+[ "${RESEAU#*/}" -ge 8 ] || echec 2 "masque trop large : « $RESEAU » (au moins /8, par exemple 192.168.1.0/24)"
 for valeur in "$PORT" "$SSH_PORT"; do
   case "$valeur" in ''|*[!0-9]*) echec 2 "port invalide : « $valeur »" ;; esac
   { [ "$valeur" -ge 1 ] && [ "$valeur" -le 65535 ]; } || echec 2 "port hors limites : $valeur"

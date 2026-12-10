@@ -73,7 +73,13 @@ attendre_sante() {   # $1 = secondes maximum
 }
 
 pid_local() { [ -f "$PID_FILE" ] && cat "$PID_FILE" 2>/dev/null || true; }
-local_actif() { local p; p=$(pid_local); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
+local_actif() {   # le numéro noté doit être encore celui de notre serveur (après un redémarrage, il peut avoir été réattribué)
+  local p commande
+  p=$(pid_local)
+  [ -n "$p" ] && kill -0 "$p" 2>/dev/null || return 1
+  commande=$(ps -ww -p "$p" -o args= 2>/dev/null || true)      # vide si « ps » ne sait pas le dire (Git Bash) : on s'en tient au numéro
+  case "$commande" in ''|*serveur.py*) return 0 ;; *) return 1 ;; esac
+}
 docker_actif() { docker_disponible && [ -n "$(docker compose ps -q 2>/dev/null || true)" ]; }
 
 # .env peut contenir des clés : il ne doit pas être lisible par les autres utilisateurs de la machine (Linux, macOS).
@@ -93,10 +99,11 @@ adresses_reseau() {   # adresses IPv4 de cette machine (hors boucle locale), si 
 }
 
 annoncer_reseau() {   # dit clairement qui peut atteindre la carte
-  case "$HOTE" in
-    127.*|localhost) info "accessible depuis cet ordinateur seulement (adresse d'écoute $HOTE) ; pour l'ouvrir au réseau : HOTE=0.0.0.0 ./deploy.sh restart" ;;
+  local adresse=$1
+  case "$adresse" in
+    127.*|localhost) info "accessible depuis cet ordinateur seulement (adresse d'écoute $adresse) ; pour l'ouvrir au réseau : HOTE=0.0.0.0 ./deploy.sh restart (si ADRESSE est définie, la changer aussi)" ;;
     *)
-      alerte "la carte est visible depuis le réseau (adresse d'écoute $HOTE) : n'ouvrez le port $PORT qu'aux postes autorisés (voir restitution/5-reseau-permissions/guide-reseau.md et matieres_premieres/pare_feu.sh)"
+      alerte "la carte est visible depuis le réseau (adresse d'écoute $adresse) : n'ouvrez le port $PORT qu'aux postes autorisés (voir restitution/5-reseau-permissions/guide-reseau.md et matieres_premieres/pare_feu.sh)"
       local ip
       for ip in $(adresses_reseau); do info "depuis un autre poste du réseau : http://$ip:$PORT/"; done ;;
   esac
@@ -197,11 +204,12 @@ docker_arreter() {
 # ---------------------------------------------------------------------------------------------- commandes
 demarrer() {
   verifier_permissions
+  local ecoute=$HOTE
   case "$(mode_effectif)" in
     docker) docker_demarrer ;;
-    *) [ "$MODE" = auto ] && alerte "Docker indisponible : démarrage en local"; local_demarrer ;;
+    *) [ "$MODE" = auto ] && alerte "Docker indisponible : démarrage en local"; ecoute=$ADRESSE_LOCALE; local_demarrer ;;
   esac
-  annoncer_reseau
+  annoncer_reseau "$ecoute"       # en local, l'adresse réellement écoutée peut venir de ADRESSE et non de HOTE
 }
 
 arreter() {

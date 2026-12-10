@@ -125,7 +125,7 @@ class TestPareFeu(unittest.TestCase):
         self.assertNotIn("ufw allow 8011", out)                       # jamais ouvert à tout le monde
 
     def test_entrees_invalides_refusees(self):
-        for args in (["--reseau"], [], ["--reseau", "0.0.0.0/0"], ["--reseau", "999.1.1.1/24"], ["--reseau", "10.0.0.0/33"],
+        for args in (["--reseau"], [], ["--reseau", "0.0.0.0/0"], ["--reseau", "10.0.0.0/0"], ["--reseau", "10.0.0.0/7"], ["--reseau", "999.1.1.1/24"], ["--reseau", "10.0.0.0/33"],
                      ["--reseau", "1.1.1.1/24; rm -rf /"], ["--reseau", "$(id)/8"], ["--reseau", "10.0.0.0/8", "--port", "99999"],
                      ["--reseau", "10.0.0.0/8", "--port", "80;ls"], ["--reseau", "10.0.0.0/8", "--appliquer", "--retirer"],
                      ["--inconnue"]):

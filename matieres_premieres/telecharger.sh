@@ -7,7 +7,8 @@
 # Un fichier remplacé par un contenu différent est gardé dans data/brut/versions/ (3 versions par fichier).
 # USGS_URL, PAYS_URL et PAGE_WB_URL remplacent les adresses (tests).
 # Si le téléchargement échoue et qu'aucun fichier n'est présent, la copie versionnée de secours/ est utilisée
-# (fichier USGS téléchargé le 18/11/2026 : le site refuse parfois les téléchargements automatiques, réponse 403).
+# (fichier USGS téléchargé le 18/11/2026 : le site refuse parfois les téléchargements automatiques, réponse 403 ;
+# prix mensuels de la Banque mondiale, CC BY 4.0, téléchargés le 18/11/2026, aussi utilisés si le lien est introuvable).
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p data/brut
@@ -86,4 +87,6 @@ if [ -n "$URL_WB" ]; then
   telecharger "$URL_WB" wb_prix_mensuels.xlsx
 else
   echo "  Lien Banque mondiale introuvable sur $PAGE_WB : on garde le fichier existant." >&2
+  secourir wb_prix_mensuels.xlsx || [ -s data/brut/wb_prix_mensuels.xlsx ] \
+    || echo "  aucun fichier Banque mondiale : la carte n'aura que les prix annuels de l'USGS" >&2
 fi
