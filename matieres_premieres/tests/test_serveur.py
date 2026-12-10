@@ -153,7 +153,7 @@ class FauxChange:
         if not self.reussit:
             return {"disponible": False, "raison": "réseau indisponible"}
         fichier.parent.mkdir(parents=True, exist_ok=True)
-        resultat = {"source": "API test", "disponible": True, "raison": "", "mensuel": {"2026M10": 0.89},
+        resultat = {"source": "API test", "disponible": True, "raison": "", "mensuel": {"2026M10": 0.89}, "annuel": {"2025": 0.89},
                     "dernier": {"date": "2026-10-30", "taux": 0.89}}
         fichier.write_text(json.dumps(resultat), encoding="utf-8")
         return resultat
@@ -182,6 +182,13 @@ class TestTaux(unittest.TestCase):
         for _ in range(5):
             self.assertTrue(t.lire()["disponible"])
         self.assertEqual(faux.appels, 1)
+
+    def test_fichier_sans_taux_annuels_est_refait_sans_attendre(self):
+        self.fichier.write_text(json.dumps({"disponible": True, "source": "ancien", "mensuel": {"2026M10": 0.89}}), encoding="utf-8")
+        faux = FauxChange()
+        r = S.Taux(self.fichier, duree=3600, retard_echec=300, actualiser=faux).lire()
+        self.assertEqual(faux.appels, 1)
+        self.assertIn("annuel", r)
 
     def test_nouvel_appel_quand_la_reponse_est_trop_vieille(self):
         faux = FauxChange()
@@ -306,6 +313,32 @@ class TestPageStatique(unittest.TestCase):
         self.assertIn("interactive: false", self.js)            # ne gênent ni l'infobulle ni la fiche du pays
         self.assertIn(".nom-pays", css)
         self.assertIn("pointer-events: none", css)
+
+    def test_prix_en_euros_au_taux_de_la_periode_et_carte_sans_attendre(self):
+        self.assertIn("change.mensuel : change.annuel", self.js)       # taux du mois ou de l'année du prix
+        self.assertIn("v * p.facteur_t * tauxDe(d)", self.js)          # la courbe aussi est en euros
+        self.assertIn("Promise.all([json('data/mp.json'), json('data/brut/pays.geojson')])", self.js)   # sans l'API de change
+        self.assertIn("majPrix()", self.js)
+
+    def test_bloc_production_mondiale_production_ou_reserves(self):
+        self.assertIn("function blocProduction(m, mesure, unite)", self.js)
+        self.assertIn("const total = prod ? m.monde : m.reserves_monde", self.js)   # jamais le total de production en réserves
+        self.assertIn("Total mondial non publié", self.js)
+        self.assertIn("m.reserves_annee", self.js)                                 # année des réserves, pas toujours 2025
+        self.assertIn('id="bloc-production"', self.js)
+        self.assertNotIn("Total mondial : <b>", self.js)                          # ancienne ligne remplacée par le bloc
+
+    def test_fonctions_appelees_par_afficher_presentes(self):
+        for nom in ("enteteMatiere", "blocProduction", "blocPrix", "brancherCourbe", "majPrix", "courbe", "variationHtml"):
+            self.assertIn(f"function {nom}(", self.js, nom)
+
+    def test_bloc_prix_courbe_survolee_et_cas_limites(self):
+        self.assertIn("function brancherCourbe()", self.js)
+        self.assertIn("pointermove", self.js)                                     # valeur de la période survolée
+        self.assertIn("Prix et évolution", self.js)
+        self.assertIn("Historique insuffisant pour tracer une courbe", self.js)
+        self.assertIn("Pas de prix disponible", self.js)
+        self.assertIn("non disponible", self.js)                                  # variation absente
 
     def test_aucun_fond_de_carte_externe(self):
         html = (DOSSIER_MP / "carte_mp.html").read_text(encoding="utf-8")

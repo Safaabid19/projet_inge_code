@@ -192,7 +192,7 @@ caseNoms.addEventListener('change', majEtiquettes);
 const COULEURS = ['#fff3c4', '#fdd17f', '#fb9e4f', '#e8603c', '#b52b3a', '#6e0f3a'];
 const fmt = n => n == null ? '—' : n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let donnees, frontieres, couche, change = null, nomsPays = {};   // change : taux EUR/USD de l'API (facultatif)
+let donnees, frontieres, couche, change, nomsPays = {};   // change : taux EUR/USD (undefined : en cours ; null : indisponible)
 
 // Seuils logarithmiques : les gros producteurs ne doivent pas écraser les autres
 function seuils(valeurs) {
@@ -203,36 +203,107 @@ function seuils(valeurs) {
 }
 const couleur = (v, s) => { if (!(v > 0)) return null; let i = 0; while (i + 1 < s.length && v >= s[i + 1]) i++; return COULEURS[i]; };
 
-function courbe(serie) {   // petite courbe SVG du prix
-  if (!serie || serie.length < 2) return '';
-  const v = serie.map(x => x[1]), min = Math.min(...v), max = Math.max(...v), L = 270, H = 50;
+let courbeCourante = null;   // { serie, format } : la courbe affichée, lue par le survol
+const LARGEUR_COURBE = 270, HAUTEUR_COURBE = 50;
+function courbe(serie) {   // courbe SVG du prix ; le survol (brancherCourbe) affiche la valeur de la période sous la souris
+  const v = serie.map(x => x[1]), min = Math.min(...v), max = Math.max(...v), L = LARGEUR_COURBE, H = HAUTEUR_COURBE;
   const pts = v.map((y, i) => `${(i / (v.length - 1) * L).toFixed(1)},${(H - (y - min) / ((max - min) || 1) * H).toFixed(1)}`).join(' ');
   // Largeur suivant celle du panneau (redimensionnable) ; trait d'épaisseur constante
-  return `<svg width="100%" height="${H + 4}" viewBox="0 0 ${L} ${H + 4}" preserveAspectRatio="none" style="margin-top:4px"><polyline points="${pts}" fill="none" stroke="#b52b3a" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+  return `<svg id="courbe" width="100%" height="${H + 4}" viewBox="0 0 ${L} ${H + 4}" preserveAspectRatio="none" style="margin-top:4px"><polyline points="${pts}" fill="none" stroke="#b52b3a" stroke-width="1.5" vector-effect="non-scaling-stroke"/><line id="curseur" y1="0" y2="${H + 4}" stroke="#555" stroke-width="1" vector-effect="non-scaling-stroke" style="display:none"/></svg>
           <div style="display:flex;justify-content:space-between;color:#666;font-size:11px"><span>${serie[0][0]}</span><span>${serie[serie.length - 1][0]}</span></div>`;
 }
+// Survol : la valeur et la période du point sous la souris remplacent le dernier prix ; elles reviennent quand la souris sort
+function brancherCourbe() {
+  const c = document.getElementById('courbe'), valeur = document.getElementById('prix-valeur'), periode = document.getElementById('prix-periode');
+  if (!c || !courbeCourante) return;
+  const { serie, format } = courbeCourante, dernier = serie[serie.length - 1], curseur = document.getElementById('curseur');
+  const montrer = (point, i) => {
+    valeur.innerHTML = format(point[1]);
+    periode.textContent = point === dernier ? point[0] : `${point[0]} · ${point[0].includes('M') ? 'mois' : 'année'} survolé${point[0].includes('M') ? '' : 'e'}`;
+    curseur.style.display = point === dernier ? 'none' : '';
+    curseur.setAttribute('x1', i / (serie.length - 1) * LARGEUR_COURBE); curseur.setAttribute('x2', i / (serie.length - 1) * LARGEUR_COURBE);
+  };
+  c.addEventListener('pointermove', e => {
+    const r = c.getBoundingClientRect(), i = Math.max(0, Math.min(serie.length - 1, Math.round((e.clientX - r.left) / r.width * (serie.length - 1))));
+    montrer(serie[i], i);
+  });
+  c.addEventListener('pointerleave', () => montrer(dernier, serie.length - 1));
+}
 
-// Prix en euros : les prix sont en dollars ; on les convertit avec le taux moyen du mois du prix (API de change)
-function enEuros(p) {
-  if (!change || !/^\$/.test(p.unite) || !/^\d{4}M\d\d$/.test(p.periode)) return '';
-  if (!change.disponible) return `<div class="source">Prix en euros indisponibles : ${esc(change.raison || 'API de change injoignable')}</div>`;
-  const taux = change.mensuel[p.periode];
-  if (!taux) return '';
-  const euros = p.dernier * taux;
-  const avant = `${+p.periode.slice(0, 4) - 1}${p.periode.slice(4)}`;
-  const ancien = p.serie.find(x => x[0] === avant), tauxAncien = change.mensuel[avant];
-  const v = ancien && tauxAncien ? 100 * (euros / (ancien[1] * tauxAncien) - 1) : null;
-  return `<div>En euros : <b>${fmt(euros)} ${esc(p.unite.replace('$', '€'))}</b>
-    <span class="source">(1 $ = ${taux.toFixed(3)} € en moyenne sur ${esc(p.periode)})</span><br>
-    Sur un an en euros : <span class="${v > 0 ? 'hausse' : 'baisse'}">${v == null ? '—' : (v > 0 ? '+' : '') + fmt(v) + ' %'}</span>
-    <div class="source">Taux : ${esc(change.source)}, dernier cours du ${esc(change.dernier.date)}${change.actualisation ? ' (' + esc(change.actualisation) + ')' : ''}</div></div>`;
+// Prix : la source est en dollars, la page affiche des euros par tonne. mp.json donne facteur_t (valeur d'origine vers
+// dollars par tonne) ; chaque point est converti au taux moyen de sa période (mois « AAAAMmm » ou année « AAAA »).
+const fmtPrix = n => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function montant(v, devise) {   // échelle lisible : unités, milliers (k) ou millions (M)
+  for (const [seuil, prefixe] of [[1e6, 'M'], [1e3, 'k']]) if (v >= seuil * 0.999995) return `${fmtPrix(v / seuil)} ${prefixe}${devise}`;
+  return `${fmtPrix(v)} ${devise}`;
+}
+const tauxDe = periode => change && change.disponible ? (periode.includes('M') ? change.mensuel : change.annuel || {})[periode] : undefined;
+const periodeAvant = periode => `${+periode.slice(0, 4) - 1}${periode.slice(4)}`;
+function variationHtml(v, devise) {
+  return `Sur un an${devise ? ' en ' + devise : ''} : <span class="${!v ? '' : v > 0 ? 'hausse' : 'baisse'}">${v == null ? 'non disponible' : (v > 0 ? '+' : '') + fmt(v) + ' %'}</span>`;
+}
+
+function blocPrix(p) {
+  const titre = '<div class="bloc-titre">Prix et évolution</div>';
+  if (!p) { courbeCourante = null; return titre + '<div class="source">Pas de prix disponible</div>'; }
+  // Le libellé d'origine (produit, conditions de vente) reste consultable au survol, même sans traduction validée
+  const source = `<div class="source" title="${esc(p.source)}">${esc(p.source.startsWith('USGS') ? 'USGS, prix annuel' : p.source)}` +
+    `${p.description ? ' : ' + esc(p.description) : ''}</div>`;
+  // Disposition commune : dernier prix en grand, période, variation, courbe (ou sa mention d'absence), source
+  const afficherPrix = (format, serie, dernier, variation, avant = '', apres = '') => {
+    courbeCourante = serie.length >= 2 ? { serie, format } : null;
+    return `${titre}<div class="grand-chiffre" id="prix-valeur">${format(dernier)}</div>
+      <div class="source" id="prix-periode">${esc(p.periode)}</div>${avant}<div>${variation}</div>
+      ${courbeCourante ? courbe(serie) : '<div class="source">Historique insuffisant pour tracer une courbe</div>'}${source}${apres}`;
+  };
+  if (!p.facteur_t) {       // indice (un nombre sans devise), unité inconnue ou mp.json d'avant la conversion : valeur d'origine
+    const indice = p.unite === 'index';
+    return afficherPrix(v => `${fmtPrix(v)}${indice ? '' : ` <span class="unite">${esc(p.unite)}</span>`}`, p.serie, p.dernier,
+      variationHtml(p.variation_12_mois), indice ? '<div class="source">Indice des prix, sans devise</div>' : '');
+  }
+  const par = `<span class="unite"> /t${p.seche ? ' sèche' : ''}${p.contenu ? ' de substance contenue' : ''}</span>`;
+  const taux = tauxDe(p.periode);
+  if (!taux) {              // pas de conversion possible : les dollars, avec l'avertissement
+    const raison = change === undefined ? 'conversion en euros en cours…'
+      : !change || !change.disponible ? `prix en euros indisponibles : ${(change && change.raison) || 'API de change injoignable'}`
+      : `pas de taux de change pour ${p.periode}`;
+    return afficherPrix(v => montant(v * p.facteur_t, '$') + par, p.serie, p.dernier, variationHtml(p.variation_12_mois, 'dollars'),
+      `<div class="avertissement">${esc(raison)}</div>`);
+  }
+  const serie = p.serie.filter(([d]) => tauxDe(d)).map(([d, v]) => [d, v * p.facteur_t * tauxDe(d)]);
+  const euros = p.dernier * p.facteur_t * taux, ancien = serie.find(x => x[0] === periodeAvant(p.periode));
+  return afficherPrix(v => montant(v, '€') + par, serie, euros, variationHtml(ancien && ancien[1] ? 100 * (euros / ancien[1] - 1) : null, 'euros'), '',
+    `<div class="source">1 $ = ${taux.toFixed(3)} € en moyenne sur ${esc(p.periode)}. Taux : ${esc(change.source)}${change.actualisation ? ' (' + esc(change.actualisation) + ')' : ''}</div>`);
+}
+
+// Bloc 1 : en-tête de la matière puis volume mondial (production ou réserves selon la mesure choisie)
+function enteteMatiere(m) {
+  return `<h2>${esc(m.nom)} ${m.critique ? '<span title="Minerai critique (liste USGS 2025)">★</span>' : ''}</h2>
+    <div>${esc(m.detail_fr || m.detail)} · ${esc(m.annee)}</div>`;
+}
+function blocProduction(m, mesure, unite) {
+  const prod = mesure === 'production';
+  // Production : total publié par l'USGS, ou somme des pays déclarés (monde_publie faux). Réserves : jamais le total de production ;
+  // total publié pour 19 matières seulement (reserves_monde), sinon rien n'est inventé. Champs absents d'un ancien mp.json : traités comme absents.
+  const total = prod ? m.monde : m.reserves_monde;
+  const note = prod ? `${esc(m.annee)}${m.monde_publie === false ? ' · somme des pays déclarés (pas de total publié)' : ''}`
+                    : `${m.reserves_annee ? esc(m.reserves_annee) + ' · ' : ''}estimation USGS`;
+  return `<div class="bloc-titre">${prod ? 'Production mondiale' : 'Réserves mondiales'}</div>` +
+    (total != null ? `<div class="grand-chiffre">${fmt(total)} <span class="unite">${esc(unite)}</span></div><div class="source">${note}</div>`
+                   : `<div class="source">Total mondial non publié${!prod && m.reserves_annee ? ' · réserves ' + esc(m.reserves_annee) : ''}</div>`);
+}
+
+function majPrix() {
+  const bloc = document.getElementById('bloc-prix'), m = donnees.matieres[document.getElementById('matiere').value];
+  if (bloc && m) { bloc.innerHTML = blocPrix(m.prix); brancherCourbe(); }
 }
 
 function afficher() {
   const cle = document.getElementById('matiere').value;
   const mesure = document.querySelector('input[name=mesure]:checked').value;
   const m = donnees.matieres[cle];
-  const unite = mesure === 'production' ? m.unite : (m.reserves_unite || m.unite);
+  const uniteProd = m.unite_fr || m.unite, uniteRes = m.reserves_unite_fr || m.reserves_unite || '';
+  const unite = mesure === 'production' ? uniteProd : (uniteRes || uniteProd);
   const valeurs = Object.values(m.pays).map(p => p[mesure]).filter(x => x != null);
   const s = seuils(valeurs);
   if (couche) carte.removeLayer(couche);
@@ -245,9 +316,9 @@ function afficher() {
       // La clé NAME reste en anglais : elle relie la forme aux données.
       const nom = nomsPays[f.properties.NAME] || f.properties.NAME_FR || f.properties.NAME;
       l.bindPopup(p ? `<b>${esc(nom)}</b> · ${esc(m.nom)}<br>
-          Production 2025 : <b>${fmt(p.production)}</b> ${esc(m.unite)}<br>
+          Production 2025 : <b>${fmt(p.production)}</b> ${esc(uniteProd)}<br>
           Part mondiale : <b>${fmt(p.part)} %</b> · rang ${p.rang}<br>
-          Réserves : ${fmt(p.reserves)} ${p.reserves != null ? esc(m.reserves_unite || '') : ''}`
+          Réserves : ${fmt(p.reserves)} ${p.reserves != null ? esc(uniteRes) : ''}`
         : `<b>${esc(nom)}</b><br>Pas de production connue de ${esc(m.nom).toLowerCase()} (ou non publiée)`);
       // Infobulle au survol : l'essentiel sans clic ; le clic garde la fiche complète
       const valeur = p && p[mesure] != null
@@ -263,24 +334,16 @@ function afficher() {
 
   const top = Object.entries(m.pays).filter(([, p]) => p[mesure] != null)
     .sort((a, b) => b[1][mesure] - a[1][mesure]).slice(0, 8);
-  const totalMesure = mesure === 'production' ? m.monde : null;
-  let prix = '<div class="prix">Pas de prix disponible</div>';
-  if (m.prix) {
-    const v = m.prix.variation_12_mois;
-    prix = `<div class="prix"><b>Prix : ${fmt(m.prix.dernier)} ${esc(m.prix.unite)}</b> (${esc(m.prix.periode)})<br>
-      Sur un an en dollars : <span class="${v > 0 ? 'hausse' : 'baisse'}">${v == null ? '—' : (v > 0 ? '+' : '') + fmt(v) + ' %'}</span>
-      ${enEuros(m.prix)}
-      ${courbe(m.prix.serie)}<div class="source">${esc(m.prix.source)}</div></div>`;
-  }
   document.getElementById('fiche').innerHTML = `
-    <h2>${esc(m.nom)} ${m.critique ? '<span title="Minerai critique (liste USGS 2025)">★</span>' : ''}</h2>
-    <div>${esc(m.detail)} · ${esc(m.annee)}</div>
-    ${totalMesure ? `<div>Total mondial : <b>${fmt(totalMesure)}</b> ${esc(m.unite)}</div>` : ''}
-    ${prix}
+    <div id="entete-matiere">${enteteMatiere(m)}</div>
+    <div id="bloc-production" class="bloc">${blocProduction(m, mesure, unite)}</div>
+    <div id="bloc-prix" class="bloc">${blocPrix(m.prix)}</div>
     <b>${mesure === 'production' ? 'Premiers producteurs' : 'Plus grandes réserves'}</b>
     <table>${top.map(([n, p]) => `<tr><td>${esc(p.nom_fr || n)}</td><td class="n">${fmt(p[mesure])}</td>
       <td class="n">${mesure === 'production' ? fmt(p.part) + ' %' : ''}</td></tr>`).join('')}</table>
     <div class="source">Unité : ${esc(unite)}<br>${esc(donnees.sources.production)}<br>${esc(donnees.sources.frontieres)}</div>`;
+
+  brancherCourbe();
 
   document.getElementById('legende').innerHTML = `<b>${mesure === 'production' ? 'Production' : 'Réserves'}</b> (${esc(unite)})<br>` +
     s.map((x, i) => `<div><span class="case" style="background:${COULEURS[i]}"></span>≥ ${fmt(x)}</div>`).join('') +
@@ -302,11 +365,13 @@ function cacherErreur() {
 }
 
 function chargerDonnees() {
-  // Taux de change : facultatif. Serveur sans /api/change ou API indisponible : la page affiche seulement les prix en dollars.
-  const tauxChange = json('api/change').catch(() => null);
-  return Promise.all([json('data/mp.json'), json('data/brut/pays.geojson'), tauxChange])
-    .then(([d, g, c]) => {
-      donnees = d; frontieres = g; change = c;
+  // Taux de change : facultatif, et la carte ne l'attend pas. Tant qu'il n'est pas là (ou s'il manque), les prix sont
+  // affichés en dollars avec un avertissement ; la fiche est mise à jour à son arrivée.
+  change = undefined;
+  json('api/change').catch(() => null).then(c => { change = c; if (donnees) majPrix(); });
+  return Promise.all([json('data/mp.json'), json('data/brut/pays.geojson')])
+    .then(([d, g]) => {
+      donnees = d; frontieres = g;
       cacherErreur();
       nomsPays = {};   // nom français de chaque pays : lexique (nom_fr), le même pour toutes les matières
       Object.values(d.matieres).forEach(m => Object.entries(m.pays).forEach(([n, p]) => { if (p.nom_fr) nomsPays[n] = p.nom_fr; }));

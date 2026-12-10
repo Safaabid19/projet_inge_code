@@ -20,6 +20,8 @@ html, body, #carte { height: 100%; margin: 0; font: 13px/1.4 sans-serif; }
 /* Noms écrits sur la carte : non cliquables, sans halo. Pays colorés : texte blanc (classe « clair ») ; pays sans données : texte sombre.
    Océans et mers : italique gris-bleu sur la mer. */
 .option-noms { display: block; margin: 6px 0 0; font-size: 12px; }
+/* Pas de cadre orange autour du pays cliqué (contour de focus de Leaflet) ; le focus au clavier reste visible */
+.leaflet-interactive:focus:not(:focus-visible) { outline: none; }
 .nom-pays, .nom-mer { background: none; border: 0; pointer-events: none; }
 .nom-pays span, .nom-mer span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: block; width: max-content;
                                  text-align: center; line-height: 1.15; }
@@ -33,9 +35,15 @@ html, body, #carte { height: 100%; margin: 0; font: 13px/1.4 sans-serif; }
 select { width: 100%; font-size: 13px; margin: 4px 0 8px; }
 h2 { font-size: 16px; margin: 4px 0; }
 .prix { background: #f5f5f5; border-radius: 4px; padding: 6px 8px; margin: 8px 0; }
+#courbe { cursor: crosshair; touch-action: pan-y; }
+.avertissement { color: #8a4b00; }
 .hausse { color: #b00020; } .baisse { color: #0a7a32; }
 table { border-collapse: collapse; width: 100%; } td { padding: 1px 4px; } td.n { text-align: right; }
 .case { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border: 1px solid #999; }
+.bloc { border-top: 1px solid #e3e3e3; padding-top: 8px; margin-top: 8px; }
+.bloc-titre { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #555; }
+.grand-chiffre { font-size: 26px; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+.grand-chiffre .unite { font-size: 12px; font-weight: 400; color: #555; }
 .source { color: #666; font-size: 11px; margin-top: 8px; }
 
 /* Bannière d'erreur */

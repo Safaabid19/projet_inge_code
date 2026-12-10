@@ -1,6 +1,7 @@
 """Tests du lexique anglais -> français (lexique_fr.csv) et de son application par python/preparer.py. Aucun réseau."""
 import csv
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -10,7 +11,7 @@ DOSSIER_MP = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(DOSSIER_MP / "python"))
 import preparer as P   # noqa: E402
 
-CATEGORIES = {"pays", "matiere", "unite", "libelle"}
+CATEGORIES = {"pays", "matiere", "unite", "libelle", "prix"}
 
 
 def lignes():
@@ -103,6 +104,69 @@ class TestMatieres(unittest.TestCase):
 
     def test_noms_fr_supprime(self):
         self.assertFalse(hasattr(P, "NOMS_FR"))
+
+
+class TestUnitePrix(unittest.TestCase):
+    def test_manganese_prix_par_unite_de_tonne(self):
+        detail = "Price, average, manganese content, cost, insurance, and freight, China, dollars per metric ton unit"
+        self.assertEqual(P.unite_du_prix(detail, "dollars per metric ton"), "dollars per metric ton unit")
+
+    def test_les_autres_unites_ne_changent_pas(self):
+        self.assertEqual(P.unite_du_prix("Price, average, dollars per pound", "dollars per pound"), "dollars per pound")
+        self.assertEqual(P.unite_du_prix("… dollars per dry metric ton unit of tungsten trioxide", "dollars per dry metric ton unit"),
+                         "dollars per dry metric ton unit")
+
+
+class TestPrixEtParts(unittest.TestCase):
+    def test_facteurs_vers_dollars_par_tonne(self):
+        for unite, attendu in (("$/mt", 1), ("dollars per kilogram", 1000), ("dollars per pound", 2204.62262),
+                               ("cents per pound", 22.0462262), ("dollars per short ton", 1.10231131),
+                               ("$/troy oz", 32150.7466), ("dollars per metric ton unit", 100), ("$/dmtu", 1)):
+            self.assertAlmostEqual(P.infos_prix("", unite)["facteur_t"] / attendu, 1, places=6, msg=unite)
+
+    def test_indice_non_converti_et_contenu_repere(self):
+        self.assertIsNone(P.infos_prix("Producer price index", "index")["facteur_t"])
+        self.assertTrue(P.infos_prix("dollars per kilogram of contained beryllium", "dollars per kilogram")["contenu"])
+        self.assertFalse(P.infos_prix("Price, average, dollars per pound", "dollars per pound")["contenu"])
+
+    def test_prix_du_meme_produit_que_la_production(self):
+        series = {("… : Ball clay", "u"): {}, ("… : Bentonite", "u"): {}}
+        self.assertEqual(P.choisir_prix("Clays", series)[0][0], "… : Bentonite")
+        self.assertEqual(P.choisir_prix("Autre", series)[0][0], "… : Ball clay")
+
+    def test_pas_de_variation_entre_annees_non_consecutives(self):
+        self.assertEqual(P.variation_annuelle([("2024", 100.0), ("2025", 110.0)]), 10.0)
+        self.assertIsNone(P.variation_annuelle([("2022", 100.0), ("2025", 110.0)]))
+
+    def test_parts_jamais_au_dessus_de_100(self):
+        parts = P.parts_mondiales({"Chine": 900000, "Russie": 6000, "Japon": 3000}, None, 900000)   # gallium
+        self.assertEqual(parts, {"Chine": 99.0, "Russie": 0.7, "Japon": 0.3})
+        self.assertEqual(P.parts_mondiales({"A": 20}, 30, 100), {"A": 20.0})
+
+    def test_annee_des_reserves_lue_dans_le_fichier(self):
+        annees = P.annees_reserves(DOSSIER_MP / "secours" / "usgs_mcs2026.csv")
+        self.assertEqual(annees["Scandium"], "2023")
+        self.assertEqual(annees["Chromium"], "2024–2025")
+        self.assertEqual(annees["Copper"], "2025")
+
+    def test_total_des_reserves_repli_sur_la_ligne_arrondie(self):
+        lr = {"World total": (None, "t"), "World total (rounded)": (5.0, "t")}
+        self.assertEqual(next((lr[c][0] for c in ("World total", "World total (rounded)") if c in lr and lr[c][0] is not None), None), 5.0)
+
+    def test_base_des_parts_exacte(self):
+        self.assertEqual(P.base_parts({"Chine": 900000, "Russie": 6000, "Japon": 3000}, None, 900000), 909000)   # gallium
+        self.assertEqual(P.base_parts({"A": 20}, 30, 100), 100)
+        self.assertEqual(P.base_parts({"A": 20}, None, None), 20)
+
+    def test_preparation_sans_le_fichier_de_la_banque_mondiale(self):
+        with tempfile.TemporaryDirectory() as d:       # données versionnées : le test tourne aussi en CI
+            shutil.copy(DOSSIER_MP / "secours" / "usgs_mcs2026.csv", d)
+            (Path(d) / "pays.geojson").write_text('{"features": []}', encoding="utf-8")
+            r = subprocess.run([sys.executable, str(DOSSIER_MP / "python" / "preparer.py"), d, str(Path(d) / "mp.json")],
+                               capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("wb_prix_mensuels.xlsx absent", r.stderr)
+            self.assertTrue((Path(d) / "mp.json").exists())
 
 
 if __name__ == "__main__":

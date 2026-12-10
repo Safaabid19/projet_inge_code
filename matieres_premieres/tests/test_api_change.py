@@ -55,12 +55,12 @@ class TestApiChange(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.dossier, ignore_errors=True)
 
-    def test_adresse_couvre_14_mois(self):
-        self.assertIn("2025-09-01..2026-11-07", A.adresse(date(2026, 11, 7)))
+    def test_adresse_couvre_depuis_2021(self):
+        self.assertIn("2021-01-01..2026-11-07", A.adresse(date(2026, 11, 7)))
         self.assertIn("base=USD", A.adresse(date(2026, 11, 7)))
 
-    def test_premier_du_mois_en_debut_d_annee(self):
-        self.assertEqual(A.premier_du_mois(date(2026, 2, 15), 14), date(2024, 12, 1))
+    def test_moyennes_annuelles_des_annees_terminees_seulement(self):
+        self.assertEqual(A.moyennes_annuelles(REPONSE, date(2026, 11, 7)), {"2025": 0.86})
 
     def test_moyenne_par_mois(self):
         m = A.moyennes_mensuelles(REPONSE)
@@ -119,12 +119,13 @@ class TestApiChange(unittest.TestCase):
         self.assertEqual(r["dernier"], {"date": "2026-11-03", "taux": 0.90794})
         self.assertEqual(len(appels), 2)
 
-    def test_pas_de_secours_apres_un_delai_depasse(self):
+    def test_secours_aussi_apres_un_delai_depasse(self):
         appels = []
         lent = A.ApiIndisponible("réseau indisponible (timed out)", delai_depasse=True)
         r = A.mettre_a_jour(self.fichier, frankfurter_en_panne(appels, lent), date(2026, 11, 7))
-        self.assertFalse(r["disponible"])
-        self.assertEqual(len(appels), 1)
+        self.assertTrue(r["disponible"])
+        self.assertEqual(r["source"], A.SOURCE_SECOURS)
+        self.assertEqual(len(appels), 2)
 
     def test_csv_bce_illisible(self):
         with self.assertRaises(A.ApiIndisponible):

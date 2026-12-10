@@ -84,7 +84,8 @@ class Taux:
         with self.verrou:
             maintenant = self.horloge()
             donnees, ecrit = self._lire()
-            frais = bool(donnees and donnees.get("disponible")) and maintenant - ecrit < self.duree
+            # Un fichier d'avant les taux annuels (sans « annuel ») n'est pas « frais » : il serait gardé toute la durée sans jamais être refait
+            frais = bool(donnees and donnees.get("disponible") and "annuel" in donnees) and maintenant - ecrit < self.duree
             pause = self.dernier_echec is not None and maintenant - self.dernier_echec < self.retard_echec
             essai = None
             if not frais and not pause:

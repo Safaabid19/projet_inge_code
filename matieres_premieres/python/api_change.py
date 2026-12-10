@@ -2,14 +2,14 @@
 
   python3 python/api_change.py [FICHIER_SORTIE]          # défaut : data/change.json
 
-Pourquoi : les prix des matières premières (Banque mondiale, USGS) sont en dollars. Une hausse « en dollars » peut être
-nulle ou négative « en euros » si le dollar a bougé. Ce module récupère les taux EUR/USD des 14 derniers mois, en fait
-une moyenne par mois (même format que les prix : AAAAMmm) et la page affiche le prix et sa variation sur un an en euros.
+Pourquoi : les prix des matières premières (Banque mondiale, USGS) sont en dollars et la page les affiche en euros. Ce
+module récupère les taux EUR/USD depuis 2021 (plus vieux prix annuel) et en fait une moyenne par mois (AAAAMmm, comme les
+prix mensuels) et par année terminée (AAAA, comme les prix annuels) : chaque prix est converti au taux de sa période.
 
 Bon usage de l'API (https://frankfurter.dev) : aucune clé, une seule requête par lancement, délai maximal de 30 s,
-en-tête User-Agent honnête. Secours : si Frankfurter échoue sans délai dépassé (erreur HTTP, connexion refusée, réponse
-inattendue), une seule requête part vers l'API officielle de la BCE (mêmes cours de référence) ; après un délai dépassé,
-pas de secours, pour ne pas doubler l'attente. Un échec n'est PAS une erreur du lancement : la page garde les prix en
+en-tête User-Agent honnête. Secours : si Frankfurter échoue (erreur HTTP, connexion refusée, réponse
+inattendue, délai dépassé), une seule requête part vers l'API officielle de la BCE (mêmes cours de référence). La page
+affiche la carte sans attendre cette réponse. Un échec n'est PAS une erreur du lancement : la page garde les prix en
 dollars, et la dernière réponse réussie est conservée dans le fichier.
 Variables d'environnement : API_CHANGE=0 désactive l'appel ; CHANGE_API_URL et CHANGE_SECOURS_URL changent les adresses.
 """
@@ -30,7 +30,7 @@ URL = os.environ.get("CHANGE_API_URL", "https://api.frankfurter.dev/v1")
 URL_SECOURS = os.environ.get("CHANGE_SECOURS_URL", "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A")
 SOURCE = "API Frankfurter (Banque centrale européenne)"
 SOURCE_SECOURS = "Banque centrale européenne, portail de données (secours)"
-MOIS_DEPART = 14                         # le dernier prix mensuel date d'au moins un mois ; il faut 12 mois de plus
+DEBUT = date(2021, 1, 1)                 # année du plus vieux prix annuel de l'USGS affiché
 DELAI = 30
 AGENT = "carte-matieres-premieres/0.1 (projet etudiant de deploiement)"
 
@@ -43,21 +43,13 @@ class ApiIndisponible(Exception):
         self.delai_depasse = delai_depasse
 
 
-def premier_du_mois(aujourdhui, retour):
-    """Premier jour du mois situé `retour` mois avant `aujourdhui`."""
-    total = aujourdhui.year * 12 + aujourdhui.month - 1 - retour
-    return date(total // 12, total % 12 + 1, 1)
-
-
 def adresse(aujourdhui):
-    debut = premier_du_mois(aujourdhui, MOIS_DEPART)
-    return f"{URL}/{debut.isoformat()}..{aujourdhui.isoformat()}?" + urllib.parse.urlencode({"base": "USD", "symbols": "EUR"})
+    return f"{URL}/{DEBUT.isoformat()}..{aujourdhui.isoformat()}?" + urllib.parse.urlencode({"base": "USD", "symbols": "EUR"})
 
 
 def adresse_secours(aujourdhui):
-    debut = premier_du_mois(aujourdhui, MOIS_DEPART)
     return f"{URL_SECOURS}?" + urllib.parse.urlencode(
-        {"startPeriod": debut.isoformat(), "endPeriod": aujourdhui.isoformat(), "format": "csvdata"})
+        {"startPeriod": DEBUT.isoformat(), "endPeriod": aujourdhui.isoformat(), "format": "csvdata"})
 
 
 def _ouvrir_http(url):
@@ -94,6 +86,19 @@ def moyennes_mensuelles(reponse):
     return {m: round(sum(v) / len(v), 5) for m, v in sorted(par_mois.items())}
 
 
+def moyennes_annuelles(reponse, aujourdhui):
+    """{"AAAA": taux moyen} pour les années terminées seulement : pas de moyenne d'une année en cours."""
+    par_annee = defaultdict(list)
+    for jour, valeurs in reponse["rates"].items():
+        try:
+            valeur, annee = float(valeurs["EUR"]), int(jour[:4])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if valeur > 0 and DEBUT.year <= annee < aujourdhui.year:
+            par_annee[str(annee)].append(valeur)
+    return {a: round(sum(v) / len(v), 5) for a, v in sorted(par_annee.items())}
+
+
 def taux_bce(brut):
     """Réponse CSV de la BCE (dollars pour 1 euro) -> même forme que Frankfurter (euros pour 1 dollar)."""
     taux = {}
@@ -125,8 +130,6 @@ def interroger(aujourdhui=None, ouvrir=_ouvrir_http):
     try:
         reponse, mensuel = _frankfurter(aujourdhui, ouvrir)
     except ApiIndisponible as e:
-        if e.delai_depasse:
-            raise
         try:
             reponse = taux_bce(ouvrir(adresse_secours(aujourdhui)))
             mensuel, source = moyennes_mensuelles(reponse), SOURCE_SECOURS
@@ -134,6 +137,7 @@ def interroger(aujourdhui=None, ouvrir=_ouvrir_http):
             raise ApiIndisponible(f"{e} ; secours BCE : {s}", delai_depasse=s.delai_depasse) from s
     dernier_jour = max(reponse["rates"])
     return {"disponible": True, "raison": "", "source": source, "mensuel": mensuel,
+            "annuel": moyennes_annuelles(reponse, aujourdhui),
             "dernier": {"date": dernier_jour, "taux": float(reponse["rates"][dernier_jour]["EUR"])}}
 
 
