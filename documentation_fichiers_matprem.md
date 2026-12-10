@@ -135,7 +135,7 @@ flowchart LR
 | **Sorties**                | `data/brut/usgs_mcs2026.csv` (~3,2 Mo), `data/brut/pays.geojson` (~0,8 Mo), `data/brut/wb_prix_mensuels.xlsx` (~0,6 Mo)                                                                                                                                                                                         |
 | **Fonction**               | `telecharger <adresse> <fichier>` : ne fait rien si le fichier existe (sauf `--force`). Sinon, télécharge avec `curl -sfL --retry 2` dans un fichier `.tmp`, puis le renomme, pour ne jamais laisser de fichier à moitié écrit. En cas d'échec, supprime le `.tmp`, affiche « ÉCHEC » et renvoie 1 |
 | **Paramètres**            | `--force` : retélécharge tout. Les adresses USGS et Natural Earth sont fixées dans le script. Celle de la Banque mondiale est cherchée dans la page `https://www.worldbank.org/en/research/commodity-markets` (motif `…CMO-Historical-Data-Monthly.xlsx`)                                                  |
-| **Comportement en erreur** | Le script tourne en `set -euo pipefail` : si l'USGS ou Natural Earth échoue, **il s'arrête** avant la Banque mondiale. Si le lien de la Banque mondiale est introuvable, il continue avec l'ancien fichier                                                                                                  |
+| **Comportement en erreur** | Le script tourne en `set -euo pipefail` : si l'USGS ou Natural Earth échoue, **il s'arrête** avant la Banque mondiale. Si le lien de la Banque mondiale est introuvable, il continue avec l'ancien fichier, sinon avec la copie de `secours/` ; sans aucun des deux, la préparation n'utilise que les prix USGS                                                                                                  |
 | **Dépendances**           | `curl`, `grep`. Envoie l'en-tête `User-Agent: Mozilla/5.0`                                                                                                                                                                                                                                                     |
 
 ### 3.3 Préparation et règles
@@ -166,10 +166,10 @@ flowchart LR
 1. **Ligne de production** : choisie par `choisir_detail`. L'unité est celle de la première ligne.
 2. **Pays** : les noms USGS sont traduits en noms Natural Earth (`PAYS_USGS`), et « World total » et « Other countries » sont exclus. **Une matière avec moins de 3 pays chiffrés est écartée** : 85 matières au départ, 75 gardées.
 3. **Total mondial** : `total_mondial`. À défaut, la somme des pays, y compris « Other countries ».
-4. **Par pays** : production, part mondiale (en %, à 1 décimale), rang, réserves, et `sur_carte` (le nom existe dans le GeoJSON).
+4. **Par pays** : production, part mondiale (en %, à 1 décimale, sur la plus grande des deux valeurs : total publié ou somme des pays, pour ne pas dépasser 100 %), rang, réserves, et `sur_carte` (le nom existe dans le GeoJSON).
 5. **Prix** :
    - si la matière est dans `PRIX_BANQUE_MONDIALE`, prix mensuel avec les **36 derniers mois** et une variation sur 12 mois (même mois de l'année précédente) ;
-   - sinon, la **première** série de prix USGS trouvée : prix annuel 2021-2025, avec la variation d'une année sur l'autre.
+   - sinon, la première série de prix USGS trouvée, sauf choix explicite (`PRIX_PREFERES` : argiles → bentonite, titane → ilménite) : prix annuel 2021-2025, variation seulement entre deux années consécutives. Chaque prix reçoit `facteur_t` (vers des dollars par tonne ; `null` pour un indice), `contenu` et `description` (traduction validée).
 
 **Réglages modifiables dans le fichier :**
 
@@ -298,7 +298,12 @@ Tout le dossier `data/` est ignoré par git et exclu de l'image Docker.
       "detail":         "Mine production",         // ligne de production retenue
       "unite":          "thousand metric tons",
       "annee":          "2025 (estimation)",
-      "monde":          23000.0,                   // total mondial
+      "monde":          23000.0,                   // total mondial de production (somme des pays si monde_publie est faux)
+      "monde_publie":   true,                      // faux : pas de total publié par l'USGS (2 matières)
+      "base_parts":     23013.0,                   // base des parts : max(total publié, somme des pays + autres pays)
+      "reserves_monde": 980000.0,                  // total mondial des réserves publié (19 matières), sinon null
+      "reserves_annee": "2025",                    // année des réserves (« 2024–2025 » si les lignes diffèrent)
+      "base_parts_reserves": 980200.0,             // même règle pour les réserves ; null sans total
       "critique":       true,                      // minerai critique USGS 2025
       "reserves_unite": "thousand metric tons",
       "pays": {
@@ -414,7 +419,7 @@ Ces points ont été relevés en lisant le code et en vérifiant les données. I
 | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | **Plusieurs lignes de réserves** pour un même pays (64 couples, ex. chrome « Ore » et « Cr₂O₃ content ») | `lire_usgs`                  | La dernière ligne lue écrase les autres ; l'unité affichée vient de la **première** ligne de la matière. Le chiffre et l'unité peuvent donc ne pas correspondre | Choisir le détail de réserves comme celui de production       |
 | **Réserves de toutes années** (11 lignes en 2023-2024)                                                         | `lire_usgs`                  | Une valeur ancienne peut remplacer une valeur 2025, selon l'ordre du fichier                                                                                                 | Filtrer sur l'année la plus récente                           |
-| **Plusieurs séries de prix USGS** (32 matières)                                                                | `main()`, branche USGS       | La **première** série est retenue. Pour les terres rares : « mischmetal » plutôt que l'oxyde NdPr, plus représentatif                                            | Table de choix de la série par matière                        |
+| **Plusieurs séries de prix USGS** (32 matières)                                                                | `choisir_prix()`             | La première série est retenue, sauf pour les argiles et le titane (même produit que la production). Terres rares : « mischmetal » plutôt que l'oxyde NdPr | Compléter `PRIX_PREFERES` au besoin |
 | **« Variation sur un an »** pour les prix USGS                                                                 | `main()`                     | C'est une variation d'une année sur l'autre (2024 → 2025), pas sur 12 mois glissants                                                                                       | Libellé à adapter dans la fiche                               |
 | **Champ `sur_carte`**                                                                                          | `main()` / `carte_mp.html` | Calculé mais jamais utilisé par la carte ; il sert seulement au message de fin de `preparer.py`                                                                          | L'utiliser pour signaler, dans la fiche, les pays non dessinés |
 | **Noms non traduits**                                                                                            | `lexique_fr.csv`            | Un terme absent du lexique reste en anglais (aujourd'hui : aucune matière)                                                                                 | Compléter `lexique_fr.csv`                                  |

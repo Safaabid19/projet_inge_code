@@ -141,11 +141,11 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 
 *Mis à jour le 5 décembre 2026 ; l'ancien plan (étapes 1 à 5 du 11 novembre) est fait pour l'essentiel : `deploy.sh`, serveur web, Docker, portabilité, README.*
 
-*Fait le 6 décembre 2026 (non commité) : matières en français, noms des pays sur la carte, cache de la page ([§47, §48, §50 à §53](../1-preparation/README.md) et [§49](../2-serveur-web/README.md)).*
+*Fait du 6 au 9 décembre 2026 (non commité) : prix en euros par tonne (§54), matières en français, noms des pays sur la carte, cache de la page ([§47, §48, §50 à §56](../1-preparation/README.md) et [§49](../2-serveur-web/README.md)).*
 
 *Fait le 5 décembre 2026 : empreinte de `leaflet.css` corrigée, interface et lexique des pays commités, CI verte ([§46](../6-verification-ci/README.md)).*
 
 1. **Fusionner `romane-v2` dans `main`** par une pull request, pour que `git clone` puis `./deploy.sh` fonctionnent sans option.
 2. **Tests finaux** : clonage propre, personne extérieure, démonstration.
-3. **Traduction** des unités et libellés ([démarche](../demarche_lexique_francais_anglais.md)) ; les matières sont faites (§47). **Commiter** les changements du 6 décembre (§47 à §53) puis relancer la CI.
+3. **Validation** des descriptions de prix ([démarche](../demarche_lexique_francais_anglais.md)) ; matières (§47), unités et libellés (§54) sont faits. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56) puis relancer la CI.
 4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.

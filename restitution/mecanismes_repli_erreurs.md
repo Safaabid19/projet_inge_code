@@ -9,7 +9,7 @@ Relevé dans le code le 2026-11-17. **auto** = test automatique (`matieres_premi
 | Défaillance | Repli | Code | Vérifié |
 |---|---|---|---|
 | Frankfurter en panne (erreur HTTP, connexion refusée, réponse invalide) | Secours : API officielle de la BCE ; si elle échoue aussi, dernière réponse réussie ; à défaut, prix en dollars | `api_change.py:122-137, 164-186` | auto (`test_api_change.py`) ; manuel : connexion refusée → BCE en 2 s, 15 mois identiques à Frankfurter ; HTTP 500 simulé (`test_api_indisponible.md`) |
-| Frankfurter muet (délai dépassé) | Pas de secours, pour ne pas doubler l'attente ; dernière réponse réussie ou prix en dollars | `api_change.py:72-74, 128-129` | auto (`test_api_change.py`) ; manuel : abandon à 30 s sans secours |
+| Frankfurter muet (délai dépassé) | Secours BCE aussi (depuis le 8/12/2026 : la carte n'attend plus la réponse) ; puis dernière réponse réussie ou prix en dollars | `api_change.py` (`interroger`) | auto (`test_api_change.py`) ; manuel non refait |
 | API sollicitée souvent ou en panne | 1 appel par heure au plus (`CHANGE_DUREE`), pause de 5 min après un échec (`CHANGE_RETARD_ECHEC`), un appel à la fois | `serveur.py:50-51, 83-103` | auto (`test_serveur.py`) |
 | Erreur interne pendant l'appel | `/api/change` répond « indisponible » (code 200), jamais d'erreur serveur | `serveur.py:93-99` | auto (`test_serveur.py`) |
 | Panne, secours ou retour de l'API | Une ligne `[alerte]` par changement d'état ; envoi au webhook `ALERTE_URL` s'il est réglé (adresse jamais écrite) | `serveur.py:105-119`, `api_change.py:140-161` | auto (`test_serveur.py`, `test_api_change.py`) ; manuel : 1 alerte et 1 message reçu pour 2 appels en échec |
@@ -24,7 +24,7 @@ Relevé dans le code le 2026-11-17. **auto** = test automatique (`matieres_premi
 | Téléchargement en échec | Fichier partiel supprimé, fichiers déjà présents conservés | `telecharger.sh:35-47`, `deploy.sh:127`, `entrypoint.sh:18` | manuel : fichier supprimé puis retéléchargé (`test_reproductibilite.md`) ; échec réel non testé |
 | Nouvelle publication défectueuse | Ancienne version gardée (3 par fichier) ; `telecharger.sh --restaurer`, puis `./deploy.sh restart` | `telecharger.sh:26-33, 49-62` | auto (`test_telecharger.py`, 5 tests) |
 | Fichiers de base absents | Local : arrêt avec message (code 4). Docker : le serveur démarre quand même, la page attend les données | `deploy.sh:128-132`, `entrypoint.sh:4-5, 19-23` | non testé |
-| Lien Banque mondiale introuvable | Fichier existant conservé | `telecharger.sh:74-79` | non testé |
+| Lien Banque mondiale introuvable | Fichier existant conservé, sinon copie de `secours/` ; sinon prix USGS seuls | `telecharger.sh`, `preparer.py` | auto (`test_telecharger.py`, `test_lexique.py`) |
 | Pas de prix mensuel Banque mondiale | Prix annuel USGS | `preparer.py:139-153` | non testé |
 
 ### Navigateur
@@ -52,11 +52,11 @@ Relevé dans le code le 2026-11-17. **auto** = test automatique (`matieres_premi
 
 | Délai | Code | Valeur | Repère | Verdict |
 |---|---|---|---|---|
-| Appel à l'API de change (Frankfurter, puis BCE après un échec rapide) | `api_change.py:34` | 30 s par appel ; pas de secours après un délai dépassé | 10 s, limite d'attention d'un utilisateur [1] ; mesuré : Frankfurter ≤ 0,04 s, BCE 0,14 à 8,4 s | ❌ la carte attend cette réponse (`serveur.py:92`, `carte_mp.js:115`) |
+| Appel à l'API de change (Frankfurter, puis BCE) | `api_change.py` | 30 s par appel, 60 s au plus avec le secours | 10 s, limite d'attention d'un utilisateur [1] ; mesures précédentes sur 14 mois, à refaire depuis 2021 | ✅ la carte ne l'attend plus (8/12/2026) |
 | Lecture d'une requête par le serveur Python | `serveur.py:123` | 60 s (fait le 2026-11-18 ; connexion muette fermée en 61 s, mesuré) | 60 s par défaut dans nginx [2] | ✅ |
 | Téléchargements (curl) | `telecharger.sh:39, 74` | connexion 10 s, abandon sous 1 000 octets/s pendant 15 s (fait le 2026-11-29 ; serveur muet : 48 s pour un fichier, 15 s pour la page Banque mondiale, mesurés) | ≤ 1,1 s mesuré par fichier le 2026-11-17 | ✅ |
 | Jobs CI `tests` et `docker` | workflow, lignes 18 et 50 | aucun, donc 360 min [5] | 15 min pour le job `telechargement` (ligne 151) | ❌ |
-| Relais nginx vers `/api/change` | `nginx.conf:56` (alternative non testée) | 40 s | 60 s par défaut [2], calé sur les 30 s de l'API | ⚠️ à revoir avec l'appel à l'API |
+| Relais nginx vers `/api/change` | `nginx.conf` (alternative non testée) | 70 s | couvre les deux appels de 30 s | ⚠️ non testé |
 | Contrôle de santé Docker | `compose.yaml:31-35` | requête 3 s, contrôle 5 s, toutes les 30 s, 3 essais | défauts Docker : 30 s, 30 s, 3 essais [4] | ✅ |
 | Attente du conteneur | `deploy.sh:183` | 180 s | conteneur déclaré malade 101 s après un gel du serveur (mesuré) | ✅ |
 | Attente du serveur local | `deploy.sh:66-72, 148` | 20 essais (requête ≤ 3 s + pause 1 s) | — | ✅ |

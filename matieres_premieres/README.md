@@ -36,7 +36,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 |---|---|
 | `lancer_mp.sh` | Point d'entrée : téléchargement, préparation, serveur local, ouverture de la carte |
 | `telecharger.sh` | Télécharge les trois sources dans `data/brut/` (`--force` pour tout retélécharger) |
-| `secours/` | Copie du fichier USGS (téléchargé le 18/11/2026), utilisée seulement si le téléchargement échoue et qu'aucun fichier n'est présent |
+| `secours/` | Copies du fichier USGS et des prix mensuels de la Banque mondiale (CC BY 4.0), téléchargés le 18/11/2026, utilisées seulement si le téléchargement échoue (ou si le lien est introuvable) et qu'aucun fichier n'est présent |
 | `python/preparer.py` | Lit l'USGS et la Banque mondiale, choisit la bonne ligne de production, relie les noms de pays, calcule parts et rangs, puis écrit `data/mp.json` |
 | `python/lire_xlsx.py` | Lit un fichier Excel sans dépendance (bibliothèque standard) |
 | `python/api_change.py` | Appelle l'API REST Frankfurter (taux de change BCE) et écrit `data/change.json` ; échec sans gravité |
@@ -44,7 +44,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 | `pare_feu.sh` | Règles `ufw` pour n'ouvrir la carte qu'à un réseau précis (simulation par défaut) |
 | `nginx.conf` | Configuration nginx équivalente pour un serveur public (non testée) |
 | `carte_mp.html`, `carte_mp.css`, `carte_mp.js` | La page Leaflet, son style et son script (aucun script en ligne) |
-| `tests/` | 104 tests sans accès à Internet (au 29/11/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker (`python3 -m unittest discover -s tests`) |
+| `tests/` | 133 tests sans accès à Internet (au 9/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
 | `../Dockerfile`, `../compose.yaml`, `../.dockerignore`, `../docker/entrypoint.sh` | Mise en conteneur (voir « Docker » ci-dessous) |
 | `../outils.sh` | Fonctions communes : lecture de `.env`, prérequis, port libre, recherche de Python |
 | `data/` | Données téléchargées et préparées (ignorées par git) |
@@ -97,7 +97,7 @@ docker compose down                 # arrêter (les données restent dans le vol
 
 ## Prix en euros : le navigateur, le serveur et l'API
 
-Les prix sont en dollars. La page appelle `GET /api/change` sur le serveur de la carte, et **c'est le serveur qui appelle l'API** [Frankfurter](https://frankfurter.dev) (taux de la Banque centrale européenne, sans clé). Le navigateur ne contacte jamais l'API externe : la politique de contenu ne l'autoriserait pas, aucune clé ne passerait par lui si l'API en demandait une, et le serveur limite les appels. La carte affiche en plus le prix en euros et sa variation sur un an en euros, calculée avec le taux moyen de chaque mois. Les deux variations peuvent différer nettement : si le dollar monte, une hausse en dollars est plus forte en euros. Le serveur interroge l'API au plus **une fois par heure** quel que soit le nombre de visiteurs, attend 5 minutes après un échec avant de réessayer, et renvoie alors la dernière réponse réussie (avec la mention « dernière réponse conservée »). Si Frankfurter échoue sans délai dépassé, le serveur essaie une fois l'API officielle de la BCE (mêmes cours). Sans aucune réponse, la carte garde les prix en dollars et l'indique. Chaque panne, passage au secours ou retour à la normale est signalé une fois par une ligne `[alerte]` dans le journal et, si `ALERTE_URL` est réglée dans `.env`, envoyé à ce webhook (par exemple un sujet ntfy.sh). `lancer_mp.sh` préchauffe ce cache au démarrage.
+Les sources donnent les prix en dollars (ou en cents), dans des unités variées ; **la page les affiche en euros par tonne**. La page appelle `GET /api/change` sur le serveur de la carte, et **c'est le serveur qui appelle l'API** [Frankfurter](https://frankfurter.dev) (taux de la Banque centrale européenne, sans clé). Le navigateur ne contacte jamais l'API externe : la politique de contenu ne l'autoriserait pas, aucune clé ne passerait par lui si l'API en demandait une, et le serveur limite les appels. `preparer.py` ramène chaque prix à des dollars par tonne ; la page convertit chaque point (dernier prix, courbe, variation sur un an) au taux moyen de sa période, mois ou année, depuis 2021. La carte s'affiche sans attendre cette réponse. Si Frankfurter échoue (même après un délai dépassé), le serveur interroge la BCE, puis garde la dernière réponse réussie ; sans taux, les prix restent en dollars avec un avertissement.
 
 Réglages dans un fichier `.env` à la racine (copier `.env.example`, ignoré par git) ou dans le terminal : `PORT_MP` (défaut 8001), `ADRESSE` (défaut 127.0.0.1), `CHANGE_DUREE` (secondes entre deux appels, défaut 3600), `CHANGE_RETARD_ECHEC` (défaut 300), `API_CHANGE=0` (pas d'appel d'API), `CHANGE_API_URL`. Aucune clé n'est nécessaire ; rien de ce fichier n'est envoyé au navigateur.
 
@@ -105,6 +105,6 @@ Réglages dans un fichier `.env` à la racine (copier `.env.example`, ignoré pa
 
 - **Pas de produits agricoles ni d'énergie par pays** : l'USGS ne couvre que les minerais. Les prix du pétrole, du gaz, du blé ou du café existent dans la Pink Sheet, mais il faudrait ajouter la FAO (agriculture) et l'Energy Institute (énergie) pour les volumes par pays.
 - **Le prix est mondial, pas par pays.** Un prix par pays d'origine se calculerait à partir des statistiques du commerce extérieur (valeur ÷ quantité), comme le fait CommoPrices avec les douanes françaises, ou avec UN Comtrade.
-- **Les prix annuels USGS** sont des prix du marché américain et leurs unités varient (dollars par tonne, par kilogramme, par livre…).
+- **Les prix annuels USGS** sont des prix du marché américain, de produits et de conditions de vente différents (voir le libellé au survol). Ils sont ramenés à la tonne ; certains portent sur la substance contenue. L'indice « fer et acier » n'est pas converti.
 - **Données confidentielles** : l'USGS masque certains pays (« W ») ; ils apparaissent en gris.
 - **Bahreïn** est trop petit pour figurer sur un fond de carte à cette échelle.
