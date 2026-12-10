@@ -78,6 +78,31 @@ class TestApiChange(unittest.TestCase):
                                              "2026-01-03": {"EUR": 0.9}}})
         self.assertEqual(m, {"2026M01": 0.9})
 
+    def test_dernier_jour_mal_forme_ignore_sans_exception(self):
+        corps = {"rates": {"2026-01-02": {"EUR": 0.9}, "2026-01-03": {"USD": 1}}}     # le jour le plus récent n'a pas de taux EUR
+        r = A.interroger(date(2026, 1, 10), faux(corps))
+        self.assertEqual(r["dernier"], {"date": "2026-01-02", "taux": 0.9})
+
+    def test_journal_note_les_succes_et_les_echecs(self):
+        A.mettre_a_jour(self.fichier, ouvrir=faux(REPONSE), aujourdhui=date(2026, 11, 5))
+        A.mettre_a_jour(self.fichier, ouvrir=en_panne("coupé"), aujourdhui=date(2026, 11, 5))
+        lignes = (self.dossier / "journal.txt").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(lignes), 2)
+        self.assertRegex(lignes[0], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ api_change : taux mis à jour \(API Frankfurter")
+        self.assertIn("ÉCHEC", lignes[1])
+        self.assertIn("coupé", lignes[1])
+
+    def test_journal_ne_leve_pas_d_exception_et_garde_une_ligne_par_message(self):
+        A.noter(self.dossier / "absent" / "dossier", "x")              # dossier inexistant : sans effet, sans exception
+        A.noter(self.dossier, "deux\nlignes")
+        self.assertEqual((self.dossier / "journal.txt").read_text(encoding="utf-8").count("\n"), 1)
+
+    def test_journal_tourne_quand_il_est_trop_gros(self):
+        (self.dossier / "journal.txt").write_text("x" * (A.JOURNAL_MAX + 1), encoding="utf-8")
+        A.noter(self.dossier, "nouveau")
+        self.assertTrue((self.dossier / "journal.txt.1").exists())
+        self.assertEqual((self.dossier / "journal.txt").read_text(encoding="utf-8").count("\n"), 1)
+
     def test_succes_ecrit_le_fichier(self):
         r = A.mettre_a_jour(self.fichier, faux(REPONSE), date(2026, 11, 7))
         self.assertTrue(r["disponible"])

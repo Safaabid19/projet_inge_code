@@ -135,10 +135,38 @@ def interroger(aujourdhui=None, ouvrir=_ouvrir_http):
             mensuel, source = moyennes_mensuelles(reponse), SOURCE_SECOURS
         except ApiIndisponible as s:
             raise ApiIndisponible(f"{e} ; secours BCE : {s}", delai_depasse=s.delai_depasse) from s
-    dernier_jour = max(reponse["rates"])
+    # Dernier jour dont le taux est lisible (les jours mal formés sont ignorés partout, comme dans moyennes_mensuelles)
+    valides = {}
+    for jour, valeurs in reponse["rates"].items():
+        try:
+            valeurs_eur = float(valeurs["EUR"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if valeurs_eur > 0:
+            valides[jour] = valeurs_eur
+    if not valides:
+        raise ApiIndisponible("réponse inattendue (taux illisibles)")
+    dernier_jour = max(valides)
     return {"disponible": True, "raison": "", "source": source, "mensuel": mensuel,
             "annuel": moyennes_annuelles(reponse, aujourdhui),
-            "dernier": {"date": dernier_jour, "taux": float(reponse["rates"][dernier_jour]["EUR"])}}
+            "dernier": {"date": dernier_jour, "taux": valides[dernier_jour]}}
+
+
+JOURNAL_MAX = 1_000_000                 # octets : au-delà, l'ancien journal devient journal.txt.1 (un seul exemplaire gardé)
+
+
+def noter(dossier, message):
+    """Ajoute « date message » à journal.txt, dans le dossier des données (ignoré par Git, gardé par le volume Docker).
+    Ne lève jamais d'exception : le journal ne doit pas empêcher le travail."""
+    try:
+        fichier = Path(dossier) / "journal.txt"
+        if fichier.exists() and fichier.stat().st_size > JOURNAL_MAX:
+            os.replace(fichier, fichier.with_name("journal.txt.1"))
+        heure = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with open(fichier, "a", encoding="utf-8") as f:
+            f.write(f"{heure} {' '.join(str(message).split())}\n")
+    except OSError:
+        pass
 
 
 def envoyer_alerte(url, message):
@@ -177,6 +205,7 @@ def mettre_a_jour(fichier, ouvrir=_ouvrir_http, aujourdhui=None, maintenant=None
         resultat = {**base, **interroger(aujourdhui, ouvrir)}
     except ApiIndisponible as e:
         resultat = {**base, "disponible": False, "raison": str(e)}
+        noter(fichier.parent, f"api_change : ÉCHEC : {e}")
         if fichier.exists():
             try:
                 if json.loads(fichier.read_text(encoding="utf-8")).get("disponible"):
@@ -184,6 +213,8 @@ def mettre_a_jour(fichier, ouvrir=_ouvrir_http, aujourdhui=None, maintenant=None
             except (OSError, ValueError):
                 pass
     fichier.parent.mkdir(parents=True, exist_ok=True)
+    if resultat["disponible"]:
+        noter(fichier.parent, f"api_change : taux mis à jour ({resultat['source']}), dernier jour {resultat['dernier']['date']}")
     tmp = fichier.with_suffix(".tmp")
     tmp.write_text(json.dumps(resultat, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     os.replace(tmp, fichier)

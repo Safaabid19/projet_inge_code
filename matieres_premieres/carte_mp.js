@@ -1,12 +1,13 @@
 // Carte des matières premières : lit data/mp.json, data/brut/pays.geojson et /api/change (facultatif).
 // Le navigateur ne parle qu'au serveur de la carte : c'est lui qui appelle l'API de change externe (voir python/serveur.py).
 // Un seul monde, sans répétition au dézoom : déplacement limité aux bords du monde,
-// et zoom minimal tel que le monde occupe toute la largeur de la fenêtre. Aucun fond de carte externe : tout vient du serveur de la carte.
+// et zoom minimal tel que le monde entier soit visible dans la fenêtre. Aucun fond de carte externe : tout vient du serveur de la carte.
 const MONDE = L.latLngBounds([[-85, -180], [85, 180]]);
 const VUE_INITIALE = { centre: [20, 10], zoom: 2 };
-const carte = L.map('carte', { maxBounds: MONDE, maxBoundsViscosity: 1.0, maxZoom: 10 });
-// Zoom minimal : un monde (256 px au zoom 0, doublé à chaque niveau) au moins aussi large que la carte
-const zoomMinimal = () => Math.max(1, Math.ceil(Math.log2(carte.getSize().x / 256)));
+const carte = L.map('carte', { maxBounds: MONDE, maxBoundsViscosity: 1.0, maxZoom: 10, zoomSnap: 0.25 });   // pas de 0,25 : le monde remplit la fenêtre au plus juste
+// Zoom minimal : le monde entier (largeur ET hauteur, de -85° à 85° de latitude) tient dans la fenêtre. On repart de 0 avant de
+// mesurer : getBoundsZoom ne descend jamais sous le zoom minimal déjà réglé, donc une fenêtre qui rétrécit serait mal calculée.
+function zoomMinimal() { carte.setMinZoom(0); return carte.getBoundsZoom(MONDE, false); }
 function recentrer() {
   carte.setMinZoom(zoomMinimal());
   carte.setView(VUE_INITIALE.centre, Math.max(VUE_INITIALE.zoom, carte.getMinZoom()));
@@ -44,9 +45,7 @@ const MERS = [
   ["Océan Austral", -65.42, -18.41, 0],
   ["Océan Atlantique", 31.64, -37.33, 0],
   ["Océan Pacifique", 23.75, -141.5, 0],
-  ["Océan Pacifique", -30.52, -126.83, 0],
   ["Océan Indien", -33.85, 82.31, 0],
-  ["Océan Atlantique", -34.02, -18.94, 0],
   ["Mer Noire", 43.25, 34.16, 1],
   ["Mer des Philippines", 18.72, 133.67, 1],
   ["Mer de Tasman", -39.64, 160.68, 1],
@@ -71,6 +70,7 @@ const MERS = [
   ["Mer du Japon", 41.28, 135.74, 1]
 ];
 const ZOOM_MERS = 4;
+const MARGE_VOISINS = 3, TAILLE_MIN_VOISIN = 0.9;   // un voisin d'un nom affiché l'est aussi s'il n'est pas trop petit (emprise au moins 90 % du nom)
 const groupeMers = L.layerGroup();
 const marqueursMers = MERS.map(([nom, lat, lng, type]) => ({ type, marqueur: L.marker([lat, lng], {
   icon: L.divIcon({ className: 'nom-mer', html: `<span>${nom}</span>`, iconSize: [0, 0] }), interactive: false, keyboard: false }) }));
@@ -157,9 +157,13 @@ function construireEtiquettes() {
     if (!g) return;
     const nom = nomsPays[f.properties.NAME] || f.properties.NAME_FR || f.properties.NAME;
     const marqueur = L.marker(g.centre, { icon: iconeNom([nom]), interactive: false, keyboard: false });
-    etiquettes.push({ cle: f.properties.NAME, clair: false, marqueur, ouest: g.ouest, sud: g.sud, est: g.est, nord: g.nord, nom,
+    etiquettes.push({ voisins: [], cle: f.properties.NAME, clair: false, marqueur, ouest: g.ouest, sud: g.sud, est: g.est, nord: g.nord, nom,
                       anneau: g.anneau, centre: g.centre, dispos: dispositions(nom), choix: null });
   });
+  // Voisins : emprises qui se touchent à MARGE_VOISINS degrés près (les îles proches comptent : Madagascar et le Mozambique)
+  etiquettes.forEach((a, i) => etiquettes.forEach((b, k) => {
+    if (i !== k && a.ouest - MARGE_VOISINS <= b.est && b.ouest - MARGE_VOISINS <= a.est && a.sud - MARGE_VOISINS <= b.nord && b.sud - MARGE_VOISINS <= a.nord) a.voisins.push(b);
+  }));
   majEtiquettes();
 }
 
@@ -173,6 +177,18 @@ function majEtiquettes() {
     const largeur = Math.abs(coin2.x - coin1.x), hauteur = Math.abs(coin2.y - coin1.y);
     // Première disposition (1 ligne, sinon 2, 3, 4) qui tient entièrement dans le pays à ce zoom
     const d = z > carte.getMinZoom() ? e.dispos.find(d => largeur >= d.largeur && hauteur >= d.hauteur && nomDansPays(e, d, z)) : null;
+    e.dispo = d; e.largeurEcran = largeur; e.hauteurEcran = hauteur;
+  });
+  // Cohérence : si un nom est lisible, ses voisins le sont aussi, sauf les pays trop petits (Eswatini, Lesotho)
+  const voisinsEligibles = z > carte.getMinZoom() ? etiquettes.filter(e => !e.dispo).filter(e => e.voisins.some(v => v.dispo)) : [];
+  const strict = new Set(etiquettes.filter(e => e.dispo));
+  etiquettes.forEach(e => e.dispo = strict.has(e) ? e.dispo : null);
+  voisinsEligibles.forEach(e => {
+    if (!e.voisins.some(v => strict.has(v))) return;
+    e.dispo = e.dispos.find(d => e.largeurEcran >= TAILLE_MIN_VOISIN * d.largeur && e.hauteurEcran >= TAILLE_MIN_VOISIN * d.hauteur) || null;
+  });
+  etiquettes.forEach(e => {
+    const d = e.dispo;
     if (!d) { groupeNoms.removeLayer(e.marqueur); return; }
     if (e.choix !== d) { e.marqueur.setIcon(iconeNom(d.lignes)); e.choix = d; }
     groupeNoms.addLayer(e.marqueur); appliquerClasse(e);
@@ -192,7 +208,7 @@ caseNoms.addEventListener('change', majEtiquettes);
 const COULEURS = ['#fff3c4', '#fdd17f', '#fb9e4f', '#e8603c', '#b52b3a', '#6e0f3a'];
 const fmt = n => n == null ? '—' : n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let donnees, frontieres, couche, change, nomsPays = {};   // change : taux EUR/USD (undefined : en cours ; null : indisponible)
+let donnees, frontieres, couche, change, nomsPays = {}, couchePopup = null;   // change : taux EUR/USD (undefined : en cours ; null : indisponible)
 
 // Seuils logarithmiques : les gros producteurs ne doivent pas écraser les autres
 function seuils(valeurs) {
@@ -210,7 +226,7 @@ function courbe(serie) {   // courbe SVG du prix ; le survol (brancherCourbe) af
   const pts = v.map((y, i) => `${(i / (v.length - 1) * L).toFixed(1)},${(H - (y - min) / ((max - min) || 1) * H).toFixed(1)}`).join(' ');
   // Largeur suivant celle du panneau (redimensionnable) ; trait d'épaisseur constante
   return `<svg id="courbe" width="100%" height="${H + 4}" viewBox="0 0 ${L} ${H + 4}" preserveAspectRatio="none" style="margin-top:4px"><polyline points="${pts}" fill="none" stroke="#b52b3a" stroke-width="1.5" vector-effect="non-scaling-stroke"/><line id="curseur" y1="0" y2="${H + 4}" stroke="#555" stroke-width="1" vector-effect="non-scaling-stroke" style="display:none"/></svg>
-          <div style="display:flex;justify-content:space-between;color:#666;font-size:11px"><span>${serie[0][0]}</span><span>${serie[serie.length - 1][0]}</span></div>`;
+          <div style="display:flex;justify-content:space-between;color:#666;font-size:11px"><span>${periodeAff(serie[0][0])}</span><span>${periodeAff(serie[serie.length - 1][0])}</span></div>`;
 }
 // Survol : la valeur et la période du point sous la souris remplacent le dernier prix ; elles reviennent quand la souris sort
 function brancherCourbe() {
@@ -219,7 +235,7 @@ function brancherCourbe() {
   const { serie, format } = courbeCourante, dernier = serie[serie.length - 1], curseur = document.getElementById('curseur');
   const montrer = (point, i) => {
     valeur.innerHTML = format(point[1]);
-    periode.textContent = point === dernier ? point[0] : `${point[0]} · ${point[0].includes('M') ? 'mois' : 'année'} survolé${point[0].includes('M') ? '' : 'e'}`;
+    periode.textContent = point === dernier ? periodeAff(point[0]) : `${periodeAff(point[0])} · ${point[0].includes('M') ? 'mois' : 'année'} survolé${point[0].includes('M') ? '' : 'e'}`;
     curseur.style.display = point === dernier ? 'none' : '';
     curseur.setAttribute('x1', i / (serie.length - 1) * LARGEUR_COURBE); curseur.setAttribute('x2', i / (serie.length - 1) * LARGEUR_COURBE);
   };
@@ -238,22 +254,24 @@ function montant(v, devise) {   // échelle lisible : unités, milliers (k) ou m
   return `${fmtPrix(v)} ${devise}`;
 }
 const tauxDe = periode => change && change.disponible ? (periode.includes('M') ? change.mensuel : change.annuel || {})[periode] : undefined;
+const periodeAff = p => p.replace(/^(\d{4})M(\d{2})$/, '$2-$1');   // « 2026M10 » s'écrit « 10-2026 » ; une année reste telle quelle
 const periodeAvant = periode => `${+periode.slice(0, 4) - 1}${periode.slice(4)}`;
 function variationHtml(v, devise) {
   return `Sur un an${devise ? ' en ' + devise : ''} : <span class="${!v ? '' : v > 0 ? 'hausse' : 'baisse'}">${v == null ? 'non disponible' : (v > 0 ? '+' : '') + fmt(v) + ' %'}</span>`;
 }
 
 function blocPrix(p) {
-  const titre = '<div class="bloc-titre">Prix et évolution</div>';
+  const titre = '<div class="bloc-titre">Évolution du prix</div>';
   if (!p) { courbeCourante = null; return titre + '<div class="source">Pas de prix disponible</div>'; }
   // Le libellé d'origine (produit, conditions de vente) reste consultable au survol, même sans traduction validée
-  const source = `<div class="source" title="${esc(p.source)}">${esc(p.source.startsWith('USGS') ? 'USGS, prix annuel' : p.source)}` +
+  const origine = p.source.replace(' (Pink Sheet)', '');   // affichage : le nom du fichier source n'est pas utile au lecteur
+  const source = `<div class="source" title="${esc(origine)}">${esc(p.source.startsWith('USGS') ? 'USGS, prix annuel' : origine)}` +
     `${p.description ? ' : ' + esc(p.description) : ''}</div>`;
   // Disposition commune : dernier prix en grand, période, variation, courbe (ou sa mention d'absence), source
   const afficherPrix = (format, serie, dernier, variation, avant = '', apres = '') => {
     courbeCourante = serie.length >= 2 ? { serie, format } : null;
     return `${titre}<div class="grand-chiffre" id="prix-valeur">${format(dernier)}</div>
-      <div class="source" id="prix-periode">${esc(p.periode)}</div>${avant}<div>${variation}</div>
+      <div class="source" id="prix-periode">${esc(periodeAff(p.periode))}</div>${avant}<div>${variation}</div>
       ${courbeCourante ? courbe(serie) : '<div class="source">Historique insuffisant pour tracer une courbe</div>'}${source}${apres}`;
   };
   if (!p.facteur_t) {       // indice (un nombre sans devise), unité inconnue ou mp.json d'avant la conversion : valeur d'origine
@@ -266,14 +284,14 @@ function blocPrix(p) {
   if (!taux) {              // pas de conversion possible : les dollars, avec l'avertissement
     const raison = change === undefined ? 'conversion en euros en cours…'
       : !change || !change.disponible ? `prix en euros indisponibles : ${(change && change.raison) || 'API de change injoignable'}`
-      : `pas de taux de change pour ${p.periode}`;
+      : `pas de taux de change pour ${periodeAff(p.periode)}`;
     return afficherPrix(v => montant(v * p.facteur_t, '$') + par, p.serie, p.dernier, variationHtml(p.variation_12_mois, 'dollars'),
       `<div class="avertissement">${esc(raison)}</div>`);
   }
   const serie = p.serie.filter(([d]) => tauxDe(d)).map(([d, v]) => [d, v * p.facteur_t * tauxDe(d)]);
   const euros = p.dernier * p.facteur_t * taux, ancien = serie.find(x => x[0] === periodeAvant(p.periode));
   return afficherPrix(v => montant(v, '€') + par, serie, euros, variationHtml(ancien && ancien[1] ? 100 * (euros / ancien[1] - 1) : null, 'euros'), '',
-    `<div class="source">1 $ = ${taux.toFixed(3)} € en moyenne sur ${esc(p.periode)}. Taux : ${esc(change.source)}${change.actualisation ? ' (' + esc(change.actualisation) + ')' : ''}</div>`);
+    `<div class="source">1 $ = ${taux.toFixed(3)} € en moyenne sur ${esc(periodeAff(p.periode))}. Taux : ${esc(change.source.replace('Banque centrale européenne', 'BCE'))}${change.actualisation ? ' (' + esc(change.actualisation) + ')' : ''}</div>`);
 }
 
 // Bloc 1 : en-tête de la matière puis volume mondial (production ou réserves selon la mesure choisie)
@@ -293,6 +311,54 @@ function blocProduction(m, mesure, unite) {
                    : `<div class="source">Total mondial non publié${!prod && m.reserves_annee ? ' · réserves ' + esc(m.reserves_annee) : ''}</div>`);
 }
 
+// Bloc 3 : classement des producteurs (ou des détenteurs de réserves), barres normalisées sur le premier pays.
+// Parts : production = part déjà calculée sur base_parts ; réserves = valeur / base_parts_reserves, seulement si un total mondial est publié.
+const NB_CLASSEMENT = 5;
+let classementComplet = false, ctxClassement = null, couchesPays = {}, paysSelectionne = null;
+function classement(m, mesure) {
+  const prod = mesure === 'production';
+  const base = prod ? m.base_parts : (m.reserves_monde != null ? m.base_parts_reserves : null);
+  const lignes = Object.entries(m.pays).filter(([, p]) => p[mesure] != null).sort((a, b) => b[1][mesure] - a[1][mesure])
+    .map(([cle, p]) => ({ cle, nom: p.nom_fr || cle, valeur: p[mesure], sur_carte: p.sur_carte !== false,
+                          part: base > 0 ? 100 * p[mesure] / base : null }));
+  const somme = n => lignes.length >= n && base > 0 ? lignes.slice(0, n).reduce((t, l) => t + l.part, 0) : null;
+  return { lignes, top3: somme(3), top5: somme(5) };
+}
+function blocClassement(m, mesure, unite) {
+  const prod = mesure === 'production', c = classement(m, mesure);
+  const titre = `<div class="bloc-titre">${prod ? 'Premiers producteurs' : 'Plus grandes réserves'}${!prod && m.reserves_annee ? ' · ' + esc(m.reserves_annee) : ''}</div>`;
+  if (!c.lignes.length) return titre + `<div class="source">${prod ? 'Aucun producteur déclaré' : 'Absence de données sur les réserves disponibles'}</div>`;
+  const vus = classementComplet ? c.lignes : c.lignes.slice(0, NB_CLASSEMENT), max = c.lignes[0].valeur;
+  const conc = [['3', c.top3], ['5', c.top5]].filter(x => x[1] != null)
+    .map(([n, v]) => `${n} premiers : <b>${fmt(v)} %</b>`).join(' · ');
+  return titre + (conc ? `<div class="source">Concentration, ${conc}</div>` : '') +
+    `<div class="classement">${vus.map((l, i) => `<button type="button" class="ligne-classement${l.cle === paysSelectionne ? ' choisi' : ''}" data-pays="${esc(l.cle)}"${l.sur_carte ? '' : ' disabled title="Pays absent de la carte"'}>
+      <span class="rang">${i + 1}</span><span class="nom">${esc(l.nom)}</span>
+      <span class="valeur">${fmt(l.valeur)}${l.part != null ? ` <small>${fmt(l.part)} %</small>` : ''}</span>
+      <span class="barre"><span style="width:${(100 * l.valeur / max).toFixed(1)}%"></span></span></button>`).join('')}</div>` +
+    (c.lignes.length > NB_CLASSEMENT ? `<button type="button" id="classement-plus" class="lien">${classementComplet ? 'Réduire le classement' : `Voir le classement complet (${c.lignes.length} pays)`}</button>` : '') +
+    `<div class="source">Unité : ${esc(unite)}</div>`;
+}
+function surbrillance(cle) {   // pays du classement mis en évidence sur la carte (sans recentrage) ; son nom s'affiche en infobulle
+  const ancien = couchesPays[paysSelectionne];
+  if (ancien) { couche.resetStyle(ancien); ancien.closeTooltip(); }
+  paysSelectionne = cle === paysSelectionne ? null : cle;
+  const l = couchesPays[paysSelectionne];
+  if (l) { l.setStyle({ weight: 3, color: '#111' }); l.bringToFront(); l.openTooltip(l.getBounds().getCenter()); }
+}
+// Lever la sélection du classement : clic sur la carte (hors fenêtre d'un pays) ou touche Échap
+function deselectionner() { if (paysSelectionne) { surbrillance(paysSelectionne); majClassement(); } }
+carte.on('click', deselectionner);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') deselectionner(); });
+function majClassement() {
+  const bloc = document.getElementById('bloc-classement');
+  if (!bloc || !ctxClassement) return;
+  bloc.innerHTML = blocClassement(...ctxClassement);
+  const plus = document.getElementById('classement-plus');
+  if (plus) plus.addEventListener('click', () => { classementComplet = !classementComplet; majClassement(); });
+  bloc.querySelectorAll('.ligne-classement').forEach(b => b.addEventListener('click', () => { surbrillance(b.dataset.pays); majClassement(); }));
+}
+
 function majPrix() {
   const bloc = document.getElementById('bloc-prix'), m = donnees.matieres[document.getElementById('matiere').value];
   if (bloc && m) { bloc.innerHTML = blocPrix(m.prix); brancherCourbe(); }
@@ -307,17 +373,19 @@ function afficher() {
   const valeurs = Object.values(m.pays).map(p => p[mesure]).filter(x => x != null);
   const s = seuils(valeurs);
   if (couche) carte.removeLayer(couche);
+  couchesPays = {}; paysSelectionne = null; couchePopup = null; classementComplet = false;   // nouvelle matière ou mesure : classement réinitialisé
   couche = L.geoJSON(frontieres, {
     style: f => { const p = m.pays[f.properties.NAME]; const c = couleur(p && p[mesure], s);
                   return { color: '#888', weight: 0.5, fillColor: c || '#e0e0e0', fillOpacity: c ? 0.85 : 0.4 }; },
     onEachFeature: (f, l) => {
       const p = m.pays[f.properties.NAME];
+      couchesPays[f.properties.NAME] = l;
       // Nom affiché en français : lexique (nom_fr) pour les pays avec données, sinon NAME_FR des frontières.
       // La clé NAME reste en anglais : elle relie la forme aux données.
       const nom = nomsPays[f.properties.NAME] || f.properties.NAME_FR || f.properties.NAME;
       l.bindPopup(p ? `<b>${esc(nom)}</b> · ${esc(m.nom)}<br>
           Production 2025 : <b>${fmt(p.production)}</b> ${esc(uniteProd)}<br>
-          Part mondiale : <b>${fmt(p.part)} %</b> · rang ${p.rang}<br>
+          Part de la production mondiale : <b>${fmt(p.part)} %</b> · rang ${p.rang} en production<br>
           Réserves : ${fmt(p.reserves)} ${p.reserves != null ? esc(uniteRes) : ''}`
         : `<b>${esc(nom)}</b><br>Pas de production connue de ${esc(m.nom).toLowerCase()} (ou non publiée)`);
       // Infobulle au survol : l'essentiel sans clic ; le clic garde la fiche complète
@@ -326,23 +394,26 @@ function afficher() {
           (mesure === 'production' && p.part != null ? `<br>${fmt(p.part)} % du monde · rang ${p.rang}` : '')
         : 'Absence de données';
       l.bindTooltip(`<b>${esc(nom)}</b><br>${valeur}`, { sticky: true, direction: 'top', className: 'infobulle' });
-      l.on('mouseover', () => l.setStyle({ weight: 2, color: '#333' }));
-      l.on('mouseout', () => couche.resetStyle(l));
+      // Une seule infobulle à la fois : tant qu'un pays est sélectionné (fenêtre ouverte, ou pays choisi dans le classement),
+      // le survol des autres pays n'affiche ni infobulle ni contour
+      const selectionne = () => couchePopup || couchesPays[paysSelectionne];
+      l.on('popupopen', () => { couchePopup = l; });
+      l.on('popupclose', () => { if (couchePopup === l) couchePopup = null; if (l !== couchesPays[paysSelectionne]) couche.resetStyle(l); });
+      l.on('tooltipopen', () => { const s = selectionne(); if (s && s !== l) l.closeTooltip(); });
+      l.on('mouseover', () => { const s = selectionne(); if (!s || s === l) l.setStyle({ weight: 2, color: '#333' }); });
+      l.on('mouseout', () => { if (l !== couchePopup && l !== couchesPays[paysSelectionne]) couche.resetStyle(l); });
     }
   }).addTo(carte);
   colorierEtiquettes(m, mesure, s);
 
-  const top = Object.entries(m.pays).filter(([, p]) => p[mesure] != null)
-    .sort((a, b) => b[1][mesure] - a[1][mesure]).slice(0, 8);
   document.getElementById('fiche').innerHTML = `
     <div id="entete-matiere">${enteteMatiere(m)}</div>
     <div id="bloc-production" class="bloc">${blocProduction(m, mesure, unite)}</div>
     <div id="bloc-prix" class="bloc">${blocPrix(m.prix)}</div>
-    <b>${mesure === 'production' ? 'Premiers producteurs' : 'Plus grandes réserves'}</b>
-    <table>${top.map(([n, p]) => `<tr><td>${esc(p.nom_fr || n)}</td><td class="n">${fmt(p[mesure])}</td>
-      <td class="n">${mesure === 'production' ? fmt(p.part) + ' %' : ''}</td></tr>`).join('')}</table>
-    <div class="source">Unité : ${esc(unite)}<br>${esc(donnees.sources.production)}<br>${esc(donnees.sources.frontieres)}</div>`;
+    <div id="bloc-classement" class="bloc"></div>
+    <div class="source">${esc(donnees.sources.production)}<br>${esc(donnees.sources.frontieres)}</div>`;
 
+  ctxClassement = [m, mesure, unite]; majClassement();
   brancherCourbe();
 
   document.getElementById('legende').innerHTML = `<b>${mesure === 'production' ? 'Production' : 'Réserves'}</b> (${esc(unite)})<br>` +
@@ -361,7 +432,7 @@ function afficherErreur() {
 function cacherErreur() {
   document.getElementById('erreur').style.display = 'none';
   document.getElementById('controle').style.display = '';
-  document.getElementById('legende').style.display = 'block';
+  document.getElementById('legende').style.display = '';   // vide : la feuille de style décide (bloc, ou flex sur mobile)
 }
 
 function chargerDonnees() {
@@ -408,6 +479,9 @@ boutonReplier.addEventListener('click', () => {
   const libelle = replie ? 'Déplier le panneau' : 'Replier le panneau';
   boutonReplier.setAttribute('aria-label', libelle); boutonReplier.title = libelle;
 });
+
+// Sur petit écran (moins de 600 px), le panneau démarre replié pour laisser voir la carte
+if (window.matchMedia('(max-width: 599px)').matches) boutonReplier.click();
 
 // Panneau redimensionnable : glisser la poignée du bord droit, ou flèches gauche/droite quand elle a le focus
 const panneau = document.getElementById('controle'), poignee = document.getElementById('poignee');

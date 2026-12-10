@@ -42,6 +42,15 @@ class TestVersions(unittest.TestCase):
     def actuel(self):
         return (self.brut / "usgs_mcs2026.csv").read_text(encoding="utf-8")
 
+    def test_journal_note_les_telechargements_et_les_echecs(self):
+        self.lancer()
+        self.lancer(usgs=None)                                              # USGS injoignable (fichier déjà présent : « déjà présent »)
+        (self.brut / "usgs_mcs2026.csv").unlink()
+        self.lancer("--force", usgs=None)                                   # injoignable et rien de présent : échec noté
+        journal = (self.dossier / "data" / "journal.txt").read_text(encoding="utf-8")
+        self.assertRegex(journal, r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ telechargement : usgs_mcs2026.csv téléchargé")
+        self.assertIn("telechargement : ÉCHEC usgs_mcs2026.csv", journal)
+
     def test_contenu_change_garde_l_ancienne_version(self):
         self.lancer()
         r = self.lancer("--force", usgs="v2")

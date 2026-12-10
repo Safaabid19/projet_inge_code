@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.request
 from pathlib import Path
 
 DOSSIER_MP = Path(__file__).resolve().parent.parent
@@ -108,6 +109,25 @@ class TestServeur(unittest.TestCase):
         info = json.loads(corps)
         self.assertEqual(info["statut"], "ok")
         self.assertTrue(info["donnees_presentes"])
+        self.assertEqual(set(info["derniers_telechargements"]), {"usgs_mcs2026.csv", "pays.geojson", "wb_prix_mensuels.xlsx"})
+
+    def test_sante_date_du_dernier_telechargement(self):
+        dossier = Path(tempfile.mkdtemp())
+        try:
+            (dossier / "data" / "brut").mkdir(parents=True)
+            (dossier / "carte_mp.html").write_text("x", encoding="utf-8")
+            (dossier / "data" / "brut" / "pays.geojson").write_text("{}", encoding="utf-8")
+            serveur = S.creer_serveur(dossier, "127.0.0.1", 0)
+            threading.Thread(target=serveur.serve_forever, daemon=True).start()
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{serveur.server_address[1]}/sante", timeout=5) as r:
+                    info = json.loads(r.read())
+            finally:
+                serveur.shutdown(); serveur.server_close()
+            self.assertRegex(info["derniers_telechargements"]["pays.geojson"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+            self.assertIsNone(info["derniers_telechargements"]["usgs_mcs2026.csv"])   # fichier absent : pas de date inventée
+        finally:
+            shutil.rmtree(dossier, ignore_errors=True)
 
     def test_methodes(self):
         self.assertEqual(self.requete("/carte_mp.html", "HEAD")[0], 200)
@@ -182,6 +202,16 @@ class TestTaux(unittest.TestCase):
         for _ in range(5):
             self.assertTrue(t.lire()["disponible"])
         self.assertEqual(faux.appels, 1)
+
+    def test_visiteur_non_bloque_pendant_une_actualisation(self):
+        self.fichier.write_text(json.dumps({"disponible": True, "source": "ancienne", "mensuel": {}, "annuel": {}}), encoding="utf-8")
+        t = self.taux(FauxChange())
+        t.verrou.acquire()                              # un autre fil est en train d'appeler l'API
+        try:
+            r = t.lire()                                # ne doit pas attendre : renvoie la dernière réponse
+        finally:
+            t.verrou.release()
+        self.assertEqual(r["source"], "ancienne")
 
     def test_fichier_sans_taux_annuels_est_refait_sans_attendre(self):
         self.fichier.write_text(json.dumps({"disponible": True, "source": "ancien", "mensuel": {"2026M10": 0.89}}), encoding="utf-8")
@@ -320,6 +350,52 @@ class TestPageStatique(unittest.TestCase):
         self.assertIn("Promise.all([json('data/mp.json'), json('data/brut/pays.geojson')])", self.js)   # sans l'API de change
         self.assertIn("majPrix()", self.js)
 
+    def test_bloc_classement_barres_concentration_et_lien_vers_la_carte(self):
+        self.assertIn("function blocClassement(m, mesure, unite)", self.js)
+        self.assertIn("const NB_CLASSEMENT = 5", self.js)
+        self.assertIn("m.reserves_monde != null ? m.base_parts_reserves : null", self.js)   # pas de part de réserves sans total publié
+        self.assertIn("Absence de données sur les réserves disponibles", self.js)
+        self.assertIn("Voir le classement complet", self.js)
+        self.assertIn("couchesPays[f.properties.NAME] = l", self.js)                        # lien classement vers carte
+        self.assertIn("p.sur_carte !== false", self.js)                                    # ligne inactive si le pays n'est pas sur la carte
+        self.assertNotIn("<table>", self.js)                                               # ancien tableau remplacé
+
+    def test_mobile_panneau_pleine_largeur_replie_et_legende_en_bas(self):
+        css = (DOSSIER_MP / "carte_mp.css").read_text(encoding="utf-8")
+        self.assertIn("@media (max-width: 599px)", css)
+        self.assertRegex(css, r"#controle \{[^}]*width: auto !important")      # la largeur en ligne de la poignée ne l'emporte pas
+        self.assertIn("matchMedia('(max-width: 599px)')", self.js)               # replié au chargement
+        self.assertIn("poignee.addEventListener('pointerdown'", self.js)         # poignée conservée sur grand écran
+        self.assertIn("style-src 'self' 'unsafe-inline'", self.html)             # politique inchangée
+        self.assertNotIn("display: flex !important", css)                        # sinon la légende reste visible sous la bannière d'erreur
+        self.assertIn("legende').style.display = ''", self.js)
+
+    def test_zoom_minimal_montre_le_monde_entier(self):
+        self.assertIn("carte.getBoundsZoom(MONDE, false)", self.js)       # largeur ET hauteur, pas seulement la largeur
+        self.assertIn("zoomSnap: 0.25", self.js)
+        self.assertNotIn("Math.ceil(Math.log2", self.js)                  # ancien calcul : monde plus large que la fenêtre
+
+    def test_ci_sans_doublon_push_et_pull_request(self):
+        flux = (DOSSIER_MP.parent / ".github" / "workflows" / "carte-matieres-premieres.yml").read_text(encoding="utf-8")
+        self.assertIn("concurrency:", flux)
+        self.assertIn("cancel-in-progress: true", flux)
+        self.assertIn("github.head_ref || github.ref_name", flux)         # même groupe pour push et pull_request d'une branche
+
+    def test_selection_du_classement_se_leve_par_clic_carte_ou_echap(self):
+        self.assertIn("carte.on('click', deselectionner)", self.js)
+        self.assertIn("e.key === 'Escape'", self.js)
+
+    def test_infobulle_unique_voisins_periodes_et_libelles(self):
+        self.assertIn("l.on('tooltipopen'", self.js)                       # une seule infobulle quand un pays est sélectionné
+        self.assertIn("couchePopup", self.js)
+        self.assertIn("const MARGE_VOISINS = 3", self.js)                  # un nom lisible entraîne ses voisins non minuscules
+        self.assertEqual(self.js.count("\"Océan Atlantique\""), 1)          # un seul nom par océan
+        self.assertEqual(self.js.count("\"Océan Pacifique\""), 1)
+        self.assertIn("p.replace(/^(\\d{4})M(\\d{2})$/, '$2-$1')", self.js)   # 2026M10 s'affiche 10-2026
+        self.assertIn("' (Pink Sheet)'", self.js)                          # retiré à l'affichage seulement
+        self.assertIn("'Banque centrale européenne', 'BCE'", self.js)
+        self.assertIn("<h1>Cartographie des ressources stratégiques</h1>", self.html)
+
     def test_bloc_production_mondiale_production_ou_reserves(self):
         self.assertIn("function blocProduction(m, mesure, unite)", self.js)
         self.assertIn("const total = prod ? m.monde : m.reserves_monde", self.js)   # jamais le total de production en réserves
@@ -335,7 +411,7 @@ class TestPageStatique(unittest.TestCase):
     def test_bloc_prix_courbe_survolee_et_cas_limites(self):
         self.assertIn("function brancherCourbe()", self.js)
         self.assertIn("pointermove", self.js)                                     # valeur de la période survolée
-        self.assertIn("Prix et évolution", self.js)
+        self.assertIn("Évolution du prix", self.js)
         self.assertIn("Historique insuffisant pour tracer une courbe", self.js)
         self.assertIn("Pas de prix disponible", self.js)
         self.assertIn("non disponible", self.js)                                  # variation absente
@@ -367,7 +443,7 @@ class TestPageStatique(unittest.TestCase):
         self.assertIn("pane: 'mer'", self.js)
         for nom in ("Océan Atlantique", "Océan Pacifique", "Océan Indien", "Mer Méditerranée", "Mer Rouge", "Golfe Persique"):
             self.assertIn(f'"{nom}"', self.js)
-        self.assertEqual(len(re.findall(r'^  \["[^"]+", -?[\d.]+, -?[\d.]+, [01]\],?$', self.js, re.M)), 29)   # 29 zones, source Natural Earth
+        self.assertEqual(len(re.findall(r'^  \["[^"]+", -?[\d.]+, -?[\d.]+, [01]\],?$', self.js, re.M)), 27)   # 27 noms (un seul par océan), source Natural Earth
         self.assertIn("ZOOM_MERS", self.js)                        # mers et golfes seulement en zoomant
         self.assertIn(".nom-mer", css)
         for regle in re.findall(r"\.nom-(?:pays|mer)[^{]*\{[^}]*\}", css):

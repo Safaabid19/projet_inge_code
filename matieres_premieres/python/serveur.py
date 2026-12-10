@@ -14,7 +14,9 @@ Ce qu'il sert : UNIQUEMENT une liste fermée de chemins (voir AUTORISES) ; tout 
   /api/change             taux de change EUR/USD : le serveur appelle l'API Frankfurter (au plus une fois par heure, une
                           pause de 5 min après un échec) et garde la dernière réponse réussie ; c'est le seul endroit
                           où le navigateur reçoit des données d'une API externe
-  /sante                  réponse JSON 200 tant que le serveur tourne (contrôles de santé, scripts)
+  /sante                  réponse JSON 200 tant que le serveur tourne (contrôles de santé, scripts) ; indique aussi la date du
+                          dernier téléchargement de chaque fichier source. Les pannes de l'API de change et les
+                          téléchargements sont notés dans data/journal.txt
 
 Sécurité :
   - seules les méthodes GET et HEAD sont acceptées (les autres reçoivent 501) ;
@@ -36,6 +38,7 @@ import time
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
 
@@ -81,27 +84,39 @@ class Taux:
             return None, None
 
     def lire(self):
-        with self.verrou:
-            maintenant = self.horloge()
+        # Un seul appel d'API à la fois, mais sans bloquer les visiteurs : si un autre fil actualise déjà et qu'une dernière
+        # réponse existe, elle est servie tout de suite. Sans aucune réponse, on attend celle de l'autre fil (rien à servir).
+        if not self.verrou.acquire(blocking=False):
             donnees, ecrit = self._lire()
-            # Un fichier d'avant les taux annuels (sans « annuel ») n'est pas « frais » : il serait gardé toute la durée sans jamais être refait
-            frais = bool(donnees and donnees.get("disponible") and "annuel" in donnees) and maintenant - ecrit < self.duree
-            pause = self.dernier_echec is not None and maintenant - self.dernier_echec < self.retard_echec
-            essai = None
-            if not frais and not pause:
-                try:
-                    essai = self.actualiser(self.fichier)
-                except Exception as e:                    # l'API ne doit jamais faire tomber la page
-                    essai = {"disponible": False, "raison": f"erreur interne ({type(e).__name__})"}
-                self.dernier_echec = None if essai.get("disponible") else maintenant
-                donnees, ecrit = self._lire()
-                self._suivre(essai, donnees)
-            if donnees is None:
-                donnees = essai or {"disponible": False, "raison": "aucune donnée de change"}
-                ecrit = None
-            elif essai is not None and not essai.get("disponible") and donnees.get("disponible"):
-                donnees = {**donnees, "actualisation": "échec, dernière réponse conservée : " + essai.get("raison", "")}
-            return {**donnees, "age_secondes": None if ecrit is None else max(0, int(maintenant - ecrit))}
+            if donnees is not None:
+                return {**donnees, "age_secondes": max(0, int(self.horloge() - ecrit))}
+            self.verrou.acquire()
+        try:
+            return self._lire_et_actualiser()
+        finally:
+            self.verrou.release()
+
+    def _lire_et_actualiser(self):
+        maintenant = self.horloge()
+        donnees, ecrit = self._lire()
+        # Un fichier d'avant les taux annuels (sans « annuel ») n'est pas « frais » : il serait gardé toute la durée sans jamais être refait
+        frais = bool(donnees and donnees.get("disponible") and "annuel" in donnees) and maintenant - ecrit < self.duree
+        pause = self.dernier_echec is not None and maintenant - self.dernier_echec < self.retard_echec
+        essai = None
+        if not frais and not pause:
+            try:
+                essai = self.actualiser(self.fichier)
+            except Exception as e:                    # l'API ne doit jamais faire tomber la page
+                essai = {"disponible": False, "raison": f"erreur interne ({type(e).__name__})"}
+            self.dernier_echec = None if essai.get("disponible") else maintenant
+            donnees, ecrit = self._lire()
+            self._suivre(essai, donnees)
+        if donnees is None:
+            donnees = essai or {"disponible": False, "raison": "aucune donnée de change"}
+            ecrit = None
+        elif essai is not None and not essai.get("disponible") and donnees.get("disponible"):
+            donnees = {**donnees, "actualisation": "échec, dernière réponse conservée : " + essai.get("raison", "")}
+        return {**donnees, "age_secondes": None if ecrit is None else max(0, int(maintenant - ecrit))}
 
     def _suivre(self, essai, donnees):
         """Une alerte à chaque changement d'état de l'API, pas à chaque appel ; rien si l'appel est désactivé."""
@@ -164,8 +179,17 @@ class Gestionnaire(SimpleHTTPRequestHandler):
             except (OSError, ValueError):
                 pass
 
+        # Date du dernier téléchargement de chaque fichier source (date de dernière modification du fichier)
+        brut = Path(self.directory) / "data" / "brut"
+        telechargements = {}
+        for nom in ("usgs_mcs2026.csv", "pays.geojson", "wb_prix_mensuels.xlsx"):
+            f = brut / nom
+            telechargements[nom] = (datetime.fromtimestamp(f.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                                    if f.is_file() else None)
+
         return self._json({
             "statut": "ok",
+            "derniers_telechargements": telechargements,
             "donnees_presentes": fichier_mp.is_file(),
             "fichiers": {
                 "mp.json": fichier_mp.is_file(),

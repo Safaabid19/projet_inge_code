@@ -46,6 +46,37 @@ table { border-collapse: collapse; width: 100%; } td { padding: 1px 4px; } td.n 
 .grand-chiffre .unite { font-size: 12px; font-weight: 400; color: #555; }
 .source { color: #666; font-size: 11px; margin-top: 8px; }
 
+/* Classement : lignes cliquables (vers la carte), barres normalisées sur le premier pays, une seule couleur sobre */
+.classement { margin-top: 6px; }
+.ligne-classement { display: grid; grid-template-columns: 18px 1fr auto; column-gap: 6px; width: 100%; padding: 3px 4px; margin: 0;
+                    border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: 3px; }
+.ligne-classement:hover:not(:disabled) { background: #f0f0f0; }
+.ligne-classement.choisi { background: #ececec; box-shadow: inset 2px 0 #333; }
+.ligne-classement:disabled { color: #999; cursor: default; }
+.ligne-classement .rang { color: #888; }
+.ligne-classement { font-size: 12px; }
+.ligne-classement .valeur { text-align: right; white-space: nowrap; } .ligne-classement small { color: #666; }
+.ligne-classement .barre { grid-column: 2 / 4; height: 4px; background: #eee; border-radius: 2px; margin-top: 2px; }
+.ligne-classement .barre span { display: block; height: 100%; background: #8a8f98; border-radius: 2px; }
+.lien { border: 0; background: none; padding: 4px 0; color: #1a56a0; font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
+
+/* Fiche : trois blocs au même gabarit (filet, même espacement) ; la source finale ferme le panneau */
+#fiche > .bloc:last-of-type { margin-bottom: 4px; }
+#fiche > .source { border-top: 1px solid #e3e3e3; padding-top: 8px; }
+#entete-matiere { margin-top: 8px; }
+
+/* Mobile (moins de 600 px) : panneau pleine largeur en haut, repliable (replié au chargement par carte_mp.js),
+   légende des couleurs en bas, sous la carte. !important : la poignée écrit une largeur en ligne. */
+@media (max-width: 599px) {
+  #controle { top: 0; left: 0; right: 0; width: auto !important; max-width: none; max-height: 60%; border-radius: 0 0 6px 6px; }
+  #controle.replie { right: auto; max-width: 100%; }
+  #poignee { display: none; }
+  #legende { left: 0; right: 0; bottom: 0; border-radius: 6px 6px 0 0; font-size: 12px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  #legende > b { flex: 1 0 100%; }
+  .ligne-classement, #replier, .lien { min-height: 32px; }
+  .leaflet-top.leaflet-left { top: auto; bottom: 120px; }   /* zoom et recentrage ne passent pas sous le panneau */
+}
+
 /* Bannière d'erreur */
 .banniere-erreur {
   position: fixed;

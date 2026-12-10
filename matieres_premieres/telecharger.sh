@@ -26,6 +26,10 @@ FICHIERS="usgs_mcs2026.csv pays.geojson wb_prix_mensuels.xlsx"
 # Abandon si la connexion dépasse 10 s ou si le débit reste sous 1000 octets/s pendant 15 s
 DELAIS="--connect-timeout 10 --speed-limit 1000 --speed-time 15"
 
+noter() {   # une ligne « date message » dans data/journal.txt (lu avec les pannes de l'API de change ; sans effet si l'écriture échoue)
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "telechargement : $*" >> data/journal.txt 2>/dev/null || true
+}
+
 archiver() {   # $1 = fichier : garde sa version actuelle dans $VERSIONS, puis seulement les $GARDER plus récentes
   local cible
   mkdir -p "$VERSIONS"
@@ -39,6 +43,7 @@ secourir() {   # $1 = fichier : copie versionnée dans secours/, seulement s'il 
   [ ! -s "data/brut/$1" ] && [ -s "secours/$1" ] || return 1
   cp "secours/$1" "data/brut/$1"
   echo "  copie de secours du dépôt utilisée : $1 (peut être plus ancienne que la source)" >&2
+  noter "copie de secours utilisée pour $1"
 }
 
 telecharger() {   # $1 = adresse, $2 = fichier
@@ -46,7 +51,7 @@ telecharger() {   # $1 = adresse, $2 = fichier
     echo "  déjà présent : $2"; return 0
   fi
   if ! curl -sfL --retry 2 $DELAIS -A "Mozilla/5.0" "$1" -o "data/brut/$2.tmp"; then
-    rm -f "data/brut/$2.tmp"; echo "  ÉCHEC : $2" >&2
+    rm -f "data/brut/$2.tmp"; echo "  ÉCHEC : $2" >&2; noter "ÉCHEC $2"
     secourir "$2" || return 1
     return 0
   fi
@@ -54,7 +59,7 @@ telecharger() {   # $1 = adresse, $2 = fichier
     archiver "$2"
   fi
   mv "data/brut/$2.tmp" "data/brut/$2"
-  echo "  téléchargé : $2"
+  echo "  téléchargé : $2"; noter "$2 téléchargé"
 }
 
 restaurer() {   # échange chaque fichier avec sa version gardée la plus récente
@@ -87,6 +92,7 @@ if [ -n "$URL_WB" ]; then
   telecharger "$URL_WB" wb_prix_mensuels.xlsx
 else
   echo "  Lien Banque mondiale introuvable sur $PAGE_WB : on garde le fichier existant." >&2
+  noter "lien Banque mondiale introuvable"
   secourir wb_prix_mensuels.xlsx || [ -s data/brut/wb_prix_mensuels.xlsx ] \
     || echo "  aucun fichier Banque mondiale : la carte n'aura que les prix annuels de l'USGS" >&2
 fi

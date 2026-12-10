@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+# Un envoi sur une branche ouverte en pull request lance deux déclencheurs (push et pull_request) : on les regroupe par
+# branche et on annule l'exécution plus ancienne, pour ne pas tester deux fois le même commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     name: tests (${{ matrix.os }})
