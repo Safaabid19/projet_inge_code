@@ -26,7 +26,7 @@ restitution/
 │   └── README.md                      ce que GitHub Actions a vérifié (Ubuntu, macOS, Windows, Docker), robustesse
 ├── 7-documentation/
 │   └── README.md                      le README à la racine du dépôt
-├── test_*.md, checklist.md, …         comptes rendus de tests et notes de travail (liste plus bas)
+├── test_*.md, mecanismes_repli_erreurs.md, …   comptes rendus de tests et notes de travail (liste plus bas)
 ├── test-autre-ordinateur/
 │   └── README.md                      la procédure à suivre pour tester le déploiement sur un autre ordinateur
 └── outils/
@@ -54,9 +54,10 @@ Tout concerne le projet **matières premières** ; le projet des conflits (`conf
 
 En pratique :
 - **`./deploy.sh`** démarre la carte (Docker s'il est installé, sinon en local), attend qu'elle réponde et affiche `http://localhost:8001/`. Aussi : `stop`, `restart`, `status`, `logs`, `--smoke` (test de déploiement). Aide : `./deploy.sh --aide`.
+- **Sans Python ni Docker** (ajouté le 11/12/2026) : `deploy.sh` propose de télécharger un Python portable (question « oui/non », empreinte SHA-256 vérifiée, installé dans `.python/`) ; CI verte sur Linux, macOS et Windows ; détail dans [§64 à §70](1-preparation/README.md) et la [procédure de test](test-autre-ordinateur/README.md#variante--machine-sans-python).
 - **Les prix sont affichés en euros par tonne** (depuis le 8/12/2026) ; les sources les donnent en dollars. L'API de taux de change Frankfurter (secours : BCE), appelée par le serveur, fournit les taux mensuels et annuels depuis 2021.
 - **Sécurité** : la carte n'est visible que depuis l'ordinateur qui la lance, tant qu'on ne demande pas autrement ; le conteneur ne tourne pas en administrateur ; aucune clé n'est nécessaire.
-- **Tests** : 170 tests sans accès à Internet au 10 décembre 2026 (changements non commités ; 129 le 8 décembre), dont 1 ignoré quand Docker est présent (109 au commit `368971c` ; `cd matieres_premieres && python3 -m unittest discover -s tests`) ; 104 au commit `684b002` (85 au 11 novembre).
+- **Tests** : 171 tests sans accès à Internet au 11 décembre 2026 (changements non commités ; 129 le 8 décembre), dont 1 ignoré quand Docker est présent (109 au commit `368971c` ; `cd matieres_premieres && python3 -m unittest discover -s tests`) ; 104 au commit `684b002` (85 au 11 novembre).
 - **Un outil de revue** : le sous-agent [code-reviewer](outils/code-reviewer.md), en lecture seule, relit les changements par rapport à `main`.
 - **Un skill pour tenir cette documentation à jour** : [`/restitution`](outils/skill-restitution.md) met à jour le détail, les cases et ce document général à partir de l'état du dépôt, avec une règle de preuve (aucune case cochée sans vérification) et un contrôle des liens.
 
@@ -74,9 +75,9 @@ Le détail des cases cochées et non cochées est dans [avancement](avancement/R
 
 ## Comptes rendus de tests et notes de travail
 
-- Plan et suivi : [checklist](checklist.md), [actions restantes](actions_restantes.md).
-- Tests (section 6 et 8) : [Docker indisponible](test_docker_indisponible.md), [port occupé](test_port_occupe.md), [port occupé, mode local](test_port_occupe_local.md), [API indisponible](test_api_indisponible.md), [erreurs réseau](test_erreurs_reseau.md), [sécurité du frontend](test_securite_frontend.md), [redémarrage des conteneurs](test_redemarrage_conteneurs.md), [reproductibilité](test_reproductibilite.md), [autre ordinateur](test_deploiement_autre_ordinateur.md), [pare-feu](test_pare_feu.md), [fonctionnalités](test_fonctionnalites.md).
-- Replis et délais : [mécanismes en place](mecanismes_repli_erreurs.md), [replis à améliorer](replis_a_ameliorer.md), [replis réalisés](amelioration_actions_repli.md).
+- Plan et suivi : [avancement](avancement/README.md) (reprend les anciennes checklist et actions restantes).
+- Tests (section 6 et 8) : [Docker indisponible](test_docker_indisponible.md), [port occupé, relance et port alternatif](test_port_occupe_local.md), [API indisponible](test_api_indisponible.md), [erreurs réseau](test_erreurs_reseau.md), [sécurité du frontend](test_securite_frontend.md), [redémarrage des conteneurs](test_redemarrage_conteneurs.md), [reproductibilité](test_reproductibilite.md), [autre ordinateur](test_deploiement_autre_ordinateur.md), [pare-feu](test_pare_feu.md), [fonctionnalités](test_fonctionnalites.md).
+- Replis et délais : [mécanismes en place](mecanismes_repli_erreurs.md), [replis réalisés et non réalisés](amelioration_actions_repli.md).
 - Interface : [traduction des termes anglais](demarche_lexique_francais_anglais.md).
 
 ## Demande : tester sur votre ordinateur

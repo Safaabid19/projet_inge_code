@@ -1,6 +1,6 @@
 # Améliorations des replis — Actions réalisées
 
-**Date** : 2026-11-17 | **Priorité** : P1-P2 | **9/29 sous-actions** ✅
+**Date** : 2026-11-17 | **Priorité** : P1-P2 | **replis 1, 2, 4 à 8 faits** (tableau en fin de fichier)
 
 ---
 
@@ -187,8 +187,16 @@ Une connexion ouverte sans rien envoyer était gardée sans limite ; le serveur 
 
 ---
 
+## Non réalisés (repris de `replis_a_ameliorer.md`, fusionné le 11/12/2026)
+
+Priorités retenues le 18/11/2026 : P1 (1, 2 ; le 3, cache navigateur, **abandonné**), P2 (4 à 7), P3 (8). Mis de côté, **non faits** :
+
+- **9. File d'attente et nouvel essai progressif (retry exponentiel) pour l'API de change.** Problème : si l'API est surchargée, tous les visiteurs attendent ensemble. Piste : une file et un délai croissant dans `serveur.py` (classe `Taux`). Effort estimé : élevé (4 à 5 h). Le serveur limite déjà les appels (au plus un par heure, pause de 5 min après un échec) ; depuis le 11/12/2026 un visiteur n'attend plus pendant qu'un autre actualise.
+- **10. Plusieurs instances avec bascule automatique** (répartiteur de charge, Docker Swarm ou Kubernetes). Hors de portée du projet étudiant (effort estimé : plus de 10 h).
+- **Chien de garde Docker** : redémarrer un conteneur « unhealthy » (complément du contrôle de santé, repli 7). `restart: unless-stopped` ne le fait pas : il ne relance qu'un conteneur arrêté, pas un conteneur « unhealthy ».
+- **Étape 2 de réduction des délais** : voir [mecanismes_repli_erreurs.md](mecanismes_repli_erreurs.md).
+
 ## 🔗 Références
 
-- Plan complet : [`replis_a_ameliorer.md`](replis_a_ameliorer.md)
 - Mécanismes : [`mecanismes_repli_erreurs.md`](mecanismes_repli_erreurs.md)
-- Actions : [`actions_restantes.md`](actions_restantes.md)
+- Suivi général : [avancement](avancement/README.md)

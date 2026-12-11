@@ -3,6 +3,15 @@
 **Système** : macOS 15.5  
 **Date** : 2026-11-16
 
+> **Test historique.** Les essais 3.3 et 3.4 datent du 16/11/2026, **avant** le secours par l'API de la BCE (17/11/2026) : quand Frankfurter échoue, le serveur essaie désormais la BCE avant de repasser aux dollars ([mécanismes de repli](mecanismes_repli_erreurs.md)). Non rejoués depuis.
+
+## Sous-actions 3.1 et 3.2 (reprises de `actions_restantes.md`, fusionné le 11/12/2026)
+
+Ces deux lignes sont la seule trace de ces essais ; **aucune sortie de terminal n'a été conservée** (non vérifié depuis).
+
+- **3.1** Lancer le serveur en mode sans données : `SANS_DONNEES=1 ./deploy.sh start` ; la carte fonctionne en mode démo.
+- **3.2** Vérifier les journaux : `./deploy.sh logs` consulté ; pas d'erreur en mode normal (APIs disponibles).
+
 ## Sous-action 3.3 : Tester API change indisponible
 
 ### Simulation de l'erreur

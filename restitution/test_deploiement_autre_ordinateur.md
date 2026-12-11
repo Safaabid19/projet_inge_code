@@ -10,9 +10,4 @@
 | Test déploiement autre ordinateur | Tester accès depuis téléphone | ✅ | 2026-11-14 | (navigateur téléphone : http://\<IP\>:8001/) | Serveur répond correctement |
 | Test déploiement autre ordinateur | Affichage carte et prix | ✅ | 2026-11-14 | — | Carte chargée, prix affichés en euros |
 
----
-
-## Notes
-- À remplir avec les **sorties exactes** du terminal (copier-coller)
-- Résultat : ✅ Réussi / ❌ Échoué / ⏳ À tester
-- Pour l'affichage carte : décrire ce que vous voyez (carte chargée ? prix en euros ?)
+Procédure suivie : [test-autre-ordinateur](test-autre-ordinateur/README.md). Ce compte rendu reste la **seule trace** du test depuis un téléphone (14/11/2026) ; un second ordinateur n'a pas encore été essayé.

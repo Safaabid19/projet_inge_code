@@ -62,6 +62,7 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [x] Configuration des services : lecture de `.env`, port et adresse, téléchargement, préparation, appel d'API
 - [x] Gestion des erreurs : `set -euo pipefail`, codes de sortie distincts (1 prérequis, 2 usage, 3 port occupé, 4 échec du démarrage ou d'un contrôle), erreurs non fatales signalées (téléchargement incomplet, API de change)
 - [x] Permissions d'exécution : les scripts sont enregistrés en `100755` dans Git (commit `e6ae6e7`) ; le workflow le contrôle désormais et n'exécute plus `chmod +x` lui-même
+- [x] Lancement **sans Python ni Docker** : `deploy.sh` propose (question « oui/non ») de télécharger un Python 3.11 portable, vérifié par SHA-256 puis installé dans `.python/` ; option `--installer-python`. Vérifié le 11/12/2026 sur un Mac, dans deux conteneurs Ubuntu sans Python et par la CI sur Linux, macOS et Windows (exécution 48733217304) ; **pas vérifié** : macOS Intel, un vrai poste Windows, une personne extérieure ([détail §64 à §70](../1-preparation/README.md), [procédure de test](../test-autre-ordinateur/README.md#variante--machine-sans-python))
 - [x] Arrêt et redémarrage : `./deploy.sh stop` et `restart`, sans processus orphelin (vérifié : port libéré)
 - [x] Test du déploiement automatisé : `./deploy.sh --smoke` (12 contrôles HTTP, 10 sans données) et des tests Python qui lancent le vrai script (`test_deploy.py` : 13 tests ; chiffres corrigés le 29 novembre 2026)
 
@@ -149,3 +150,14 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 2. **Tests finaux** : clonage propre, personne extérieure, démonstration.
 3. **Validation** des descriptions de prix ([démarche](../demarche_lexique_francais_anglais.md)) ; matières (§47), unités et libellés (§54) sont faits. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56) puis relancer la CI.
 4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.
+
+## Reprise des anciens suivis (`checklist.md` et `actions_restantes.md`, fusionnés le 11/12/2026)
+
+Ces deux fichiers étaient des plans du 16 et du 6 décembre dont presque toutes les cases étaient restées vides alors que le travail était fait. Les informations qui n'existent nulle part ailleurs sont reprises ici ; les durées estimées sont abandonnées.
+
+- **Démonstration à préparer** (environ 1 h) : un scénario de 5 minutes (clone, `./deploy.sh`, la carte, un cas d'erreur comme un port occupé, `./deploy.sh stop`) ; un plan B hors ligne (`--sans-donnees` avec des données déjà téléchargées) ; les questions probables : pourquoi pas Nginx dans l'image ? pourquoi un utilisateur non root ? à quoi sert le volume ?
+- **Valider `nginx.conf` sans installer Nginx** : `docker run --rm -v "$PWD/matieres_premieres/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginx:1.27 nginx -t`. Les lignes `ssl_certificate` sont commentées alors que le serveur écoute en `443 ssl` : `nginx -t` devrait échouer pour cette raison (hypothèse, non vérifiée). Soit un certificat de test, soit indiquer que le fichier est un modèle.
+- **Décisions sur les fichiers** : `numiqo.numbers` (840 Ko, versionné depuis le 6/11/2026 sans explication) ; `Risk Sentiment Letter.pdf` (présent dans le dossier de sauvegarde) ; le stash « version avant avancee safa 11 11 » (à regarder avec `git stash show -p`).
+- **Jamais fait** : redémarrage de Docker Desktop lui-même (simule un redémarrage de la machine, `restart: unless-stopped`) ; le compte rendu `test_docker_macos.md` prévu n'a jamais été écrit ; mode Docker avec port occupé (sous-action 2.2 : l'ancien suivi la cochait sans compte rendu, elle est donc considérée **non faite**).
+- **Résultats sans sortie conservée** : sous-actions 3.1 (`SANS_DONNEES=1`, mode démo) et 3.2 (`./deploy.sh logs`) : reportées dans [test_api_indisponible.md](../test_api_indisponible.md).
+- **Ordre conseillé si le temps manque** : fusion dans `main`, README, Docker sur ce Mac, tests finaux (clonage propre et personne extérieure), puis les tests de panne.

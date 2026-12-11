@@ -1,6 +1,6 @@
 # Démarche : traduire en français tous les termes anglais de la carte
 
-**Date** : 2026-11-18, mis à jour le 2026-12-05 | **Statut** : **pays faits** (voir §6) ; matières, unités et libellés extraits dans le lexique, traduction non commencée
+**Date** : 2026-11-18, mis à jour le 2026-12-11 | **Statut** : **pays faits** (voir §6) ; **matières faites** (75 sur 75 validées, [§47](1-preparation/README.md)) ; unités et descriptions de prix : lignes en attente de validation ([§54](1-preparation/README.md))
 
 Les textes de l'interface sont déjà en français. Les termes anglais viennent des **données** : fichiers USGS et Banque mondiale, recopiés par `python/preparer.py` dans `data/mp.json`.
 

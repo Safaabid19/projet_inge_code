@@ -1,6 +1,6 @@
 # Plan : lancer la carte quand l'utilisateur n'a pas Python
 
-Statut : **jalons 1 à 3 faits le 11/12/2026** (sources, détection, installation, question dans `deploy.sh`, tests, conteneurs Ubuntu, job CI écrit mais pas encore exécuté sur GitHub) ; jalon 4 (documentation) à faire. Version 2 du 11 décembre 2026, relue contre le code (`deploy.sh`, `outils.sh`, `matieres_premieres/lancer_mp.sh`, `matieres_premieres/tests/test_deploy.py`, `.gitignore`, `.dockerignore`, workflow CI). Branche de travail : `python-portable` (`romane-v2` reste intacte jusqu'à la fusion).
+Statut : **jalons 1 à 4 faits le 11/12/2026** : sources officielles, installation vérifiée, question « oui/non » dans `deploy.sh`, tests, conteneurs Ubuntu, CI verte sur Linux, macOS et Windows (exécution 48733217304, commit `aa3fddc`), documentation dans `README.md` et `restitution/`. Reste : relecture `/code-review` et fusion. Version 2 du 11 décembre 2026, relue contre le code (`deploy.sh`, `outils.sh`, `matieres_premieres/lancer_mp.sh`, `matieres_premieres/tests/test_deploy.py`, `.gitignore`, `.dockerignore`, workflow CI). Branche de travail : `python-portable`.
 
 ## Objectif
 
@@ -8,7 +8,7 @@ Sur une machine qui n'a que `bash` et `curl` (plus `tar` et `gzip`, présents pa
 
 Décisions de l'utilisateur (11/12/2026) :
 - les trois systèmes sont couverts : macOS, Linux, Windows (Git Bash) ;
-- l'installation est **demandée par une question « o/n » dans le terminal** ; aucun téléchargement silencieux.
+- l'installation est **demandée par une question « oui/non » dans le terminal** ; aucun téléchargement silencieux.
 
 **Terminé quand** : sur une machine sans Python, `bash deploy.sh` puis « o » donne une carte dont `/sante` répond 200 ; les tests passent sur les trois systèmes de la CI ; la restitution (§64) est écrite.
 
@@ -33,9 +33,10 @@ Elle répond `o` à la question, puis ouvre l'adresse affichée (`http://localho
 Texte prévu de la question :
 
 ```
-Python 3.8 ou plus récent est introuvable sur cette machine (et Docker n'est pas démarré).
-Télécharger Python 3.11 portable (environ N Mo) depuis <adresse officielle>
-dans <dossier du projet>/.python/ ? Rien n'est installé ailleurs ; pour l'enlever, supprimez ce dossier. (o/n)
+Python 3.8 ou plus récent est introuvable sur cette machine.
+Téléchargement prévu : Python 3.11.x portable (environ N Mo, source officielle python-build-standalone,
+empreinte vérifiée), dans <dossier du projet>/.python/. Rien n'est installé ailleurs ; pour l'enlever, supprimez ce dossier.
+Python nécessaire au lancement de l'application, autorisez-vous le téléchargement de Python ? (oui/non)
 ```
 
 En cas de refus : une ligne par système pour installer Python soi-même (python.org, `brew install python3`, `sudo apt install python3`), puis arrêt avec le code 1.
@@ -89,6 +90,14 @@ Après chaque jalon : tests, commit sur `python-portable`, et **arrêt pour l'ac
 - Section « sans Python » dans `restitution/test-autre-ordinateur/README.md` (zip, `bash deploy.sh`, question, désinstallation) ; `README.md` ; restitution §64 et nombre de tests mis à jour.
 - Procédure de mise à jour de la version de Python : relever à nouveau les empreintes, modifier le CSV, relancer les tests.
 - `/code-review`, puis décision de l'utilisateur de pousser, puis fusion dans `romane-v2`.
+
+## Mettre à jour la version de Python portable
+
+1. Choisir une publication de [python-build-standalone](https://github.com/astral-sh/python-build-standalone/releases) de plus de deux semaines, avec une version de Python 3.11 (les 5 archives `install_only.tar.gz` : macOS Apple et Intel, Linux x86-64 et ARM64, Windows x86-64).
+2. Relever l'adresse, la taille et l'empreinte de chacune : le fichier `SHA256SUMS` de la publication et la liste des fichiers donnent les mêmes empreintes ; **contrôler que les deux sources concordent** avant de recopier.
+3. Modifier `python_portable.csv` (même format : `systeme,processeur,version,taille_octets,sha256,adresse`, fins de ligne Unix).
+4. Lancer les tests (`cd matieres_premieres && python3 -m unittest discover -s tests`) : `test_fichier_d_empreintes_du_depot` vérifie la forme du fichier.
+5. Pousser la branche et lire le job CI « sans Python » (téléchargement réel sur les trois systèmes). Une ancienne installation (`.python/VERSION` différent) est automatiquement refaite.
 
 ## Risques
 
