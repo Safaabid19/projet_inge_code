@@ -1,6 +1,6 @@
 # Plan : lancer la carte quand l'utilisateur n'a pas Python
 
-Statut : **jalon 1 fait le 11/12/2026** (sources, détection, installation, tests hors réseau) ; jalons 2 à 4 à faire. Version 2 du 11 décembre 2026, relue contre le code (`deploy.sh`, `outils.sh`, `matieres_premieres/lancer_mp.sh`, `matieres_premieres/tests/test_deploy.py`, `.gitignore`, `.dockerignore`, workflow CI). Branche de travail : `python-portable` (`romane-v2` reste intacte jusqu'à la fusion).
+Statut : **jalons 1 et 2 faits le 11/12/2026** (sources, détection, installation, question dans `deploy.sh`, tests hors réseau) ; jalons 3 (CI, conteneur Ubuntu) et 4 (documentation) à faire. Version 2 du 11 décembre 2026, relue contre le code (`deploy.sh`, `outils.sh`, `matieres_premieres/lancer_mp.sh`, `matieres_premieres/tests/test_deploy.py`, `.gitignore`, `.dockerignore`, workflow CI). Branche de travail : `python-portable` (`romane-v2` reste intacte jusqu'à la fusion).
 
 ## Objectif
 
@@ -113,7 +113,7 @@ Après chaque jalon : tests, commit sur `python-portable`, et **arrêt pour l'ac
 - ~~Archives « install_only » en `.tar.gz`, avec empreintes publiées, pour les cinq combinaisons~~ : **vérifié le 11/12/2026** (publication `20261124`, Python 3.11.18, dépôt `astral-sh/python-build-standalone` ; l'ancien `indygreg/python-build-standalone` y renvoie). Empreintes identiques dans deux sources : celles calculées par GitHub et le fichier `SHA256SUMS` des auteurs. Tailles : 27 Mo (macOS) à 49 Mo (Linux, Windows).
 - Emplacement de `python3` et `python.exe` après extraction (`python/bin/python3`, `python/python.exe` supposés ; aucune archive réelle téléchargée : vérifié au jalon 3).
 - Place occupée après extraction.
-- `[ -t 0 ]` sous Git Bash (fenêtre mintty) (jalon 2).
+- `[ -t 0 ]` sous Git Bash (fenêtre mintty) : la question a été vérifiée dans un vrai terminal sur macOS seulement (jalon 2) ; Windows au jalon 3.
 - Pas de blocage Gatekeeper sur macOS pour un fichier téléchargé par `curl`, qui ne poserait pas l'attribut de quarantaine (de mémoire, non vérifié).
 - Absence de Python dans l'image `ubuntu:24.04` (jalon 3).
 - Présence de `tar` et d'un outil SHA-256 dans toutes les installations de Git Bash.
