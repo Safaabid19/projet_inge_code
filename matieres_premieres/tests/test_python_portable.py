@@ -258,6 +258,17 @@ class TestDeploySansPython(unittest.TestCase):
         self.assertIn("bash deploy.sh", r.stderr)
 
 
+class TestIntegrationContinue(unittest.TestCase):
+    def test_job_ci_sans_python_sur_les_trois_systemes(self):
+        flux = (RACINE / ".github" / "workflows" / "carte-matieres-premieres.yml").read_text(encoding="utf-8")
+        job = flux[flux.index("  sans-python:"):]
+        self.assertIn("os: [ubuntu-latest, macos-latest, windows-latest]", job)
+        self.assertIn('echo "$faux" >> "$GITHUB_PATH"', job)                       # faux Python en tête du PATH
+        self.assertIn("bash deploy.sh --local --installer-python --smoke --sans-donnees", job)
+        self.assertIn("ubuntu:24.04", job)                                          # vraie machine sans Python
+        self.assertIn("continue-on-error: true", job)                               # téléchargement réel
+
+
 class TestFichiersIgnores(unittest.TestCase):
     def test_python_portable_hors_de_git_et_de_l_image(self):
         for fichier in (".gitignore", ".dockerignore"):

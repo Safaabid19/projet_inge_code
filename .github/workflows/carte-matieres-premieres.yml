@@ -199,3 +199,57 @@ jobs:
         run: |
           docker compose logs --no-color | tail -60
           docker compose down -v
+
+  sans-python:
+    # Machine sans Python ni Docker : deploy.sh doit télécharger le Python portable (python_portable.csv), vérifier son
+    # empreinte, l'installer dans .python/ et démarrer la carte. Téléchargement réel : n'empêche pas le reste de passer.
+    name: sans Python (${{ matrix.os }}), Python portable
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true      # dépend de GitHub (python-build-standalone)
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Masquer Python (faux python3 et python en tête du PATH)
+        shell: bash
+        run: |
+          faux="$RUNNER_TEMP/faux"
+          mkdir -p "$faux"
+          printf '#!/bin/sh\nexit 1\n' > "$faux/python3"
+          cp "$faux/python3" "$faux/python"
+          chmod +x "$faux/python3" "$faux/python"
+          echo "$faux" >> "$GITHUB_PATH"
+
+      - name: Python est bien masqué
+        shell: bash
+        run: |
+          if python3 -c 'print(1)' 2>/dev/null || python -c 'print(1)' 2>/dev/null; then
+            echo "ERREUR : un Python fonctionne encore, le test ne simulerait pas une machine sans Python"; exit 1
+          fi
+          echo "OK : aucun Python utilisable"
+
+      - name: deploy.sh installe le Python portable puis démarre la carte
+        shell: bash
+        run: bash deploy.sh --local --installer-python --smoke --sans-donnees
+
+      - name: Python portable installé, à la version du fichier d'empreintes
+        shell: bash
+        run: |
+          echo "VERSION : $(cat .python/VERSION)"
+          grep -q ",$(cat .python/VERSION)," python_portable.csv
+          ls .python/python
+
+      - name: Machine Linux sans aucun Python (conteneur ubuntu:24.04, curl seulement)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD":/src:ro ubuntu:24.04 bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
+            if command -v python3 || command -v python; then echo "ERREUR : Python présent dans le conteneur"; exit 1; fi
+            mkdir /app && cd /src && tar --exclude=./.git --exclude=./.python -cf - . | tar -xf - -C /app && cd /app
+            bash deploy.sh --local --installer-python --smoke --sans-donnees'
