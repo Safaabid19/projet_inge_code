@@ -1,0 +1,255 @@
+# Vérifie la carte des matières premières à chaque envoi sur GitHub :
+#   1. les tests, sous Linux, macOS et Windows ;
+#   2. l'image Docker : construction, lancement, santé, utilisateur, lecture seule, volume, redémarrage, arrêt ;
+#   3. le téléchargement des données depuis le conteneur et l'actualisation périodique (réseau réel : peut échouer
+#      si une source est indisponible, il ne bloque donc pas le reste).
+# Docker n'est pas installé sur la machine de développement : ce fichier est la façon de le tester sans l'installer.
+name: carte-matieres-premieres
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Un envoi sur une branche ouverte en pull request lance deux déclencheurs (push et pull_request) : on les regroupe par
+# branche et on annule l'exécution plus ancienne, pour ne pas tester deux fois le même commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15 
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Tests (sans réseau)
+        working-directory: matieres_premieres
+        run: python -m unittest discover -s tests -v
+      - name: Syntaxe des scripts Bash
+        shell: bash
+        run: |
+          for f in deploy.sh matieres_premieres/*.sh outils.sh docker/entrypoint.sh; do
+            echo "bash -n $f"; bash -n "$f"
+          done
+      - name: Les scripts sont enregistrés comme exécutables dans Git (sinon « ./deploy.sh » échoue après un clone)
+        shell: bash
+        run: |
+          for f in deploy.sh outils.sh docker/entrypoint.sh matieres_premieres/lancer_mp.sh matieres_premieres/telecharger.sh matieres_premieres/pare_feu.sh; do
+            mode=$(git ls-files --stage "$f" | cut -c1-6)
+            echo "$f -> $mode"; [ "$mode" = "100755" ]
+          done
+      - name: Test de déploiement local, comme le ferait le professeur (sans Docker, sans téléchargement, sans chmod)
+        shell: bash
+        run: ./deploy.sh --local --smoke --sans-donnees
+
+  docker:
+    name: docker (construction, lancement, durcissement)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 
+    needs: tests
+    env:
+      SANS_DONNEES: "1"          # ici on teste le conteneur, pas le réseau (voir le job suivant)
+      PORT_MP: "8001"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construire l'image
+        run: docker compose build
+
+      - name: Lancer et attendre l'état « healthy »
+        run: docker compose up -d --wait --wait-timeout 120
+
+      - name: État et journal
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs --no-color
+
+      - name: La page et les en-têtes de sécurité répondent
+        run: |
+          curl -fsS http://127.0.0.1:8001/sante | tee /dev/stderr | grep -q '"statut": "ok"'
+          curl -fsS -o /dev/null -w "page: %{http_code}\n" http://127.0.0.1:8001/
+          curl -fsSI http://127.0.0.1:8001/ | tee /dev/stderr | grep -qi '^content-security-policy:'
+          # tout ce qui n'est pas dans la liste autorisée est refusé
+          for chemin in /.env /python/preparer.py /telecharger.sh /data/ /inconnu; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:8001$chemin")
+            echo "$chemin -> $code"; [ "$code" = "404" ]
+          done
+
+      - name: Le conteneur ne tourne pas en root
+        run: |
+          uid=$(docker compose exec -T carte id -u)
+          echo "uid = $uid"; [ "$uid" = "10001" ]
+
+      - name: Système de fichiers en lecture seule, sauf le volume de données et /tmp
+        run: |
+          if docker compose exec -T carte sh -c 'touch /app/interdit'; then echo "ERREUR : écriture possible dans /app"; exit 1; fi
+          docker compose exec -T carte sh -c 'touch /app/matieres_premieres/data/ecriture_ok && rm /app/matieres_premieres/data/ecriture_ok'
+          docker compose exec -T carte sh -c 'touch /tmp/ecriture_ok && rm /tmp/ecriture_ok'
+
+      - name: Aucune capacité Linux et pas d'élévation de privilèges
+        run: |
+          docker inspect carte-matieres-premieres --format '{{.HostConfig.CapDrop}} {{.HostConfig.SecurityOpt}} {{.HostConfig.ReadonlyRootfs}}' | tee /dev/stderr \
+            | grep -q 'ALL.*no-new-privileges:true.*true'
+
+      - name: Aucun secret ni donnée dans l'image
+        run: |
+          if docker compose run --rm --no-deps --entrypoint sh carte -c 'ls -a /app | grep -E "^\.env"'; then echo "ERREUR : .env dans l'image"; exit 1; fi
+          if docker compose run --rm --no-deps --entrypoint sh carte -c 'ls /app/conflits'; then echo "ERREUR : l autre projet est dans l image"; exit 1; fi
+          echo "image propre"
+
+      - name: Redémarrage du conteneur
+        run: |
+          docker compose restart
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS http://127.0.0.1:8001/sante
+
+      - name: Arrêt propre (SIGTERM) en moins de 10 secondes
+        run: |
+          debut=$(date +%s)
+          docker compose stop -t 10
+          fin=$(date +%s)
+          echo "arrêt en $((fin - debut)) s"; [ $((fin - debut)) -lt 10 ]
+          code=$(docker inspect carte-matieres-premieres --format '{{.State.ExitCode}}')
+          echo "code de sortie = $code"; [ "$code" = "0" ]
+
+      - name: Exposition réseau - par défaut le conteneur n'est PAS joignable depuis le réseau
+        run: |
+          docker compose up -d --wait --wait-timeout 120
+          ip=$(hostname -I | awk '{print $1}')
+          echo "adresse du réseau de la machine : $ip"
+          curl -fsS --max-time 5 "http://127.0.0.1:8001/sante" > /dev/null
+          if curl -fsS --max-time 5 "http://$ip:8001/sante" > /dev/null 2>&1; then
+            echo "ERREUR : la carte répond sur l'adresse du réseau alors qu'elle ne devrait écouter qu'en local"; exit 1
+          fi
+          echo "OK : injoignable depuis le réseau par défaut"
+
+      - name: Exposition réseau - HOTE=0.0.0.0 l'ouvre explicitement
+        run: |
+          docker compose down
+          HOTE=0.0.0.0 docker compose up -d --wait --wait-timeout 120
+          ip=$(hostname -I | awk '{print $1}')
+          curl -fsS --max-time 5 "http://$ip:8001/sante"
+          echo; echo "OK : joignable depuis le réseau quand on le demande"
+
+      - name: Nettoyage
+        if: always()
+        run: docker compose down -v
+
+      - name: deploy.sh en mode Docker (test de déploiement complet)
+        run: ./deploy.sh --docker --smoke --sans-donnees
+
+  telechargement:
+    name: docker (téléchargement réel et actualisation)
+    runs-on: ubuntu-latest
+    needs: docker
+    continue-on-error: true      # dépend de sites externes (USGS, Banque mondiale, GitHub, Frankfurter)
+    timeout-minutes: 15
+    env:
+      SANS_DONNEES: "0"
+      ACTUALISER_SECONDES: "90"  # une actualisation après 90 s, pour la voir passer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lancer avec téléchargement
+        run: docker compose up -d --build --wait --wait-timeout 120
+
+      - name: Les données sont téléchargées et préparées depuis le conteneur
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8001/data/mp.json)
+            [ "$code" = "200" ] && break
+            sleep 5
+          done
+          echo "mp.json -> $code"; [ "$code" = "200" ]
+          curl -fsS http://127.0.0.1:8001/data/mp.json | python3 -c "import sys,json; d=json.load(sys.stdin); print(len(d['matieres']), 'matières'); assert len(d['matieres']) > 50"
+
+      - name: L'API de change répond (appelée par le serveur)
+        run: |
+          curl -fsS http://127.0.0.1:8001/api/change | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['disponible'], d.get('dernier')); assert d['disponible']"
+
+      - name: Actualisation périodique
+        run: |
+          for i in $(seq 1 40); do
+            docker compose logs --no-color | grep -q "actualisation périodique" && break
+            sleep 5
+          done
+          docker compose logs --no-color | grep "actualisation périodique"
+          curl -fsS http://127.0.0.1:8001/sante
+
+      - name: Les données survivent à un redémarrage (volume)
+        run: |
+          docker compose restart
+          docker compose up -d --wait --wait-timeout 120
+          curl -fsS -o /dev/null -w "mp.json après redémarrage: %{http_code}\n" http://127.0.0.1:8001/data/mp.json
+
+      - name: Journal et nettoyage
+        if: always()
+        run: |
+          docker compose logs --no-color | tail -60
+          docker compose down -v
+
+  sans-python:
+    # Machine sans Python ni Docker : deploy.sh doit télécharger le Python portable (python_portable.csv), vérifier son
+    # empreinte, l'installer dans .python/ et démarrer la carte. Téléchargement réel : n'empêche pas le reste de passer.
+    name: sans Python (${{ matrix.os }}), Python portable
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true      # dépend de GitHub (python-build-standalone)
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Masquer Python (faux python3 et python en tête du PATH)
+        shell: bash
+        run: |
+          faux="$RUNNER_TEMP/faux"
+          mkdir -p "$faux"
+          printf '#!/bin/sh\nexit 1\n' > "$faux/python3"
+          cp "$faux/python3" "$faux/python"
+          chmod +x "$faux/python3" "$faux/python"
+          echo "$faux" >> "$GITHUB_PATH"
+
+      - name: Python est bien masqué
+        shell: bash
+        run: |
+          if python3 -c 'print(1)' 2>/dev/null || python -c 'print(1)' 2>/dev/null; then
+            echo "ERREUR : un Python fonctionne encore, le test ne simulerait pas une machine sans Python"; exit 1
+          fi
+          echo "OK : aucun Python utilisable"
+
+      - name: deploy.sh installe le Python portable puis démarre la carte
+        shell: bash
+        run: bash deploy.sh --local --installer-python --smoke --sans-donnees
+
+      - name: Python portable installé, à la version du fichier d'empreintes
+        shell: bash
+        run: |
+          echo "VERSION : $(cat .python/VERSION)"
+          grep -q ",$(cat .python/VERSION)," python_portable.csv
+          ls .python/python
+
+      - name: Machine Linux sans aucun Python (conteneur ubuntu:24.04, curl seulement)
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD":/src:ro ubuntu:24.04 bash -c '
+            set -e
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq >/dev/null && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
+            if command -v python3 || command -v python; then echo "ERREUR : Python présent dans le conteneur"; exit 1; fi
+            mkdir /app && cd /src && tar --exclude=./.git --exclude=./.python -cf - . | tar -xf - -C /app && cd /app
+            bash deploy.sh --local --installer-python --smoke --sans-donnees'

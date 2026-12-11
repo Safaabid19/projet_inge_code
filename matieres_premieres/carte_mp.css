@@ -1,0 +1,178 @@
+html, body, #carte { height: 100%; margin: 0; font: 13px/1.4 sans-serif; }
+.panneau { position: absolute; z-index: 1000; background: white; padding: 10px 12px;
+           border-radius: 6px; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+/* Le contenu défile, pas le panneau : la poignée de redimensionnement reste sur toute la hauteur */
+#controle { top: 10px; left: 55px; width: 300px; max-height: calc(100% - 40px); overflow: hidden;
+            display: flex; flex-direction: column; }
+#contenu-controle { overflow: auto; min-height: 0; }
+#controle .entete { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+#controle h1 { font-size: 14px; margin: 0; line-height: 1.3; }
+#replier { flex: none; font-size: 12px; cursor: pointer; min-width: 28px; }
+/* Poignée sur le bord droit du panneau : largeur réglée par carte_mp.js (220 px à 70 % de la fenêtre) */
+#poignee { position: absolute; top: 0; right: 0; width: 6px; height: 100%; cursor: ew-resize; }
+#poignee:hover, #poignee:focus { background: rgba(0,0,0,.12); outline: none; }
+#controle.replie { width: auto !important; max-width: 300px; }
+#controle.replie #poignee { display: none; }
+#controle.replie #contenu-controle { display: none; }
+#controle.replie .entete { margin-bottom: 0; }
+/* Bouton de recentrage, sous les boutons de zoom */
+.bouton-recentrer { font-size: 16px; font-weight: bold; }
+/* Noms écrits sur la carte : non cliquables, sans halo. Pays colorés : texte blanc (classe « clair ») ; pays sans données : texte sombre.
+   Océans et mers : italique gris-bleu sur la mer. */
+.option-noms { display: block; margin: 6px 0 0; font-size: 12px; }
+/* Pas de cadre orange autour du pays cliqué (contour de focus de Leaflet) ; le focus au clavier reste visible */
+.leaflet-interactive:focus:not(:focus-visible) { outline: none; }
+.nom-pays, .nom-mer { background: none; border: 0; pointer-events: none; }
+.nom-pays span, .nom-mer span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); display: block; width: max-content;
+                                 text-align: center; line-height: 1.15; }
+.nom-pays span { font-size: 9px; white-space: nowrap; text-transform: uppercase; letter-spacing: .14em; font-weight: 400; color: #6e6e6e;
+                 font-family: "Avenir Next", "Segoe UI", Arial, sans-serif; }
+.nom-pays span.clair { color: #fff; }
+.nom-mer span { max-width: 110px; font-size: 12px; font-style: italic; letter-spacing: .06em; color: #4a5460; }
+/* Infobulle de survol */
+.infobulle { font-size: 12px; line-height: 1.35; }
+/* Fenêtre plus large que le monde : les bandes de chaque côté ont la couleur de la mer (COULEUR_MER de carte_mp.js), pas le gris de Leaflet */
+#carte { background: #d0cfd4; }
+#legende { bottom: 25px; right: 10px; }
+select { width: 100%; font-size: 13px; margin: 4px 0 8px; }
+h2 { font-size: 16px; margin: 4px 0; }
+.prix { background: #f5f5f5; border-radius: 4px; padding: 6px 8px; margin: 8px 0; }
+#courbe { cursor: crosshair; touch-action: pan-y; }
+.avertissement { color: #8a4b00; }
+.hausse { color: #b00020; } .baisse { color: #0a7a32; }
+table { border-collapse: collapse; width: 100%; } td { padding: 1px 4px; } td.n { text-align: right; }
+.case { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border: 1px solid #999; }
+.bloc { border-top: 1px solid #e3e3e3; padding-top: 8px; margin-top: 8px; }
+.bloc-titre { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #555; }
+.grand-chiffre { font-size: 26px; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+.grand-chiffre .unite { font-size: 12px; font-weight: 400; color: #555; }
+.source { color: #666; font-size: 11px; margin-top: 8px; }
+
+/* Classement : lignes cliquables (vers la carte), barres normalisées sur le premier pays, une seule couleur sobre */
+.classement { margin-top: 6px; }
+.ligne-classement { display: grid; grid-template-columns: 18px 1fr auto; column-gap: 6px; width: 100%; padding: 3px 4px; margin: 0;
+                    border: 0; background: none; font: inherit; text-align: left; cursor: pointer; border-radius: 3px; }
+.ligne-classement:hover:not(:disabled) { background: #f0f0f0; }
+.ligne-classement.choisi { background: #ececec; box-shadow: inset 2px 0 #333; }
+.ligne-classement:disabled { color: #999; cursor: default; }
+.ligne-classement .rang { color: #888; }
+.ligne-classement { font-size: 12px; }
+.ligne-classement .valeur { text-align: right; white-space: nowrap; } .ligne-classement small { color: #666; }
+.ligne-classement .barre { grid-column: 2 / 4; height: 4px; background: #eee; border-radius: 2px; margin-top: 2px; }
+.ligne-classement .barre span { display: block; height: 100%; background: #8a8f98; border-radius: 2px; }
+.lien { border: 0; background: none; padding: 4px 0; color: #1a56a0; font: inherit; font-size: 12px; cursor: pointer; text-decoration: underline; }
+
+/* Fiche : trois blocs au même gabarit (filet, même espacement) ; la source finale ferme le panneau */
+#fiche > .bloc:last-of-type { margin-bottom: 4px; }
+#fiche > .source { border-top: 1px solid #e3e3e3; padding-top: 8px; }
+#entete-matiere { margin-top: 8px; }
+
+/* Mobile (moins de 600 px) : panneau pleine largeur en haut, repliable (replié au chargement par carte_mp.js),
+   légende des couleurs en bas, sous la carte. !important : la poignée écrit une largeur en ligne. */
+@media (max-width: 599px) {
+  #controle { top: 0; left: 0; right: 0; width: auto !important; max-width: none; max-height: 60%; border-radius: 0 0 6px 6px; }
+  #controle.replie { right: auto; max-width: 100%; }
+  #poignee { display: none; }
+  #legende { left: 0; right: 0; bottom: 0; border-radius: 6px 6px 0 0; font-size: 12px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  #legende > b { flex: 1 0 100%; }
+  .ligne-classement, #replier, .lien { min-height: 32px; }
+  .leaflet-top.leaflet-left { top: auto; bottom: 120px; }   /* zoom et recentrage ne passent pas sous le panneau */
+}
+
+/* Bannière d'erreur */
+.banniere-erreur {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10000;
+  background: white;
+  border: 2px solid #d32f2f;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  padding: 24px;
+  min-width: 320px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.contenu-erreur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.contenu-erreur .icone {
+  font-size: 48px;
+  display: block;
+}
+
+.contenu-erreur .message {
+  font-weight: bold;
+  font-size: 18px;
+  color: #d32f2f;
+}
+
+.contenu-erreur .detail {
+  color: #666;
+  font-size: 13px;
+}
+
+.btn-reessayer {
+  margin-top: 12px;
+  padding: 8px 20px;
+  background: #d32f2f;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.btn-reessayer:hover {
+  background: #b71c1c;
+}
+
+/* Instructions pour l'administrateur */
+.instructions {
+  margin-top: 16px;
+  padding: 12px;
+  background: #f5f5f5;
+  border-left: 3px solid #d32f2f;
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: left;
+}
+
+.instructions-titre {
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 8px;
+}
+
+.instructions-contenu {
+  color: #666;
+  line-height: 1.5;
+}
+
+.instructions-contenu p {
+  margin: 4px 0;
+}
+
+.instructions-contenu code {
+  display: block;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 3px;
+  padding: 8px;
+  margin: 8px 0;
+  font-family: monospace;
+  font-size: 11px;
+  color: #d32f2f;
+  font-weight: bold;
+  overflow-x: auto;
+  user-select: all;
+  cursor: copy;
+}

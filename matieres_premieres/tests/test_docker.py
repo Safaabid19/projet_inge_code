@@ -1,0 +1,144 @@
+"""Contrôles statiques de la mise en conteneur (Dockerfile, compose.yaml, entrypoint, .dockerignore).
+
+Ces tests lisent les fichiers : ils NE construisent PAS l'image et ne lancent PAS de conteneur (Docker n'est pas nécessaire
+pour les exécuter). Ils attrapent les erreurs courantes : exécution en root, secret copié dans l'image, fichier référencé
+qui n'existe pas, fins de ligne Windows dans un script, port incohérent entre les fichiers.
+"""
+import re
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent.parent
+
+
+def lire(chemin):
+    return (RACINE / chemin).read_bytes().decode("utf-8")
+
+
+class TestDockerfile(unittest.TestCase):
+    def setUp(self):
+        self.d = lire("Dockerfile")
+        self.lignes = [l.strip() for l in self.d.splitlines() if l.strip() and not l.strip().startswith("#")]
+
+    def test_image_de_base_avec_version(self):
+        base = next(l for l in self.lignes if l.startswith("FROM "))
+        self.assertRegex(base, r"FROM python:3\.\d+(-slim)?$")          # jamais « latest »
+
+    def test_ne_tourne_pas_en_root(self):
+        utilisateurs = [l.split()[1] for l in self.lignes if l.startswith("USER ")]
+        self.assertTrue(utilisateurs)
+        self.assertNotIn(utilisateurs[-1], ("root", "0"))
+
+    def test_controle_de_sante(self):
+        self.assertTrue(any(l.startswith("HEALTHCHECK") for l in self.lignes))
+        self.assertIn("/sante", self.d)
+
+    def test_entrypoint_et_port(self):
+        self.assertTrue(any(l.startswith("ENTRYPOINT") and "docker/entrypoint.sh" in l for l in self.lignes))
+        self.assertTrue(any(l == "EXPOSE 8001" for l in self.lignes))
+
+    def test_les_fichiers_copies_existent(self):
+        for l in self.lignes:
+            if l.startswith("COPY "):
+                sources = [m for m in l.split()[1:-1] if not m.startswith("--")]
+                for s in sources:
+                    self.assertTrue((RACINE / s).exists(), f"COPY d'un chemin absent : {s}")
+
+    def test_aucun_secret_copie(self):
+        for l in self.lignes:
+            if l.startswith(("COPY ", "ADD ")):
+                self.assertNotRegex(l, r"\.env|secret|\.pem|\.key")
+
+    def test_pas_de_cache_apt_laisse(self):
+        if "apt-get install" in self.d:
+            self.assertIn("--no-install-recommends", self.d)
+            self.assertIn("rm -rf /var/lib/apt/lists", self.d)
+
+
+class TestCompose(unittest.TestCase):
+    def setUp(self):
+        self.c = lire("compose.yaml")
+
+    def test_fichier_nomme_comme_la_consigne(self):
+        self.assertTrue((RACINE / "compose.yaml").is_file())
+
+    def test_port_publie_vers_8001_sur_la_machine_locale_par_defaut(self):
+        self.assertIn('"${HOTE:-127.0.0.1}:${PORT_MP:-8001}:8001"', self.c)
+
+    def test_durcissement(self):
+        for exigence in ("read_only: true", "no-new-privileges:true", "cap_drop:", "- ALL", "init: true"):
+            self.assertIn(exigence, self.c)
+
+    def test_redemarrage_volume_et_sante(self):
+        self.assertIn("restart: unless-stopped", self.c)
+        self.assertIn("/app/matieres_premieres/data", self.c)
+        self.assertIn("healthcheck:", self.c)
+
+    def test_aucun_secret_en_dur(self):
+        for mot in ("password", "token", "api_key", "secret"):
+            self.assertNotIn(mot, self.c.lower())
+
+    def test_variables_connues_de_l_application(self):
+        env_exemple = lire(".env.example")
+        for var in re.findall(r'^\s+([A-Z_]+): "\$\{', self.c, re.M):
+            self.assertIn(var, env_exemple, f"{var} n'est pas documentée dans .env.example")
+
+
+class TestEntrypointEtContexte(unittest.TestCase):
+    def test_script_en_lf_avec_shebang(self):
+        brut = (RACINE / "docker/entrypoint.sh").read_bytes()
+        self.assertNotIn(b"\r", brut)
+        self.assertTrue(brut.startswith(b"#!/usr/bin/env bash"))
+
+    def test_syntaxe_bash(self):
+        bash = shutil.which("bash")        # chemin complet : sous Windows, le nom seul lance le bash de WSL (System32), qui échoue
+        if not bash:
+            self.skipTest("bash absent")
+        r = subprocess.run([bash, "-n", str(RACINE / "docker/entrypoint.sh")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_le_serveur_demarre_avant_les_telechargements(self):
+        s = lire("docker/entrypoint.sh")
+        self.assertLess(s.index("travail_de_fond &"), s.index("exec python python/serveur.py"))
+
+    def test_les_scripts_appeles_existent(self):
+        s = lire("docker/entrypoint.sh")
+        for chemin in ("telecharger.sh", "python/preparer.py", "python/api_change.py", "python/serveur.py"):
+            self.assertIn(chemin, s)
+            self.assertTrue((RACINE / "matieres_premieres" / chemin).is_file(), chemin)
+
+    def test_dockerignore_exclut_secrets_donnees_et_autres_projets(self):
+        lignes = {l.strip() for l in lire(".dockerignore").splitlines() if l.strip() and not l.startswith("#")}
+        for attendu in (".env", ".git", "data", "matieres_premieres/data", "conflits", "matieres_premieres/tests"):
+            self.assertIn(attendu, lignes)
+
+    def test_gitattributes_force_lf_pour_les_scripts_et_conteneur(self):
+        ga = lire(".gitattributes")
+        for motif in ("*.sh", "Dockerfile", "compose.yaml"):
+            self.assertIn(motif, ga)
+
+
+class TestWorkflow(unittest.TestCase):
+    """Le workflow GitHub Actions est la seule façon de tester Docker sans l'installer : il doit couvrir les points non vérifiés."""
+
+    def setUp(self):
+        self.w = lire(".github/workflows/carte-matieres-premieres.yml")
+
+    def test_trois_systemes_pour_les_tests(self):
+        for os_ in ("ubuntu-latest", "macos-latest", "windows-latest"):
+            self.assertIn(os_, self.w)
+
+    def test_points_non_verifies_localement_sont_couverts(self):
+        for point in ("docker compose build", "--wait", "id -u", "touch /app/interdit", "ReadonlyRootfs",
+                      "docker compose restart", "docker compose stop", "actualisation périodique", "/api/change"):
+            self.assertIn(point, self.w, point)
+
+    def test_le_telechargement_reseau_ne_bloque_pas_le_reste(self):
+        i = self.w.index("telechargement:")
+        self.assertIn("continue-on-error: true", self.w[i:])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,120 +2,57 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <title>Matières premières : production par pays et prix (v0)</title>
+  <title>Cartographie des ressources stratégiques</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <style>
-    html, body, #carte { height: 100%; margin: 0; font: 13px/1.4 sans-serif; }
-    .panneau { position: absolute; z-index: 1000; background: white; padding: 10px 12px;
-               border-radius: 6px; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
-    #controle { top: 10px; left: 55px; width: 300px; max-height: calc(100% - 40px); overflow: auto; }
-    #legende { bottom: 25px; right: 10px; }
-    select { width: 100%; font-size: 13px; margin: 4px 0 8px; }
-    h2 { font-size: 16px; margin: 4px 0; }
-    .prix { background: #f5f5f5; border-radius: 4px; padding: 6px 8px; margin: 8px 0; }
-    .hausse { color: #b00020; } .baisse { color: #0a7a32; }
-    table { border-collapse: collapse; width: 100%; } td { padding: 1px 4px; } td.n { text-align: right; }
-    .case { display: inline-block; width: 14px; height: 10px; margin-right: 6px; border: 1px solid #999; }
-    .source { color: #666; font-size: 11px; margin-top: 8px; }
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <!-- Leaflet 1.9.4 servi par la carte (vendor/leaflet, licence BSD-2) : la carte s'affiche sans Internet.
+       Empreintes identiques aux fichiers publiés sur unpkg : un fichier modifié est refusé par le navigateur. -->
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
+  <script src="vendor/leaflet/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="carte_mp.css">
 </head>
 <body>
   <div id="carte"></div>
+  <!-- Bannière d'erreur (affichée si les données ne chargent pas) -->
+  <div id="erreur" class="banniere-erreur" style="display: none;">
+    <div class="contenu-erreur">
+      <span class="icone">⚠️</span>
+      <span class="message">Données indisponibles</span>
+      <span class="detail">Réessayez dans quelques instants</span>
+      <button id="btn-reessayer" class="btn-reessayer">Réessayer</button>
+
+      <div class="instructions">
+        <div class="instructions-contenu">
+          <p>📋 Exécutez les actions suivantes si le problème persiste :</p>
+          <p>Sur le terminal: <code style="display: inline; background: white; padding: 2px 6px; border: 1px solid #ddd; border-radius: 2px;">./deploy.sh restart</code></p>
+          <p>Puis cliquez sur le bouton <strong>Réessayer</strong> ci-dessus.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="controle" class="panneau">
-    <b>Matière première</b>
-    <select id="matiere"></select>
-    <label><input type="radio" name="mesure" value="production" checked> Production 2025</label>
-    <label style="margin-left:10px"><input type="radio" name="mesure" value="reserves"> Réserves</label>
-    <div id="fiche"></div>
+    <div class="entete">
+      <h1>Cartographie des ressources stratégiques</h1>
+      <button id="replier" type="button" aria-expanded="true" aria-controls="contenu-controle"
+              aria-label="Replier le panneau" title="Replier le panneau">▲</button>
+    </div>
+    <div id="contenu-controle">
+      <b>Matière première</b>
+      <select id="matiere"></select>
+      <label><input type="radio" name="mesure" value="production" checked> Production 2025</label>
+      <label style="margin-left:10px"><input type="radio" name="mesure" value="reserves"> Réserves</label>
+      <label class="option-noms"><input type="checkbox" id="noms-pays" checked> Noms des pays et des mers</label>
+      <div id="fiche"></div>
+    </div>
+    <!-- Poignée de redimensionnement : glisser (ou flèches gauche/droite au clavier) pour élargir le panneau -->
+    <div id="poignee" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau" tabindex="0"
+         title="Glisser pour redimensionner le panneau"></div>
   </div>
   <div id="legende" class="panneau"></div>
-  <script>
-    const carte = L.map('carte', { worldCopyJump: true }).setView([20, 10], 2);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Fond &copy; Esri', maxZoom: 10
-    }).addTo(carte);
-    const COULEURS = ['#fff3c4', '#fdd17f', '#fb9e4f', '#e8603c', '#b52b3a', '#6e0f3a'];
-    const fmt = n => n == null ? '—' : n.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
-    const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-    let donnees, frontieres, couche;
-
-    // Seuils logarithmiques : les gros producteurs ne doivent pas écraser les autres
-    function seuils(valeurs) {
-      const v = valeurs.filter(x => x > 0).map(Math.log10);
-      if (!v.length) return [];
-      const min = Math.min(...v), max = Math.max(...v), pas = (max - min) / COULEURS.length || 1;
-      return COULEURS.map((_, i) => Math.pow(10, min + pas * i));
-    }
-    const couleur = (v, s) => { if (!(v > 0)) return null; let i = 0; while (i + 1 < s.length && v >= s[i + 1]) i++; return COULEURS[i]; };
-
-    function courbe(serie) {   // petite courbe SVG du prix
-      if (!serie || serie.length < 2) return '';
-      const v = serie.map(x => x[1]), min = Math.min(...v), max = Math.max(...v), L = 270, H = 50;
-      const pts = v.map((y, i) => `${(i / (v.length - 1) * L).toFixed(1)},${(H - (y - min) / ((max - min) || 1) * H).toFixed(1)}`).join(' ');
-      return `<svg width="${L}" height="${H + 4}" style="margin-top:4px"><polyline points="${pts}" fill="none" stroke="#b52b3a" stroke-width="1.5"/></svg>
-              <div style="display:flex;justify-content:space-between;color:#666;font-size:11px"><span>${serie[0][0]}</span><span>${serie[serie.length - 1][0]}</span></div>`;
-    }
-
-    function afficher() {
-      const cle = document.getElementById('matiere').value;
-      const mesure = document.querySelector('input[name=mesure]:checked').value;
-      const m = donnees.matieres[cle];
-      const unite = mesure === 'production' ? m.unite : (m.reserves_unite || m.unite);
-      const valeurs = Object.values(m.pays).map(p => p[mesure]).filter(x => x != null);
-      const s = seuils(valeurs);
-      if (couche) carte.removeLayer(couche);
-      couche = L.geoJSON(frontieres, {
-        style: f => { const p = m.pays[f.properties.NAME]; const c = couleur(p && p[mesure], s);
-                      return { color: '#888', weight: 0.5, fillColor: c || '#e0e0e0', fillOpacity: c ? 0.85 : 0.4 }; },
-        onEachFeature: (f, l) => {
-          const p = m.pays[f.properties.NAME];
-          l.bindPopup(p ? `<b>${esc(f.properties.NAME)}</b> · ${esc(m.nom)}<br>
-              Production 2025 : <b>${fmt(p.production)}</b> ${esc(m.unite)}<br>
-              Part mondiale : <b>${fmt(p.part)} %</b> · rang ${p.rang}<br>
-              Réserves : ${fmt(p.reserves)} ${p.reserves != null ? esc(m.reserves_unite || '') : ''}`
-            : `<b>${esc(f.properties.NAME)}</b><br>Pas de production connue de ${esc(m.nom).toLowerCase()} (ou non publiée)`);
-          l.on('mouseover', () => l.setStyle({ weight: 2, color: '#333' }));
-          l.on('mouseout', () => couche.resetStyle(l));
-        }
-      }).addTo(carte);
-
-      const top = Object.entries(m.pays).filter(([, p]) => p[mesure] != null)
-        .sort((a, b) => b[1][mesure] - a[1][mesure]).slice(0, 8);
-      const totalMesure = mesure === 'production' ? m.monde : null;
-      let prix = '<div class="prix">Pas de prix disponible</div>';
-      if (m.prix) {
-        const v = m.prix.variation_12_mois;
-        prix = `<div class="prix"><b>Prix : ${fmt(m.prix.dernier)} ${esc(m.prix.unite)}</b> (${esc(m.prix.periode)})<br>
-          Sur un an : <span class="${v > 0 ? 'hausse' : 'baisse'}">${v == null ? '—' : (v > 0 ? '+' : '') + fmt(v) + ' %'}</span>
-          ${courbe(m.prix.serie)}<div class="source">${esc(m.prix.source)}</div></div>`;
-      }
-      document.getElementById('fiche').innerHTML = `
-        <h2>${esc(m.nom)} ${m.critique ? '<span title="Minerai critique (liste USGS 2025)">★</span>' : ''}</h2>
-        <div>${esc(m.detail)} · ${esc(m.annee)}</div>
-        ${totalMesure ? `<div>Total mondial : <b>${fmt(totalMesure)}</b> ${esc(m.unite)}</div>` : ''}
-        ${prix}
-        <b>${mesure === 'production' ? 'Premiers producteurs' : 'Plus grandes réserves'}</b>
-        <table>${top.map(([n, p]) => `<tr><td>${esc(n)}</td><td class="n">${fmt(p[mesure])}</td>
-          <td class="n">${mesure === 'production' ? fmt(p.part) + ' %' : ''}</td></tr>`).join('')}</table>
-        <div class="source">Unité : ${esc(unite)}<br>${esc(donnees.sources.production)}<br>${esc(donnees.sources.frontieres)}</div>`;
-
-      document.getElementById('legende').innerHTML = `<b>${mesure === 'production' ? 'Production' : 'Réserves'}</b> (${esc(unite)})<br>` +
-        s.map((x, i) => `<div><span class="case" style="background:${COULEURS[i]}"></span>≥ ${fmt(x)}</div>`).join('') +
-        `<div><span class="case" style="background:#e0e0e0"></span>pas de donnée</div>`;
-    }
-
-    Promise.all([fetch('data/mp.json').then(r => r.json()), fetch('data/brut/pays.geojson').then(r => r.json())])
-      .then(([d, g]) => {
-        donnees = d; frontieres = g;
-        const choix = Object.entries(d.matieres).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
-        document.getElementById('matiere').innerHTML = choix.map(([k, m]) =>
-          `<option value="${esc(k)}" ${k === 'Copper' ? 'selected' : ''}>${esc(m.nom)}${m.critique ? ' ★' : ''}${m.prix && m.prix.source.startsWith('Banque') ? ' · prix mensuel' : ''}</option>`).join('');
-        document.getElementById('matiere').addEventListener('change', afficher);
-        document.querySelectorAll('input[name=mesure]').forEach(r => r.addEventListener('change', afficher));
-        afficher();
-      });
-  </script>
+  <script src="carte_mp.js" defer></script>
 </body>
 </html>

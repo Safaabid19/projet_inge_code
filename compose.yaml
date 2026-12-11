@@ -1,0 +1,39 @@
+# Lance la carte des matières premières : docker compose up --build -d
+# Réglages : fichier .env à la racine (voir .env.example) ou variables du terminal.
+#   HOTE=0.0.0.0 docker compose up -d     pour ouvrir la carte au réseau (par défaut : cet ordinateur seulement)
+#   PORT_MP=8011 docker compose up -d     pour changer le port de l'hôte
+services:
+  carte:
+    build: .
+    image: carte-matieres-premieres
+    container_name: carte-matieres-premieres
+    ports:
+      - "${HOTE:-127.0.0.1}:${PORT_MP:-8001}:8001"    # adresse:port de l'hôte -> port du conteneur
+    environment:
+      ACTUALISER_HEURES: "${ACTUALISER_HEURES:-24}"
+      ACTUALISER_SECONDES: "${ACTUALISER_SECONDES:-}"     # essais : une actualisation toutes les N secondes
+      SANS_DONNEES: "${SANS_DONNEES:-0}"
+      API_CHANGE: "${API_CHANGE:-1}"
+      CHANGE_DUREE: "${CHANGE_DUREE:-3600}"
+      CHANGE_RETARD_ECHEC: "${CHANGE_RETARD_ECHEC:-300}"
+      ALERTE_URL: "${ALERTE_URL:-}"                    # webhook prévenu des pannes de l'API de change (voir .env.example)
+    volumes:
+      - donnees:/app/matieres_premieres/data           # téléchargements et fichiers préparés : gardés entre deux démarrages
+    init: true                                         # arrêt propre et ramassage des processus fils
+    restart: unless-stopped                            # redémarre après une panne ou un redémarrage de la machine
+    read_only: true                                    # le système de fichiers de l'image est en lecture seule...
+    tmpfs:
+      - /tmp                                           # ... sauf /tmp (en mémoire) et le volume de données
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL                                            # aucune capacité Linux : un serveur sur le port 8001 n'en a pas besoin
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8001/sante', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  donnees:
