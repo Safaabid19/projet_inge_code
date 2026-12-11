@@ -230,6 +230,21 @@ class TestDeploySansPython(unittest.TestCase):
         self.assertIn("python.org", r.stderr)                          # comment l'installer soi-même
         self.assertFalse(self.cible.exists())
 
+    def test_la_question_posee_dans_un_terminal(self):
+        # Vraie question lue dans un terminal : « script » (macOS, Linux) donne un pseudo-terminal à deploy.sh
+        script = shutil.which("script")
+        if script is None or sys.platform.startswith(("win", "cygwin", "msys")):
+            self.skipTest("commande « script » absente ou système sans pseudo-terminal")
+        e = {**os.environ, "PATH": self.path, "PORT_MP": str(port_libre()), "DEPLOY_RUN": str(self.dossier / "run"),
+             "PYTHON_PORTABLE_DIR": str(self.cible), "PYTHON_PORTABLE_CSV": str(self.csv), "PP_UNAME_S": "Linux", "PP_UNAME_M": "x86_64"}
+        commande = [script, "-q", "/dev/null", BASH, str(RACINE / "deploy.sh"), "--local", "--sans-donnees"]
+        if sys.platform.startswith("linux"):
+            commande = [script, "-q", "-c", f'{BASH} {RACINE / "deploy.sh"} --local --sans-donnees', "/dev/null"]
+        r = subprocess.run(commande, input="non\n", capture_output=True, text=True, env=e, timeout=60, encoding="utf-8", errors="replace")
+        self.assertIn("autorisez-vous le téléchargement de Python ? (oui/non)", r.stdout, sortie(r))
+        self.assertIn("Python n'est pas installé", r.stdout + r.stderr, sortie(r))
+        self.assertFalse(self.cible.exists())
+
     def test_reponse_non(self):
         r = self.deploy("--local", "--sans-donnees", DEPLOY_REPONSE="n")
         self.assertEqual(r.returncode, 1, sortie(r))
@@ -237,7 +252,7 @@ class TestDeploySansPython(unittest.TestCase):
         self.assertFalse(self.cible.exists())
 
     def test_reponse_oui_installe_puis_la_carte_demarre(self):
-        r = self.deploy("--local", "--sans-donnees", "--smoke", DEPLOY_REPONSE="o")
+        r = self.deploy("--local", "--sans-donnees", "--smoke", DEPLOY_REPONSE="oui")
         self.assertEqual(r.returncode, 0, sortie(r))
         self.assertIn("Python portable utilisé", r.stdout)
         self.assertIn("test de déploiement : RÉUSSI", r.stdout)
@@ -264,7 +279,7 @@ class TestDeploySansPython(unittest.TestCase):
         for commande in ("status", "stop"):
             r = self.deploy(commande, "--local")
             self.assertEqual(r.returncode, 0, sortie(r))
-            self.assertNotIn("(o/n)", r.stderr)
+            self.assertNotIn("(oui/non)", r.stderr)
         self.assertFalse(self.cible.exists())
 
     def test_lancer_mp_renvoie_vers_deploy(self):

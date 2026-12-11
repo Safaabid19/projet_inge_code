@@ -14,7 +14,7 @@
 #   --installer-python           sans Python ni Docker : installer Python portable sans poser la question (scripts, CI)
 #   --aide                       cette aide
 #
-# Sans Python ni Docker : en mode local, le script propose (question « o/n ») de télécharger un Python portable vérifié
+# Sans Python ni Docker : en mode local, le script propose (question « oui/non ») de télécharger un Python portable vérifié
 # dans .python/ (rien n'est installé ailleurs ; pour l'enlever, supprimer ce dossier). Voir config_user_no_python.md.
 #
 # Réglages (fichier .env, voir .env.example, ou variables du terminal) :
@@ -148,8 +148,8 @@ preparer_donnees() {
     || alerte "API de change indisponible : la carte affichera les prix en dollars seulement"
 }
 
-# Python à utiliser (variable PYTHON). S'il n'y en a aucun, propose le Python portable : question « o/n » dans un terminal,
-# ou --installer-python. Sans terminal et sans l'option, rien n'est téléchargé. DEPLOY_REPONSE (o/n) : pour les tests.
+# Python à utiliser (variable PYTHON). S'il n'y en a aucun, propose le Python portable : question « oui/non » dans un terminal,
+# ou --installer-python. Sans terminal et sans l'option, rien n'est téléchargé. DEPLOY_REPONSE (oui/non) : pour les tests.
 CONSEIL_PYTHON="pour installer Python vous-même : macOS : brew install python3, ou https://www.python.org/downloads/ ; Debian/Ubuntu : sudo apt install python3 ; Windows : https://www.python.org/downloads/"
 assurer_python() {
   local ligne version taille reponse docker=""
@@ -166,13 +166,14 @@ assurer_python() {
       [ -t 0 ] || echec 1 "Python 3.8 ou plus récent est introuvable.$docker Relancez dans un terminal pour répondre à la question, ou ajoutez --installer-python ; $CONSEIL_PYTHON"
       {
         echo "[deploy] Python 3.8 ou plus récent est introuvable sur cette machine.$docker"
-        echo "[deploy] Télécharger Python ${version%%+*} portable (environ $((taille / 1000000)) Mo, source officielle python-build-standalone, empreinte vérifiée)"
-        printf '%s' "[deploy] dans $PYTHON_PORTABLE_DIR ? Rien n'est installé ailleurs ; pour l'enlever, supprimez ce dossier. (o/n) "
+        echo "[deploy] Téléchargement prévu : Python ${version%%+*} portable (environ $((taille / 1000000)) Mo, source officielle python-build-standalone, empreinte vérifiée), dans $PYTHON_PORTABLE_DIR."
+        echo "[deploy] Rien n'est installé ailleurs ; pour l'enlever, supprimez ce dossier."
+        printf '%s' "[deploy] Python nécessaire au lancement de l'application, autorisez-vous le téléchargement de Python ? (oui/non) "
       } >&2
       read -r reponse || reponse=""
     fi
     case "$reponse" in
-      o|O|oui|Oui|OUI|y|Y|yes) ;;
+      o|O|oui|Oui|OUI) ;;
       *) echec 1 "Python n'est pas installé ; $CONSEIL_PYTHON" ;;
     esac
   fi
