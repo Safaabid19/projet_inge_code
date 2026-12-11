@@ -115,7 +115,8 @@ La même application tourne de deux façons :
 Vérifier les outils présents :
 
 ```bash
-git --version && bash --version && curl --version && python3 --version
+git --version && bash --version && curl --version
+python3 --version          # s'il est absent : voir « Sans Python installé » plus bas
 docker compose version     # seulement pour le mode Docker
 ```
 
@@ -335,7 +336,7 @@ cd matieres_premieres
 python3 -m unittest discover -s tests
 ```
 
-171 tests au 11/12/2026 (dont 1 ignoré sur une machine qui a Docker), qui incluent le Python portable.
+173 tests au 11/12/2026 (dont 1 ignoré sur une machine qui a Docker), qui incluent le Python portable.
 
 ## Autre projet : carte des conflits
 

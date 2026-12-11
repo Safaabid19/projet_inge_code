@@ -172,9 +172,11 @@ assurer_python() {
       } >&2
       read -r reponse || reponse=""
     fi
+    reponse=$(printf '%s' "$reponse" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:].')     # « Oui », « oui » ou « oui. » : même réponse
     case "$reponse" in
-      o|O|oui|Oui|OUI) ;;
-      *) echec 1 "Python n'est pas installé ; $CONSEIL_PYTHON" ;;
+      o|oui) ;;
+      n|non) echec 1 "Python n'est pas installé ; $CONSEIL_PYTHON" ;;
+      *) echec 1 "réponse non comprise (attendu : oui ou non), Python n'est pas installé ; $CONSEIL_PYTHON" ;;
     esac
   fi
   installer_python_portable || echec $? "installation de Python portable impossible (voir ci-dessus)"

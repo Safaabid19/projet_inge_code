@@ -120,6 +120,10 @@ installer_python_portable() {
     rm -rf "$tmp"; echo "Python portable : l'archive ne contient pas de Python qui fonctionne." >&2; return 4
   fi
   echo "$version" > "$tmp/VERSION"
+  # Ne supprime qu'une ancienne installation (fichier VERSION) ou un dossier nommé .python : jamais un autre dossier
+  if [ -e "$PYTHON_PORTABLE_DIR" ] && [ ! -f "$PYTHON_PORTABLE_DIR/VERSION" ] && [ "${PYTHON_PORTABLE_DIR##*/}" != .python ]; then
+    rm -rf "$tmp"; echo "Python portable : $PYTHON_PORTABLE_DIR existe et n'est pas une installation de Python portable ; il n'est pas supprimé." >&2; return 4
+  fi
   rm -rf "$PYTHON_PORTABLE_DIR" && mv "$tmp" "$PYTHON_PORTABLE_DIR" \
     || { rm -rf "$tmp"; echo "Python portable : installation impossible dans $PYTHON_PORTABLE_DIR." >&2; return 4; }
   echo "Python $version installé dans $PYTHON_PORTABLE_DIR (pour le retirer : supprimez ce dossier)." >&2

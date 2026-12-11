@@ -34,7 +34,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 
 | Fichier | Rôle |
 |---|---|
-| `lancer_mp.sh` | Point d'entrée : téléchargement, préparation, serveur local, ouverture de la carte |
+| `lancer_mp.sh` | Lancement local : téléchargement, préparation, serveur, ouverture de la carte. Il demande Python 3.8 ou plus récent ; sans Python, utiliser `bash deploy.sh` (à la racine), qui propose de l'installer |
 | `telecharger.sh` | Télécharge les trois sources dans `data/brut/` (`--force` pour tout retélécharger) |
 | `secours/` | Copies du fichier USGS et des prix mensuels de la Banque mondiale (CC BY 4.0), téléchargés le 18/11/2026, utilisées seulement si le téléchargement échoue (ou si le lien est introuvable) et qu'aucun fichier n'est présent |
 | `python/preparer.py` | Lit l'USGS et la Banque mondiale, choisit la bonne ligne de production, relie les noms de pays, calcule parts et rangs, puis écrit `data/mp.json` |
@@ -44,7 +44,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 | `pare_feu.sh` | Règles `ufw` pour n'ouvrir la carte qu'à un réseau précis (simulation par défaut) |
 | `nginx.conf` | Configuration nginx équivalente pour un serveur public (non testée) |
 | `carte_mp.html`, `carte_mp.css`, `carte_mp.js` | La page Leaflet, son style et son script (aucun script en ligne) |
-| `tests/` | 171 tests sans accès à Internet (au 9/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
+| `tests/` | 173 tests sans accès à Internet (au 9/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
 | `../Dockerfile`, `../compose.yaml`, `../.dockerignore`, `../docker/entrypoint.sh` | Mise en conteneur (voir « Docker » ci-dessous) |
 | `../outils.sh` | Fonctions communes : lecture de `.env`, prérequis, port libre, recherche de Python |
 | `data/` | Données téléchargées et préparées (ignorées par git) |

@@ -21,7 +21,6 @@ conflits
 restitution
 matieres_premieres/tests
 matieres_premieres/nginx.conf
-numiqo.numbers
 **/*.md
 
 # Python portable de la machine hôte : inutile dans l'image (elle a son propre Python)

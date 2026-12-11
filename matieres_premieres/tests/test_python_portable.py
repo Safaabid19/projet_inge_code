@@ -163,6 +163,14 @@ class TestPythonPortable(unittest.TestCase):
         r = self.bash("python_portable")
         self.assertEqual(r.returncode, 0, sortie(r))
 
+    def test_un_dossier_qui_n_est_pas_python_portable_n_est_jamais_supprime(self):
+        autre = self.dossier / "mes_documents"                         # ni « .python » ni fichier VERSION
+        autre.mkdir()
+        (autre / "important.txt").write_text("à garder", encoding="utf-8")
+        r = self.installer(PYTHON_PORTABLE_DIR=str(autre))
+        self.assertEqual(r.returncode, 4, sortie(r))
+        self.assertTrue((autre / "important.txt").exists())
+
     def test_autre_version_installee_n_est_pas_utilisee(self):
         r = self.installer()
         self.assertEqual(r.returncode, 0, sortie(r))
@@ -219,7 +227,6 @@ class TestDeploySansPython(unittest.TestCase):
         e = {**os.environ, "PATH": self.path, "PORT_MP": str(port_libre()), "DEPLOY_RUN": str(self.dossier / "run"),
              "PYTHON_PORTABLE_DIR": str(self.cible), "PYTHON_PORTABLE_CSV": str(self.csv),
              "PYTHON_PORTABLE_PROTO": "=https,file", "PP_UNAME_S": "Linux", "PP_UNAME_M": "x86_64", **env}
-        e.pop("DEPLOY_REPONSE", None) if "DEPLOY_REPONSE" not in env else None
         return subprocess.run([BASH, str(RACINE / "deploy.sh"), *args], capture_output=True, text=True, env=e,
                               stdin=subprocess.DEVNULL, timeout=120, encoding="utf-8", errors="replace")
 
@@ -243,6 +250,16 @@ class TestDeploySansPython(unittest.TestCase):
         r = subprocess.run(commande, input="non\n", capture_output=True, text=True, env=e, timeout=60, encoding="utf-8", errors="replace")
         self.assertIn("autorisez-vous le téléchargement de Python ? (oui/non)", r.stdout, sortie(r))
         self.assertIn("Python n'est pas installé", r.stdout + r.stderr, sortie(r))
+        self.assertFalse(self.cible.exists())
+
+    def test_reponse_oui_avec_espace_ou_majuscule_et_reponse_incomprise(self):
+        for reponse in ("oui ", " Oui.", "OUI"):
+            r = self.deploy("--local", "--sans-donnees", "--smoke", DEPLOY_REPONSE=reponse)
+            self.assertEqual(r.returncode, 0, f"{reponse!r}" + sortie(r))
+            shutil.rmtree(self.cible, ignore_errors=True)
+        r = self.deploy("--local", "--sans-donnees", DEPLOY_REPONSE="peut-etre")
+        self.assertEqual(r.returncode, 1, sortie(r))
+        self.assertIn("réponse non comprise", r.stderr)
         self.assertFalse(self.cible.exists())
 
     def test_reponse_non(self):

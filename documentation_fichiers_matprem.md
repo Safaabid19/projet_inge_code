@@ -44,6 +44,8 @@ Le projet a trois points d'entrée.
 
 ### 2.1 Lancement local : `bash lancer_mp.sh`
 
+> Ce script demande Python 3.8 ou plus récent. Sans Python, il renvoie vers `bash deploy.sh` (racine du projet), qui propose de télécharger un Python portable (voir le [README](README.md#sans-python-installé), section « Sans Python installé »). *Note ajoutée le 11/12/2026 ; le tableau ci-dessous décrit le fonctionnement des autres étapes.*
+
 | Étape | Ce qui se passe                                                                                                                                                                                                       | Entrée → sortie                                                                                           |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | 1      | `lancer_mp.sh` se place dans son propre dossier et fixe `PORT` (8001 par défaut, modifiable par variable d'environnement)                                                                                        | —                                                                                                          |
