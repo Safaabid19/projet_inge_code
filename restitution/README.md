@@ -1,6 +1,6 @@
 # Restitution : déploiement de la carte des matières premières
 
-État au 6 décembre 2026 (précédent : 11 novembre 2026), branche `romane-v2` (la v2 de Romane, plus le travail de déploiement). Objectif de la consigne : qu'on puisse faire `git clone`, `cd`, `./deploy.sh`, et que l'application soit accessible dans un navigateur sans autre étape.
+État au 11 décembre 2026 (précédent : 6 décembre), branche rendue **`main`** : la pull request n°1 (`romane-v2` → `main`) a été fusionnée le 11/12/2026 (commit `c46adc6`), après une CI entièrement verte (8 jobs, commit `a42f780`). Objectif de la consigne : qu'on puisse faire `git clone`, `cd`, `./deploy.sh`, et que l'application soit accessible dans un navigateur sans autre étape.
 
 Ce dossier rassemble **toute la documentation de ce travail**. Ce document est la vue d'ensemble ; le détail de chaque partie est dans le sous-dossier indiqué.
 
@@ -65,8 +65,8 @@ En pratique :
 
 ## Ce qui reste à faire
 
-1. **Fusionner `romane-v2` dans `main`** (pull request), sinon `git clone` puis `./deploy.sh` échouent pour le professeur.
-2. **Tests finaux** (section 8) : clonage propre, test par une personne extérieure, démonstration.
+1. ~~Fusionner `romane-v2` dans `main`~~ : **fait le 11/12/2026** (pull request n°1). Un clone propre sans `-b` reçoit bien `deploy.sh`, le Dockerfile et `compose.yaml` ; le test de déploiement en mode local y réussit (§73). Le mode Docker sur un clone propre n'a pas été rejoué (une autre copie occupait le nom du conteneur).
+2. **Tests finaux** (section 8) : clonage propre en mode Docker, test par une personne extérieure, démonstration.
 3. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56, dans 1-preparation sauf §49) et relancer la CI ; **valider** les descriptions de prix ([démarche](demarche_lexique_francais_anglais.md)) ; matières, unités et libellés sont faits, mais IATE n'a pas été consulté.
 4. **Points écrits mais jamais vérifiés** : `nginx.conf` (`nginx -t`) ; la règle `DOCKER-USER` ; le port occupé en mode Docker ; l'accès depuis un second ordinateur (un téléphone a été testé).
 5. **Décisions** : `numiqo.numbers` supprimé le 11/12/2026 (fichier sans lien avec le projet, décision de l'utilisatrice ; il reste dans l'historique Git) ; `journal.txt` remplacé par `data/journal.txt`, ignoré par Git (§62) ; `python/validation_llm.py` gardé pour plus tard (dépend de bibliothèques externes, lancé nulle part, plante à l'import sans `pydantic`) ; à décider : mise à jour des actions GitHub (avertissement Node.js 20).
