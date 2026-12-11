@@ -26,10 +26,107 @@ verifier_prerequis() {
   fi
 }
 
-# Python 3 : « python3 » sous macOS/Linux, parfois « python » sous Windows.
+# ------------------------------------------------------------------------------------------------ Python
+# Python portable : quand la machine n'a pas Python, une version fixée (python_portable.csv : adresse officielle
+# python-build-standalone et empreinte SHA-256) peut être installée dans .python/, à la racine du dépôt, et nulle part ailleurs.
+# Rien n'est extrait avant la vérification de l'empreinte. Voir config_user_no_python.md.
+# Variables réservées aux tests : PYTHON_PORTABLE_DIR, PYTHON_PORTABLE_CSV, PYTHON_PORTABLE_PROTO, PP_UNAME_S, PP_UNAME_M.
+RACINE_OUTILS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"    # dossier de outils.sh, quel que soit le dossier courant
+PYTHON_PORTABLE_DIR="${PYTHON_PORTABLE_DIR:-$RACINE_OUTILS/.python}"
+PYTHON_PORTABLE_CSV="${PYTHON_PORTABLE_CSV:-$RACINE_OUTILS/python_portable.csv}"
+
+# Le programme $1 est-il un Python 3.8 ou plus récent qui fonctionne ? (le faux « python3 » de macOS, qui propose
+# d'installer les outils Apple, échoue ici : on teste l'exécution, pas seulement la présence)
+python_valide() { "$1" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; }
+
+# « systeme,processeur » de cette machine, au format de python_portable.csv ; code 1 si non pris en charge
+plateforme_python() {
+  local s m
+  case "${PP_UNAME_S:-$(uname -s)}" in
+    Darwin) s=macos ;; Linux) s=linux ;; MINGW*|MSYS*|CYGWIN*) s=windows ;; *) return 1 ;;
+  esac
+  case "${PP_UNAME_M:-$(uname -m)}" in
+    x86_64|amd64) m=x86_64 ;; arm64|aarch64) m=aarch64 ;; *) return 1 ;;
+  esac
+  echo "$s,$m"
+}
+
+# Ligne de python_portable.csv pour cette machine (systeme,processeur,version,taille_octets,sha256,adresse)
+ligne_python_portable() {
+  local p
+  p=$(plateforme_python) || return 1
+  [ -f "$PYTHON_PORTABLE_CSV" ] || return 1
+  awk -F, -v p="$p" 'NR > 1 && $1 "," $2 == p { print; trouve = 1; exit } END { exit !trouve }' "$PYTHON_PORTABLE_CSV" | tr -d '\r'
+}
+
+# Chemin du Python portable s'il est installé, valide ET de la version attendue (fichier témoin VERSION), sinon code 1
+python_portable() {
+  local ligne version c
+  ligne=$(ligne_python_portable) || return 1
+  version=$(echo "$ligne" | cut -d, -f3)
+  [ "$(cat "$PYTHON_PORTABLE_DIR/VERSION" 2>/dev/null)" = "$version" ] || return 1
+  for c in "$PYTHON_PORTABLE_DIR/python/bin/python3" "$PYTHON_PORTABLE_DIR/python/python.exe"; do
+    if [ -x "$c" ] && python_valide "$c"; then echo "$c"; return 0; fi
+  done
+  return 1
+}
+
+# Empreinte SHA-256 d'un fichier, avec l'outil présent (Linux et Git Bash : sha256sum ; macOS : shasum ; sinon openssl)
+empreinte_sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | awk '{ print $NF }'
+  else return 1
+  fi
+}
+
+# Télécharge le Python portable de cette machine, vérifie son empreinte, l'installe dans .python/.
+# Codes : 0 installé · 1 machine non prise en charge · 4 téléchargement, empreinte ou installation en échec.
+# Installation atomique : extraction dans .python.tmp/, renommage en .python/ seulement si tout a réussi.
+installer_python_portable() {
+  local ligne version taille sha adresse archive tmp calcul c exe=""
+  if ! ligne=$(ligne_python_portable); then
+    echo "Python portable : système ou processeur non pris en charge ($(uname -s) $(uname -m))." >&2
+    return 1
+  fi
+  IFS=, read -r _ _ version taille sha adresse <<< "$ligne"
+  archive="$PYTHON_PORTABLE_DIR.tar.gz.part"
+  tmp="$PYTHON_PORTABLE_DIR.tmp"
+  rm -rf "$archive" "$tmp"                          # restes d'une installation interrompue
+  echo "Téléchargement de Python $version ($((taille / 1000000)) Mo) : $adresse" >&2
+  if ! curl -fL --proto "${PYTHON_PORTABLE_PROTO:-=https}" --tlsv1.2 --connect-timeout 10 --speed-limit 1000 --speed-time 30 \
+       --retry 2 -sS -o "$archive" "$adresse"; then
+    rm -f "$archive"; echo "Python portable : téléchargement impossible (vérifiez la connexion)." >&2; return 4
+  fi
+  calcul=$(empreinte_sha256 "$archive" | tr 'A-F' 'a-f') || calcul=""
+  if [ -z "$calcul" ] || [ "$calcul" != "$sha" ]; then
+    rm -f "$archive"
+    echo "Python portable : fichier refusé, empreinte SHA-256 différente de celle de python_portable.csv (attendue $sha, obtenue ${calcul:-impossible à calculer})." >&2
+    return 4
+  fi
+  # « tar -f - » : l'archive passe par l'entrée standard (sous Windows, « C:… » serait pris pour une machine distante)
+  if ! mkdir -p "$tmp" || ! tar -xzf - -C "$tmp" < "$archive"; then
+    rm -rf "$archive" "$tmp"; echo "Python portable : extraction impossible." >&2; return 4
+  fi
+  rm -f "$archive"
+  for c in "$tmp/python/bin/python3" "$tmp/python/python.exe"; do
+    if [ -x "$c" ] && python_valide "$c"; then exe=$c; break; fi
+  done
+  if [ -z "$exe" ]; then
+    rm -rf "$tmp"; echo "Python portable : l'archive ne contient pas de Python qui fonctionne." >&2; return 4
+  fi
+  echo "$version" > "$tmp/VERSION"
+  rm -rf "$PYTHON_PORTABLE_DIR" && mv "$tmp" "$PYTHON_PORTABLE_DIR" \
+    || { rm -rf "$tmp"; echo "Python portable : installation impossible dans $PYTHON_PORTABLE_DIR." >&2; return 4; }
+  echo "Python $version installé dans $PYTHON_PORTABLE_DIR (pour le retirer : supprimez ce dossier)." >&2
+}
+
+# Python à utiliser : d'abord le Python portable installé (.python/), puis « python3 » (macOS, Linux), puis « python » (Windows).
 trouver_python() {
+  local c
+  if c=$(python_portable); then echo "$c"; return 0; fi
   for c in python3 python; do
-    if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null; then
+    if command -v "$c" >/dev/null 2>&1 && python_valide "$c"; then
       echo "$c"; return 0
     fi
   done
