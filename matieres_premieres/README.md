@@ -44,7 +44,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 | `pare_feu.sh` | Règles `ufw` pour n'ouvrir la carte qu'à un réseau précis (simulation par défaut) |
 | `nginx.conf` | Configuration nginx équivalente pour un serveur public (non testée) |
 | `carte_mp.html`, `carte_mp.css`, `carte_mp.js` | La page Leaflet, son style et son script (aucun script en ligne) |
-| `tests/` | 169 tests sans accès à Internet (au 9/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
+| `tests/` | 170 tests sans accès à Internet (au 9/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
 | `../Dockerfile`, `../compose.yaml`, `../.dockerignore`, `../docker/entrypoint.sh` | Mise en conteneur (voir « Docker » ci-dessous) |
 | `../outils.sh` | Fonctions communes : lecture de `.env`, prérequis, port libre, recherche de Python |
 | `data/` | Données téléchargées et préparées (ignorées par git) |

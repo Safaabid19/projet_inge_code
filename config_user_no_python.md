@@ -1,6 +1,6 @@
 # Plan : lancer la carte quand l'utilisateur n'a pas Python
 
-Statut : **jalons 1 et 2 faits le 11/12/2026** (sources, détection, installation, question dans `deploy.sh`, tests hors réseau) ; jalons 3 (CI, conteneur Ubuntu) et 4 (documentation) à faire. Version 2 du 11 décembre 2026, relue contre le code (`deploy.sh`, `outils.sh`, `matieres_premieres/lancer_mp.sh`, `matieres_premieres/tests/test_deploy.py`, `.gitignore`, `.dockerignore`, workflow CI). Branche de travail : `python-portable` (`romane-v2` reste intacte jusqu'à la fusion).
+Statut : **jalons 1 à 3 faits le 11/12/2026** (sources, détection, installation, question dans `deploy.sh`, tests, conteneurs Ubuntu, job CI écrit mais pas encore exécuté sur GitHub) ; jalon 4 (documentation) à faire. Version 2 du 11 décembre 2026, relue contre le code (`deploy.sh`, `outils.sh`, `matieres_premieres/lancer_mp.sh`, `matieres_premieres/tests/test_deploy.py`, `.gitignore`, `.dockerignore`, workflow CI). Branche de travail : `python-portable` (`romane-v2` reste intacte jusqu'à la fusion).
 
 ## Objectif
 
@@ -111,11 +111,11 @@ Après chaque jalon : tests, commit sur `python-portable`, et **arrêt pour l'ac
 ## Hypothèses non vérifiées (à contrôler au jalon 1, sauf mention)
 
 - ~~Archives « install_only » en `.tar.gz`, avec empreintes publiées, pour les cinq combinaisons~~ : **vérifié le 11/12/2026** (publication `20261124`, Python 3.11.18, dépôt `astral-sh/python-build-standalone` ; l'ancien `indygreg/python-build-standalone` y renvoie). Empreintes identiques dans deux sources : celles calculées par GitHub et le fichier `SHA256SUMS` des auteurs. Tailles : 27 Mo (macOS) à 49 Mo (Linux, Windows).
-- Emplacement après extraction : `python/bin/python3` **vérifié sur macOS Apple le 11/12/2026** (vraie archive, test de l'utilisatrice) ; `python/python.exe` (Windows) et Linux à vérifier au jalon 3.
+- Emplacement après extraction : `python/bin/python3` **vérifié sur macOS Apple** (test de l'utilisatrice) **et Linux ARM64 et x86-64** (conteneurs, 11/12/2026) ; `python/python.exe` (Windows) à vérifier par la CI.
 - Place occupée après extraction.
 - `[ -t 0 ]` sous Git Bash (fenêtre mintty) : la question a été vérifiée dans un vrai terminal sur macOS seulement (jalon 2) ; Windows au jalon 3.
 - Pas de blocage Gatekeeper sur macOS pour un fichier téléchargé par `curl`, qui ne poserait pas l'attribut de quarantaine (de mémoire, non vérifié).
-- Absence de Python dans l'image `ubuntu:24.04` (jalon 3).
+- ~~Absence de Python dans l'image `ubuntu:24.04`~~ : **vérifié** le 11/12/2026 (ni `python3`, ni `python`, ni `curl` ; `tar`, `gzip`, `sha256sum` présents).
 - Présence de `tar` et d'un outil SHA-256 dans toutes les installations de Git Bash.
 
 ## Décisions (11/12/2026)
