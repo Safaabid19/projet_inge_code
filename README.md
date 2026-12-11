@@ -2,7 +2,6 @@
 
 Projet d'ingénierie DevOps : application web de visualisation de la répartition des matières premières stratégiques dans le monde, qui se déploie en une commande.
 
-
 ## Démarrage rapide
 
 ```bash
@@ -30,12 +29,9 @@ Le dépôt est **privé** : il faut y avoir accès (voir [Cloner le dépôt](#cl
 11. [Arrêter et redémarrer](#arrêter-et-redémarrer)
 12. [Résolution des erreurs fréquentes](#résolution-des-erreurs-fréquentes)
 
-
-
-## Objectif 
+## Objectif
 
 Pouvoir visualiser, pour chaque matière première stratégique sa production, ses **réserves** ainsi que la répartition de cette matière dans le monde. Egalement, l'évolution de son prix est affiché, en dollars et en euros.
-
 
 | Donnée                             | Source                                                                                                           | Licence                                                                                                     |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -44,35 +40,32 @@ Pouvoir visualiser, pour chaque matière première stratégique sa production, s
 | Frontières des pays                | [Natural Earth](https://www.naturalearthdata.com/)                                                                | Domaine public                                                                                              |
 | Taux EUR/USD                        | [Frankfurter](https://frankfurter.dev), API de backup : Banque centrale européenne                              | sans clé d'API                                                                                             |
 
-
-
 ## Architecture de l'application
 
 ![Architecture applicative : pipeline de données, des sources à la carte](docs/schema-architecture.svg)
 
-*Lecture : extraction = récupérer les données ; chargement = les importer ; nettoyage = les rendre cohérentes ; transformation = les calculer et les structurer ; exposition = les rendre accessibles via le frontend.*
 
 - **Chaîne de données** : `telecharger.sh` (Bash, curl) → `data/brut/` → `preparer.py` → `data/mp.json`, servi par `serveur.py` sur le port 8001.
 - **Frontend** : une page statique HTML, CSS et JavaScript, sans framework ; Leaflet est servi par l'application, sans fond de carte externe.
 - **Backend** : un serveur Python à liste blanche de chemins (tout le reste répond 404), GET et HEAD seulement, en-têtes de sécurité ; `/sante` donne son état.
 - **API de change** : appelée par le serveur (au plus une fois par heure), jamais par le navigateur.
-- **Un code, deux modes** : conteneur Docker ou processus local.
+- **Mode de lancement de l'application :**
 
-|               | Mode Docker                                    | Mode local                       |
-| ------------- | ---------------------------------------------- | -------------------------------- |
+|               | Mode Docker                                     | Mode local                        |
+| ------------- | ----------------------------------------------- | --------------------------------- |
 | Serveur       | conteneur (non root, système en lecture seule) | processus Python en arrière-plan |
-| Données       | volume Docker `donnees`                        | `matieres_premieres/data/`       |
-| Actualisation | toutes les 24 h (`ACTUALISER_HEURES`)          | aucune                           |
-| Journal       | `docker compose logs`                          | `.run/serveur.log`               |
+| Données      | volume Docker `donnees`                       | `matieres_premieres/data/`      |
+| Actualisation | toutes les 24 h (`ACTUALISER_HEURES`)         | aucune                            |
+| Journal       | `docker compose logs`                         | `.run/serveur.log`              |
 
-| Fichier ou dossier                                 | Rôle                                 |
-| -------------------------------------------------- | ------------------------------------ |
-| `deploy.sh`, `outils.sh`                           | déploiement en une commande          |
-| `Dockerfile`, `compose.yaml`, `docker/`            | mise en conteneur                    |
+| Fichier ou dossier                                     | Rôle                                   |
+| ------------------------------------------------------ | --------------------------------------- |
+| `deploy.sh`, `outils.sh`                           | déploiement en une commande            |
+| `Dockerfile`, `compose.yaml`, `docker/`          | mise en conteneur                       |
 | `matieres_premieres/telecharger.sh`, `python/`     | téléchargement, préparation, serveur |
-| `matieres_premieres/carte_mp.*`, `vendor/leaflet/` | la page                              |
-| `matieres_premieres/tests/`                        | tests automatiques                   |
-| `.github/workflows/`                               | intégration continue                 |
+| `matieres_premieres/carte_mp.*`, `vendor/leaflet/` | la page                                 |
+| `matieres_premieres/tests/`                          | tests automatiques                      |
+| `.github/workflows/`                                 | intégration continue                   |
 
 ## Technologies
 
@@ -86,13 +79,13 @@ Pouvoir visualiser, pour chaque matière première stratégique sa production, s
 
 ## Prérequis
 
-| Pour                     | Il faut                                                                                                                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloner                   | `git` et un accès au dépôt privé                                                                                                         |
+| Pour                     | Il faut                                                                                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cloner                   | `git` (ou, sans git, le zip du dépôt) et un accès au dépôt privé                                                                                                           |
 | Mode local               | `bash`, `curl`, Python 3.8 ou plus récent ; sans Python, `deploy.sh` propose de [télécharger un Python portable](#sans-python-installé) |
-| Mode Docker (facultatif) | Docker démarré, avec `docker compose`                                                                                                    |
-| Premier lancement        | une connexion Internet                                                                                                                   |
-| Réseau                   | le port 8001 libre (modifiable avec `PORT_MP`)                                                                                           |
+| Mode Docker (facultatif) | Docker démarré, avec `docker compose`                                                                                                        |
+| Premier lancement        | une connexion Internet                                                                                                                           |
+| Réseau                  | le port 8001 libre (modifiable avec `PORT_MP`)                                                                                                 |
 
 Vérifier les outils présents :
 
@@ -102,7 +95,8 @@ python3 --version          # absent : voir « Sans Python installé »
 docker compose version     # mode Docker seulement
 ```
 
-**Testé** : macOS 15.5 (Apple Silicon) les 28 et 29/11/2026 ; **GitHub Actions le 11/12/2026 sur Linux, macOS et Windows (Git Bash)**, Python 3.11 et Docker, 8 jobs verts sur le commit `a42f780` ([workflow](.github/workflows/carte-matieres-premieres.yml)) ; clone propre de `main` en mode local le 11/12/2026. **Non testé** : macOS Intel, un second ordinateur.
+**Testé** : macOS 15.5 (Apple Silicon) les 28 et 29/11/2026 ; **GitHub Actions le 11/12/2026 sur Linux, macOS et Windows (Git Bash)**, Python 3.11 et Docker, 8 jobs verts sur le commit `a42f780` ([workflow](.github/workflows/carte-matieres-premieres.yml)) ; clone propre de `main` en mode local le 11/12/2026. 
+
 
 ## Cloner le dépôt
 
@@ -113,6 +107,8 @@ docker compose version     # mode Docker seulement
 git clone https://github.com/romanecrmld/projet_ingenieurie_code.git
 cd projet_ingenieurie_code
 ```
+
+**Sans git** : sur la page GitHub du dépôt (connecté avec un compte qui y a accès), cliquer sur **Code** puis **Download ZIP**, décompresser l'archive, entrer dans le dossier obtenu, puis lancer `./deploy.sh` (ou `bash deploy.sh` si le droit d'exécution manque).
 
 ## Procédure de déploiement
 
@@ -125,6 +121,8 @@ Au premier lancement en mode Docker, l'image est construite puis les données so
 **Contrôler un déploiement** : `./deploy.sh --smoke` démarre la carte, vérifie 12 réponses HTTP (10 avec `--sans-donnees`), puis **l'arrête**. La dernière ligne attendue est `[deploy] test de déploiement : RÉUSSI`.
 
 **Un seul exemplaire à la fois en mode Docker** : le nom du conteneur et le port 8001 sont fixes. Pour tester une seconde copie, arrêter la première (`./deploy.sh stop`) ou utiliser le mode local sur un autre port (`PORT_MP=8012 ./deploy.sh --local`).
+
+
 
 ## Le script deploy.sh
 
@@ -178,7 +176,8 @@ Python nécessaire au lancement de l'application, autorisez-vous le télécharge
 - Systèmes pris en charge : macOS (Apple et Intel), Linux (x86-64 et ARM64), Windows (Git Bash, x86-64).
 - Avec un zip téléchargé depuis GitHub, le droit d'exécution est perdu : lancer `bash deploy.sh`.
 
-Vérifié le 11/12/2026 : installation réelle sur macOS (Apple), dans deux conteneurs Ubuntu sans Python (ARM64 et x86-64) et par la CI GitHub sur Linux, macOS et Windows (exécution 48733217304). Non vérifié : macOS Intel. Détail : [restitution](restitution/1-preparation/README.md) (§64 à §69) et [plan](config_user_no_python.md).
+Vérifié le 11/12/2026 : installation réelle sur macOS (Apple), dans deux conteneurs Ubuntu sans Python (ARM64 et x86-64) et par la CI GitHub sur Linux, macOS et Windows (exécution 48733217304).
+
 
 ### Deux comportements à connaître
 
@@ -189,14 +188,14 @@ Vérifié le 11/12/2026 : installation réelle sur macOS (Apple), dans deux cont
 
 À placer dans `.env` (copie de [.env.example](.env.example), ignorée par git) ou devant la commande : `PORT_MP=8011 ./deploy.sh`. Format `NOM=valeur`, sans guillemets et **sans commentaire à la suite**. Aucune clé d'API n'est nécessaire et rien n'est envoyé au navigateur.
 
-| Variable            | Défaut      | Rôle                                                    | Mode     |
-| ------------------- | ----------- | ------------------------------------------------------- | -------- |
-| `PORT_MP`           | `8001`      | port de la carte sur la machine                         | les deux |
-| `HOTE`              | `127.0.0.1` | adresse d'écoute ; `0.0.0.0` ouvre au réseau            | les deux |
-| `SANS_DONNEES`      | `0`         | `1` : ne rien télécharger                               | les deux |
-| `API_CHANGE`        | `1`         | `0` : pas d'appel à l'API de change, prix en dollars    | les deux |
-| `ALERTE_URL`        | vide        | adresse prévenue quand l'API de change tombe ou revient | les deux |
-| `ACTUALISER_HEURES` | `24`        | heures entre deux téléchargements (`0` : jamais)        | Docker   |
+| Variable              | Défaut       | Rôle                                                    | Mode     |
+| --------------------- | ------------- | -------------------------------------------------------- | -------- |
+| `PORT_MP`           | `8001`      | port de la carte sur la machine                          | les deux |
+| `HOTE`              | `127.0.0.1` | adresse d'écoute ; `0.0.0.0` ouvre au réseau         | les deux |
+| `SANS_DONNEES`      | `0`         | `1` : ne rien télécharger                            | les deux |
+| `API_CHANGE`        | `1`         | `0` : pas d'appel à l'API de change, prix en dollars  | les deux |
+| `ALERTE_URL`        | vide          | adresse prévenue quand l'API de change tombe ou revient | les deux |
+| `ACTUALISER_HEURES` | `24`        | heures entre deux téléchargements (`0` : jamais)     | Docker   |
 
 Autres réglages, détaillés dans `.env.example` : `ADRESSE` (autre nom de `HOTE` en mode local), `CHANGE_DUREE` (3600 s) et `CHANGE_RETARD_ECHEC` (300 s), `CHANGE_API_URL` et `CHANGE_SECOURS_URL` (mode local seulement), `ACTUALISER_SECONDES`. `DEPLOY_RUN`, `DEPLOY_ENV`, `USGS_URL`, `PAYS_URL` et `PAGE_WB_URL` servent aux tests.
 
@@ -204,24 +203,25 @@ Autres réglages, détaillés dans `.env.example` : `ADRESSE` (autre nom de `HOT
 
 **Par défaut, la carte n'est visible que depuis l'ordinateur qui la lance** (`127.0.0.1`).
 
-| Port ou destination                                                                      | Sens            | Usage          |
-| ---------------------------------------------------------------------------------------- | --------------- | -------------- |
-| 8001/tcp (`PORT_MP`)                                                                     | entrant         | la carte       |
-| `sciencebase.gov`, `worldbank.org`, `thedocs.worldbank.org`, `raw.githubusercontent.com` | sortant (HTTPS) | données        |
-| `api.frankfurter.dev`, `data-api.ecb.europa.eu`                                          | sortant (HTTPS) | taux de change |
+| Port ou destination                                                                              | Sens            | Usage          |
+| ------------------------------------------------------------------------------------------------ | --------------- | -------------- |
+| 8001/tcp (`PORT_MP`)                                                                           | entrant         | la carte       |
+| `sciencebase.gov`, `worldbank.org`, `thedocs.worldbank.org`, `raw.githubusercontent.com` | sortant (HTTPS) | données       |
+| `api.frankfurter.dev`, `data-api.ecb.europa.eu`                                              | sortant (HTTPS) | taux de change |
 
 - **Ouvrir au réseau local** : `HOTE=0.0.0.0 ./deploy.sh restart` (ajouter `--local` si la carte tourne en mode local). Refermer : `./deploy.sh restart` sans `HOTE`.
 - **Pare-feu Linux (`ufw`)** : `sudo ./matieres_premieres/pare_feu.sh --reseau 192.168.1.0/24 --appliquer` ouvre la carte à ce seul réseau ; sans `--appliquer`, le script affiche les commandes sans rien changer ; `--retirer` enlève la règle.
 - **Limites** : les ports publiés par Docker contournent `ufw` ; le serveur n'a pas de HTTPS (modèle `nginx.conf` fourni, jamais exécuté). Détails : [guide réseau](restitution/5-reseau-permissions/guide-reseau.md).
 
-**Vérifié** : l'adresse réseau ne répond pas par défaut et répond avec `HOTE=0.0.0.0`, en mode local et Docker (macOS les 28 et 29/11/2026, Linux par la CI le 11/12/2026) ; accès depuis un téléphone le 14/11/2026 ([compte rendu](restitution/test_deploiement_autre_ordinateur.md)). **Non rejoué** : `--appliquer` sur un vrai serveur ([test](restitution/test_pare_feu.md)).
+**Vérifié** : l'adresse réseau ne répond pas par défaut et répond avec `HOTE=0.0.0.0`, en mode local et Docker (macOS les 28 et 29/11/2026, Linux par la CI le 11/12/2026) ; accès depuis un téléphone le 14/11/2026 ([compte rendu](restitution/test_deploiement_autre_ordinateur.md)). 
+
 
 ## Accéder à l'application
 
-| Depuis                                    | Adresse                                                    |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| l'ordinateur qui héberge la carte         | [http://localhost:8001/](http://localhost:8001/)           |
-| un autre poste, après ouverture au réseau | `http://<adresse-de-la-machine>:8001/`                     |
+| Depuis                                      | Adresse                                                   |
+| ------------------------------------------- | --------------------------------------------------------- |
+| l'ordinateur qui héberge la carte          | [http://localhost:8001/](http://localhost:8001/)           |
+| un autre poste, après ouverture au réseau | `http://<adresse-de-la-machine>:8001/`                  |
 | contrôle de santé                         | [http://localhost:8001/sante](http://localhost:8001/sante) |
 
 `/sante` renvoie un JSON : statut, fichiers présents, date du dernier téléchargement de chaque source et état de l'API de change.
@@ -244,17 +244,17 @@ En Docker, le réglage `restart: unless-stopped` de `compose.yaml` demande à Do
 
 ## Résolution des erreurs fréquentes
 
-| Message ou symptôme | Cause | Solution |
-| --- | --- | --- |
-| `permission denied: ./deploy.sh` | droit d'exécution perdu (zip) | `bash deploy.sh`, ou `chmod +x deploy.sh` |
-| `could not read Username for 'https://github.com'` | dépôt privé, pas d'identifiants | obtenir l'accès, puis `gh auth login` |
-| `.env est lisible par tous les utilisateurs` | droits trop ouverts | `chmod 600 .env` |
-| `option inconnue` ou `PORT_MP doit être un nombre` (code 2) | option mal écrite, commentaire à la suite dans `.env` | `./deploy.sh --aide` ; mettre le commentaire sur sa propre ligne |
-| `le port 8001 est déjà utilisé` (code 3), `bind: address already in use` ou `container name already in use` (Docker) | un autre programme ou une autre copie occupe le port ou le nom | `lsof -nP -iTCP:8001 -sTCP:LISTEN` ; `./deploy.sh stop` dans l'autre copie ; ou `PORT_MP=8011 ./deploy.sh --local` |
-| `Docker n'est pas disponible` (code 1) | `--docker` demandé, Docker absent ou arrêté | démarrer Docker, ou `--local` ; sans option, la carte démarre en local |
-| `Python 3.8 ou plus récent est introuvable` (code 1) ; `empreinte SHA-256 différente` (code 4) | ni Python ni Docker, question refusée ; archive abîmée | répondre `oui` ou `--installer-python` ; sinon installer Python ; relancer |
-| `ÉCHEC : usgs_mcs2026.csv` puis `copie de secours du dépôt utilisée` ; `données de base absentes` (code 4) | le site USGS refuse parfois (403 le 28/11/2026) ; pas de connexion au premier lancement | rien pour l'USGS (copie du 18/11/2026) ; sinon rétablir la connexion et relancer |
-| `API de change indisponible` ; « Données indisponibles » ; autre échec (code 4) | API injoignable ; préparation pas terminée ou en échec | prix en dollars seulement, nouvel essai plus tard ; « Réessayer » ; sinon `./deploy.sh logs` |
+| Message ou symptôme                                                                                                          | Cause                                                                                   | Solution                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `permission denied: ./deploy.sh`                                                                                            | droit d'exécution perdu (zip)                                                          | `bash deploy.sh`, ou `chmod +x deploy.sh`                                                                            |
+| `could not read Username for 'https://github.com'`                                                                          | dépôt privé, pas d'identifiants                                                      | obtenir l'accès, puis `gh auth login`                                                                                 |
+| `.env est lisible par tous les utilisateurs`                                                                                | droits trop ouverts                                                                     | `chmod 600 .env`                                                                                                       |
+| `option inconnue` ou `PORT_MP doit être un nombre` (code 2)                                                              | option mal écrite, commentaire à la suite dans `.env`                               | `./deploy.sh --aide` ; mettre le commentaire sur sa propre ligne                                                       |
+| `le port 8001 est déjà utilisé` (code 3), `bind: address already in use` ou `container name already in use` (Docker) | un autre programme ou une autre copie occupe le port ou le nom                          | `lsof -nP -iTCP:8001 -sTCP:LISTEN` ; `./deploy.sh stop` dans l'autre copie ; ou `PORT_MP=8011 ./deploy.sh --local` |
+| `Docker n'est pas disponible` (code 1)                                                                                      | `--docker` demandé, Docker absent ou arrêté                                        | démarrer Docker, ou `--local` ; sans option, la carte démarre en local                                               |
+| `Python 3.8 ou plus récent est introuvable` (code 1) ; `empreinte SHA-256 différente` (code 4)                          | ni Python ni Docker, question refusée ; archive abîmée                               | répondre `oui` ou `--installer-python` ; sinon installer Python ; relancer                                          |
+| `ÉCHEC : usgs_mcs2026.csv` puis `copie de secours du dépôt utilisée` ; `données de base absentes` (code 4)         | le site USGS refuse parfois (403 le 28/11/2026) ; pas de connexion au premier lancement | rien pour l'USGS (copie du 18/11/2026) ; sinon rétablir la connexion et relancer                                        |
+| `API de change indisponible` ; « Données indisponibles » ; autre échec (code 4)                                         | API injoignable ; préparation pas terminée ou en échec                               | prix en dollars seulement, nouvel essai plus tard ; « Réessayer » ; sinon `./deploy.sh logs`                        |
 
 ## Lancer les tests
 
