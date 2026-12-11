@@ -8,7 +8,9 @@ import io
 import os
 import re
 import shutil
+import socket
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -159,6 +161,108 @@ class TestPythonPortable(unittest.TestCase):
         r = self.bash("trouver_python", PATH=chemin)
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("introuvable", r.stderr)
+
+
+def port_libre():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+@unittest.skipIf(BASH is None or CURL is None or TAR is None, "bash, curl ou tar absent")
+class TestDeploySansPython(unittest.TestCase):
+    """deploy.sh sur une machine « sans Python » : de faux python3 et python qui échouent sont placés en tête du PATH.
+    Le « Python portable » installé est un petit script qui relance le Python des tests : la carte démarre vraiment."""
+
+    def setUp(self):
+        self.dossier = Path(tempfile.mkdtemp())
+        self.cible = self.dossier / ".python"
+        faux = self.dossier / "faux"
+        faux.mkdir()
+        for nom in ("python3", "python"):
+            (faux / nom).write_text(PYTHON_EN_PANNE, encoding="utf-8")
+            (faux / nom).chmod(0o755)
+        self.path = f"{faux.as_posix()}{os.pathsep}{os.environ.get('PATH', '')}"
+        archive = self.dossier / "paquet.tar.gz"
+        relais = f'#!/bin/sh\nexec "{Path(sys.executable).as_posix()}" "$@"\n'
+        empreinte = faux_paquet(archive, relais)
+        self.csv = self.dossier / "python_portable.csv"
+        self.csv.write_text("systeme,processeur,version,taille_octets,sha256,adresse\n"
+                            f"linux,x86_64,3.11.18+test,27000000,{empreinte},{archive.as_uri()}\n", encoding="utf-8")
+
+    def tearDown(self):
+        shutil.rmtree(self.dossier, ignore_errors=True)
+
+    def deploy(self, *args, **env):
+        e = {**os.environ, "PATH": self.path, "PORT_MP": str(port_libre()), "DEPLOY_RUN": str(self.dossier / "run"),
+             "PYTHON_PORTABLE_DIR": str(self.cible), "PYTHON_PORTABLE_CSV": str(self.csv),
+             "PYTHON_PORTABLE_PROTO": "=https,file", "PP_UNAME_S": "Linux", "PP_UNAME_M": "x86_64", **env}
+        e.pop("DEPLOY_REPONSE", None) if "DEPLOY_REPONSE" not in env else None
+        return subprocess.run([BASH, str(RACINE / "deploy.sh"), *args], capture_output=True, text=True, env=e,
+                              stdin=subprocess.DEVNULL, timeout=120, encoding="utf-8", errors="replace")
+
+    def test_sans_terminal_ni_option_rien_n_est_telecharge(self):
+        r = self.deploy("--local", "--sans-donnees")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("--installer-python", r.stderr)
+        self.assertIn("python.org", r.stderr)                          # comment l'installer soi-même
+        self.assertFalse(self.cible.exists())
+
+    def test_reponse_non(self):
+        r = self.deploy("--local", "--sans-donnees", DEPLOY_REPONSE="n")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertIn("Python n'est pas installé", r.stderr)
+        self.assertFalse(self.cible.exists())
+
+    def test_reponse_oui_installe_puis_la_carte_demarre(self):
+        r = self.deploy("--local", "--sans-donnees", "--smoke", DEPLOY_REPONSE="o")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("Python portable utilisé", r.stdout)
+        self.assertIn("test de déploiement : RÉUSSI", r.stdout)
+        self.assertTrue((self.cible / "VERSION").exists())
+
+    def test_option_installer_python(self):
+        r = self.deploy("--local", "--sans-donnees", "--smoke", "--installer-python")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((self.cible / "VERSION").exists())
+
+    def test_deuxieme_lancement_sans_question(self):
+        self.assertEqual(self.deploy("--local", "--sans-donnees", "--smoke", "--installer-python").returncode, 0)
+        r = self.deploy("--local", "--sans-donnees", "--smoke")     # pas de terminal, pas d'option : le Python portable suffit
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("Téléchargement de Python", r.stderr)
+
+    def test_mauvaise_empreinte_code_4(self):
+        lignes = self.csv.read_text(encoding="utf-8").splitlines()
+        champs = lignes[1].split(",")
+        champs[4] = "0" * 64
+        self.csv.write_text(lignes[0] + "\n" + ",".join(champs) + "\n", encoding="utf-8")
+        r = self.deploy("--local", "--sans-donnees", "--installer-python")
+        self.assertEqual(r.returncode, 4, r.stderr)
+        self.assertFalse(self.cible.exists())
+
+    def test_status_et_stop_ne_posent_pas_la_question(self):
+        for commande in ("status", "stop"):
+            r = self.deploy(commande, "--local")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertNotIn("(o/n)", r.stderr)
+        self.assertFalse(self.cible.exists())
+
+    def test_lancer_mp_renvoie_vers_deploy(self):
+        e = {**os.environ, "PATH": self.path, "PYTHON_PORTABLE_DIR": str(self.cible), "PYTHON_PORTABLE_CSV": str(self.csv)}
+        r = subprocess.run([BASH, str(RACINE / "matieres_premieres" / "lancer_mp.sh")], capture_output=True, text=True,
+                           env=e, stdin=subprocess.DEVNULL, timeout=60, encoding="utf-8", errors="replace")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("bash deploy.sh", r.stderr)
+
+
+class TestFichiersIgnores(unittest.TestCase):
+    def test_python_portable_hors_de_git_et_de_l_image(self):
+        for fichier in (".gitignore", ".dockerignore"):
+            contenu = (RACINE / fichier).read_text(encoding="utf-8")
+            self.assertRegex(contenu, r"(?m)^\.python/?$", fichier)
 
 
 if __name__ == "__main__":

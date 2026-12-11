@@ -11,12 +11,17 @@
 #   --docker | --local           forcer le mode (par défaut : Docker si installé ET démarré, sinon local)
 #   --smoke                      test de déploiement : démarre, vérifie les réponses (code de sortie 0 si tout va bien), arrête
 #   --sans-donnees               ne rien télécharger (démonstration hors ligne, tests)
+#   --installer-python           sans Python ni Docker : installer Python portable sans poser la question (scripts, CI)
 #   --aide                       cette aide
+#
+# Sans Python ni Docker : en mode local, le script propose (question « o/n ») de télécharger un Python portable vérifié
+# dans .python/ (rien n'est installé ailleurs ; pour l'enlever, supprimer ce dossier). Voir config_user_no_python.md.
 #
 # Réglages (fichier .env, voir .env.example, ou variables du terminal) :
 #   PORT_MP (8001)   HOTE ou ADRESSE (127.0.0.1 : cet ordinateur seulement ; 0.0.0.0 : tout le réseau)   API_CHANGE (1)
 #
-# Codes de sortie : 0 succès · 1 prérequis manquant · 2 mauvaise utilisation · 3 port occupé · 4 échec du démarrage ou d'un contrôle
+# Codes de sortie : 0 succès · 1 prérequis manquant (dont Python refusé) · 2 mauvaise utilisation · 3 port occupé
+#                  · 4 échec du démarrage, d'un contrôle ou de l'installation de Python portable
 set -euo pipefail
 
 RACINE="$(cd "$(dirname "$0")" && pwd)"
@@ -28,6 +33,7 @@ charger_env "$RACINE"
 COMMANDE=start
 MODE=auto
 SMOKE=0
+INSTALLER_PYTHON=0
 SANS_DONNEES=${SANS_DONNEES:-0}
 PORT=${PORT_MP:-8001}
 ADRESSE_LOCALE=${ADRESSE:-${HOTE:-127.0.0.1}}
@@ -51,6 +57,7 @@ for arg in "$@"; do
     --local) MODE=local ;;
     --smoke) SMOKE=1 ;;
     --sans-donnees) SANS_DONNEES=1 ;;
+    --installer-python) INSTALLER_PYTHON=1 ;;
     -h|--aide|--help) aide; exit 0 ;;
     *) echo "[deploy] option inconnue : $arg" >&2; aide >&2; exit 2 ;;
   esac
@@ -141,9 +148,42 @@ preparer_donnees() {
     || alerte "API de change indisponible : la carte affichera les prix en dollars seulement"
 }
 
+# Python à utiliser (variable PYTHON). S'il n'y en a aucun, propose le Python portable : question « o/n » dans un terminal,
+# ou --installer-python. Sans terminal et sans l'option, rien n'est téléchargé. DEPLOY_REPONSE (o/n) : pour les tests.
+CONSEIL_PYTHON="pour installer Python vous-même : macOS : brew install python3, ou https://www.python.org/downloads/ ; Debian/Ubuntu : sudo apt install python3 ; Windows : https://www.python.org/downloads/"
+assurer_python() {
+  local ligne version taille reponse docker=""
+  if PYTHON=$(trouver_python 2>/dev/null); then return 0; fi
+  if command -v docker >/dev/null 2>&1 && ! docker_disponible; then
+    docker=" Docker est installé mais pas démarré : vous pouvez aussi le démarrer, puis relancer ./deploy.sh."
+  fi
+  ligne=$(ligne_python_portable) \
+    || echec 1 "Python 3.8 ou plus récent est introuvable, et aucun Python portable n'est prévu pour ce système ($(uname -s) $(uname -m)) : $CONSEIL_PYTHON"
+  IFS=, read -r _ _ version taille _ _ <<< "$ligne"
+  if [ "$INSTALLER_PYTHON" != 1 ]; then
+    reponse=${DEPLOY_REPONSE:-}
+    if [ -z "$reponse" ]; then
+      [ -t 0 ] || echec 1 "Python 3.8 ou plus récent est introuvable.$docker Relancez dans un terminal pour répondre à la question, ou ajoutez --installer-python ; $CONSEIL_PYTHON"
+      {
+        echo "[deploy] Python 3.8 ou plus récent est introuvable sur cette machine.$docker"
+        echo "[deploy] Télécharger Python ${version%%+*} portable (environ $((taille / 1000000)) Mo, source officielle python-build-standalone, empreinte vérifiée)"
+        printf '%s' "[deploy] dans $PYTHON_PORTABLE_DIR ? Rien n'est installé ailleurs ; pour l'enlever, supprimez ce dossier. (o/n) "
+      } >&2
+      read -r reponse || reponse=""
+    fi
+    case "$reponse" in
+      o|O|oui|Oui|OUI|y|Y|yes) ;;
+      *) echec 1 "Python n'est pas installé ; $CONSEIL_PYTHON" ;;
+    esac
+  fi
+  installer_python_portable || echec $? "installation de Python portable impossible (voir ci-dessus)"
+  PYTHON=$(trouver_python) || echec 4 "Python portable installé mais introuvable"
+  info "Python portable utilisé : $PYTHON"
+}
+
 local_demarrer() {
   verifier_prerequis curl
-  PYTHON=$(trouver_python)
+  assurer_python
   if local_actif; then info "déjà démarrée (processus $(pid_local)) : http://localhost:$PORT/"; return 0; fi
   port_occupe "$PORT" && echec 3 "le port $PORT est déjà utilisé. Libérez-le ou choisissez-en un autre : PORT_MP=8011 ./deploy.sh"
   preparer_dependances

@@ -7,7 +7,9 @@ cd "$(dirname "$0")"
 . ../outils.sh
 charger_env ..
 verifier_prerequis curl
-PYTHON=$(trouver_python)
+# Sans Python : c'est deploy.sh (point d'entrée officiel) qui propose d'installer un Python portable
+PYTHON=$(trouver_python 2>/dev/null) \
+  || { echo "Python 3.8 ou plus récent introuvable : lancez « bash deploy.sh » depuis la racine du projet, qui propose de l'installer." >&2; exit 1; }
 PORT=${PORT_MP:-${PORT:-8001}}
 URL="http://localhost:$PORT/carte_mp.html"
 
