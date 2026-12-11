@@ -181,3 +181,10 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Pourquoi** : jalon 3 de [config_user_no_python.md](../../config_user_no_python.md) : vérifier sur une vraie machine sans Python, et sur les trois systèmes.
 - **Vérifié** (11/12/2026) : image Ubuntu sans `python3`, `python` ni `curl` ; conteneur ARM64 : archive `aarch64-unknown-linux-gnu` (49 Mo) installée, test de déploiement RÉUSSI (10 contrôles) ; conteneur x86-64 (émulé) : archive `x86_64-unknown-linux-gnu` installée, préparation des données (75 matières), API de change (73 mois) et 12 contrôles, test RÉUSSI ; `python/bin/python3` confirmé sous Linux ; workflow lu correctement par un analyseur YAML (Ruby) ; 170 tests OK (1 ignoré).
 - **Non vérifié** : le job `sans-python` n'a jamais tourné sur GitHub (rien n'est poussé) ; Windows (faux Python dans Git Bash, `python.exe`, `tar`) dépend entièrement de ce job ; macOS Intel.
+
+### 68. Première CI de `python-portable` : Windows en échec sur les tests, corrigé (11 décembre 2026)
+- **Résultat de la CI** (exécution 48727149757, commit `ef83131`, lue avec `gh run view`) : `sans Python` réussi sur Linux, macOS **et Windows** (vraie archive téléchargée, vérifiée, installée, carte démarrée) ; `tests` réussi sur Linux et macOS ; **`tests (windows-latest)` en échec** : 6 tests du Python portable (code 4, « empreinte SHA-256 différente », obtenue `\e708…` pour attendue `e708…`) ; jobs Docker non lancés (ils attendent `tests`).
+- **Cause** : `sha256sum` ajoute un « \ » devant l'empreinte quand le nom du fichier contient « \ », ce que font les chemins Windows des tests (le job réel utilisait un chemin sans « \ »). Reproduit dans un conteneur Ubuntu.
+- **Fait** : [outils.sh](../../outils.sh) : `empreinte_sha256` lit le fichier sur l'entrée standard et ne garde que les 64 caractères hexadécimaux ; test de régression dans [test_python_portable.py](../../matieres_premieres/tests/test_python_portable.py).
+- **Vérifié** (11/12/2026) : conteneur Ubuntu : ancienne commande `\2d71…`, nouvelle `2d71…` ; 171 tests OK (1 ignoré) sur ce Mac.
+- **Non vérifié** : la CI Windows avec le correctif (il faut pousser).

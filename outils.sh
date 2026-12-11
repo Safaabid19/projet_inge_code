@@ -71,13 +71,15 @@ python_portable() {
   return 1
 }
 
-# Empreinte SHA-256 d'un fichier, avec l'outil présent (Linux et Git Bash : sha256sum ; macOS : shasum ; sinon openssl)
+# Empreinte SHA-256 d'un fichier, avec l'outil présent (Linux et Git Bash : sha256sum ; macOS : shasum ; sinon openssl).
+# Le fichier est lu sur l'entrée standard : avec un nom qui contient « \ » (chemin Windows), sha256sum ajouterait un « \ »
+# devant l'empreinte (constaté dans la CI Windows le 11/12/2026). On ne garde que les 64 caractères hexadécimaux.
 empreinte_sha256() {
-  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
-  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
-  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | awk '{ print $NF }'
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1"
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 < "$1"
+  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 < "$1"
   else return 1
-  fi
+  fi | grep -oE '[0-9a-fA-F]{64}' | head -n 1
 }
 
 # Télécharge le Python portable de cette machine, vérifie son empreinte, l'installe dans .python/.

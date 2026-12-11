@@ -109,6 +109,16 @@ class TestPythonPortable(unittest.TestCase):
         r = self.bash("trouver_python")
         self.assertEqual(r.stdout.strip(), (self.cible / "python" / "bin" / "python3").as_posix())
 
+    def test_empreinte_d_un_fichier_au_nom_avec_barre_oblique_inverse(self):
+        # Régression (CI Windows, 11/12/2026) : sha256sum préfixait l'empreinte d'un « \ » pour un chemin contenant « \ »
+        dossier = self.dossier / "a\\b" if os.name != "nt" else self.dossier / "a" / "b"
+        dossier.mkdir(parents=True)
+        fichier = dossier / "f.bin"
+        fichier.write_bytes(b"carte des matieres premieres")
+        chemin = str(fichier) if os.name == "nt" else fichier.as_posix()
+        r = self.bash(f'empreinte_sha256 "{chemin}"')
+        self.assertEqual(r.stdout.strip(), hashlib.sha256(b"carte des matieres premieres").hexdigest())
+
     def test_mauvaise_empreinte_refusee_sans_rien_extraire(self):
         self.ecrire_csv("0" * 64)
         r = self.installer()

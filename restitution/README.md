@@ -56,7 +56,7 @@ En pratique :
 - **`./deploy.sh`** démarre la carte (Docker s'il est installé, sinon en local), attend qu'elle réponde et affiche `http://localhost:8001/`. Aussi : `stop`, `restart`, `status`, `logs`, `--smoke` (test de déploiement). Aide : `./deploy.sh --aide`.
 - **Les prix sont affichés en euros par tonne** (depuis le 8/12/2026) ; les sources les donnent en dollars. L'API de taux de change Frankfurter (secours : BCE), appelée par le serveur, fournit les taux mensuels et annuels depuis 2021.
 - **Sécurité** : la carte n'est visible que depuis l'ordinateur qui la lance, tant qu'on ne demande pas autrement ; le conteneur ne tourne pas en administrateur ; aucune clé n'est nécessaire.
-- **Tests** : 170 tests sans accès à Internet au 10 décembre 2026 (changements non commités ; 129 le 8 décembre), dont 1 ignoré quand Docker est présent (109 au commit `368971c` ; `cd matieres_premieres && python3 -m unittest discover -s tests`) ; 104 au commit `684b002` (85 au 11 novembre).
+- **Tests** : 171 tests sans accès à Internet au 10 décembre 2026 (changements non commités ; 129 le 8 décembre), dont 1 ignoré quand Docker est présent (109 au commit `368971c` ; `cd matieres_premieres && python3 -m unittest discover -s tests`) ; 104 au commit `684b002` (85 au 11 novembre).
 - **Un outil de revue** : le sous-agent [code-reviewer](outils/code-reviewer.md), en lecture seule, relit les changements par rapport à `main`.
 - **Un skill pour tenir cette documentation à jour** : [`/restitution`](outils/skill-restitution.md) met à jour le détail, les cases et ce document général à partir de l'état du dépôt, avec une règle de preuve (aucune case cochée sans vérification) et un contrôle des liens.
 
