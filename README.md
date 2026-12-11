@@ -1,10 +1,10 @@
 # Carte des matières premières
 
-Projet d'ingénierie du code - DevOps (M2) : Déploiement d'une application, sous forme de carte du monde de la production et des réserves et du prix des matières premières, déployée en une commande.
+Projet d'ingénierie DevOps (M2) : une carte du monde de la production, des réserves et du prix des matières premières, déployée en une commande.
 
+Le dépôt contient aussi un second projet, indépendant : la [carte des conflits](#autre-projet--carte-des-conflits).
 
-
-Démarrage rapide
+## Démarrage rapide
 
 ```bash
 git clone https://github.com/romanecrmld/projet_ingenieurie_code.git
@@ -15,7 +15,6 @@ cd projet_ingenieurie_code
 Ouvrir ensuite [http://localhost:8001/](http://localhost:8001/). Arrêt : `./deploy.sh stop`.
 
 Le dépôt est **privé** : il faut y avoir accès (voir [Cloner le dépôt](#cloner-le-dépôt)).
-
 
 ## Sommaire
 
@@ -32,18 +31,14 @@ Le dépôt est **privé** : il faut y avoir accès (voir [Cloner le dépôt](#cl
 11. [Arrêter et redémarrer](#arrêter-et-redémarrer)
 12. [Résolution des erreurs fréquentes](#résolution-des-erreurs-fréquentes)
 
-
-
 ## Objectif de l'application
 
-Cette application présente pour chaque matière première minérale :
+Montrer, pour chaque matière première minérale :
 
-- la répartition de la **production 2025** et des **réserves** de cette matière à travers le monde
-- le **prix** et l'évolution du prix de la cette matière prémière sur un an
+- la **production 2025** et les **réserves** de chaque pays, avec sa part mondiale et son rang ;
+- son **prix** et l'évolution de ce prix sur un an, en dollars et en euros.
 
-
-
-La version actuelle (v0) couvre 75 minerais et métaux, dont 66 avec un prix (12 en prix mensuel, les autres en prix annuel).
+On voit ainsi qui produit quoi, et à quel prix. La version v0 couvre 75 minerais et métaux, dont 66 avec un prix (12 en prix mensuel, les autres en prix annuel).
 
 | Donnée                             | Source                                                                                                           | Licence                                                                                                     |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -70,15 +65,11 @@ Les limites des données sont détaillées dans [matieres_premieres/README.md](m
                         FRONTEND  navigateur : carte_mp.html, carte_mp.js, carte_mp.css, Leaflet
 ```
 
-**Frontend** : 
+**Frontend** : une page statique (HTML, CSS, JavaScript, sans framework). Leaflet est servi par l'application elle-même. La page lit `data/mp.json`, `data/brut/pays.geojson` et `/api/change` ; aucun fond de carte externe (mer et terre sont dessinées par la page).
 
-Page statique (HTML, CSS, JavaScript, sans framework). Leaflet est servi par l'application elle-même. La page lit `data/mp.json`, `data/brut/pays.geojson` et `/api/change` ; aucun fond de carte externe (mer et terre sont dessinées par la page).
+**Backend** : un serveur Python qui ne sert qu'une liste fermée de chemins (tout le reste répond 404), n'accepte que GET et HEAD et envoie des en-têtes de sécurité. C'est lui, et non le navigateur, qui appelle l'API de change (au plus une fois par heure). `/sante` indique son état.
 
-
-**Backend** : serveur Python. Il ne sert qu'une liste fermée de chemins (tout le reste répond 404), n'accepte que GET et HEAD et envoie des en-têtes de sécurité. C'est lui, et non le navigateur, qui appelle l'API de change (au plus une fois par heure). `/sante` permet de donner des précisions sur son état.
-
-
-Cette application peut tourner de deux façons différentes :
+La même application tourne de deux façons :
 
 |                           | Mode Docker                                                         | Mode local                           |
 | ------------------------- | ------------------------------------------------------------------- | ------------------------------------ |
@@ -116,12 +107,10 @@ Cette application peut tourner de deux façons différentes :
 | Pour                     | Il faut                                                                         |
 | ------------------------ | ------------------------------------------------------------------------------- |
 | Cloner                   | `git` et un accès au dépôt privé                                          |
-| Mode local               | `bash`, `curl`, Python 3.8 ou plus récent (rien à installer avec `pip`) |
+| Mode local               | `bash`, `curl`, Python 3.8 ou plus récent (rien à installer avec `pip`) ; **sans Python**, `deploy.sh` propose de [télécharger un Python portable](#sans-python-installé) |
 | Mode Docker (facultatif) | Docker démarré, avec la commande `docker compose`                           |
 | Premier lancement        | une connexion Internet                                                          |
 | Réseau                  | le port 8001 libre (modifiable avec `PORT_MP`)                                |
-
-
 
 Vérifier les outils présents :
 
@@ -181,7 +170,7 @@ Le premier lancement en mode Docker construit l'image, puis prépare les donnée
 
 1. Il lit `.env` (une variable déjà définie dans le terminal reste prioritaire).
 2. Il choisit le mode : celui demandé (`--docker`, `--local`) ; sinon celui qui tourne ; sinon Docker s'il est installé **et** démarré ; sinon local.
-3. En **mode local** : il vérifie `curl` et Python, refuse un port occupé, télécharge les données absentes, les prépare, interroge l'API de change, lance le serveur en arrière-plan et attend `/sante` (20 s au plus). Le numéro de processus et le journal vont dans `.run/`.
+3. En **mode local** : il vérifie `curl` et Python (s'il manque, il propose un [Python portable](#sans-python-installé)), refuse un port occupé, télécharge les données absentes, les prépare, interroge l'API de change, lance le serveur en arrière-plan et attend `/sante` (20 s au plus). Le numéro de processus et le journal vont dans `.run/`.
 4. En **mode Docker** : `docker compose up -d --build --wait` (180 s au plus pour que le conteneur soit « healthy »).
 5. Il indique qui peut atteindre la carte et avertit si `.env` est lisible par les autres utilisateurs.
 
@@ -202,15 +191,32 @@ Il crée un environnement `.venv` seulement si `requirements.txt` liste une dép
 | `--docker`, `--local` | force le mode                                       |
 | `--smoke`               | test de déploiement : démarre, contrôle, arrête |
 | `--sans-donnees`        | ne télécharge rien                                |
+| `--installer-python`    | sans Python ni Docker : installe Python portable sans poser la question |
 | `--aide`                | affiche l'aide                                      |
 
 | Code de sortie | Signification                                                             |
 | -------------- | ------------------------------------------------------------------------- |
 | 0              | succès                                                                   |
-| 1              | prérequis manquant                                                       |
+| 1              | prérequis manquant (dont Python refusé ou introuvable)                   |
 | 2              | mauvaise utilisation (option inconnue, port non numérique)               |
 | 3              | port occupé (mode local)                                                 |
-| 4              | échec du démarrage ou d'un contrôle (dont port occupé en mode Docker) |
+| 4              | échec du démarrage ou d'un contrôle (dont port occupé en mode Docker, téléchargement ou empreinte de Python portable en échec) |
+
+### Sans Python installé
+
+Si ni Python 3.8 ou plus récent ni Docker ne sont utilisables, `bash deploy.sh` (mode local) affiche la version et la taille de Python à télécharger, puis demande :
+
+```
+Python nécessaire au lancement de l'application, autorisez-vous le téléchargement de Python ? (oui/non)
+```
+
+- **oui** : Python 3.11 portable (source officielle [python-build-standalone](https://github.com/astral-sh/python-build-standalone), 27 à 49 Mo selon le système) est téléchargé en HTTPS, **vérifié par son empreinte SHA-256** (fichier [python_portable.csv](python_portable.csv)) avant toute extraction, puis installé dans `.python/` ; rien n'est installé ailleurs. Pour le retirer : supprimer ce dossier.
+- **non** : le script s'arrête (code 1) et indique comment installer Python soi-même.
+- **Sans terminal** (script, CI) : aucune question et aucun téléchargement, sauf avec `--installer-python`.
+- Systèmes pris en charge : macOS (Apple et Intel), Linux (x86-64 et ARM64), Windows (Git Bash, x86-64).
+- Avec un zip téléchargé depuis GitHub, le droit d'exécution est perdu : lancer `bash deploy.sh`.
+
+Vérifié le 11/12/2026 : installation réelle sur macOS (Apple), dans deux conteneurs Ubuntu sans Python (ARM64 et x86-64) et par la CI GitHub sur Linux, macOS et Windows (exécution 48733217304). Non vérifié : macOS Intel. Détail : [restitution](restitution/1-preparation/README.md) (§64 à §69) et [plan](config_user_no_python.md).
 
 ### Deux comportements à connaître
 
@@ -244,11 +250,11 @@ Autres variables : `DEPLOY_RUN`, `DEPLOY_ENV`, `USGS_URL`, `PAYS_URL` et `PAGE_W
 
 **Par défaut, la carte n'est visible que depuis l'ordinateur qui la lance** (`127.0.0.1`).
 
-| Port ou destination                                                                                    | Sens             | Usage          |
-| ------------------------------------------------------------------------------------------------------ | ---------------- | -------------- |
-| 8001/tcp (`PORT_MP`)                                                                                 | entrant          | la carte       |
-| `sciencebase.gov`, `worldbank.org`, `thedocs.worldbank.org`, `raw.githubusercontent.com` (443) | sortant, serveur | données       |
-| `api.frankfurter.dev`, `data-api.ecb.europa.eu` (443)                                              | sortant, serveur | taux de change |
+| Port ou destination                                                                                    | Sens                | Usage          |
+| ------------------------------------------------------------------------------------------------------ | ------------------- | -------------- |
+| 8001/tcp (`PORT_MP`)                                                                                 | entrant             | la carte       |
+| `sciencebase.gov`, `worldbank.org`, `thedocs.worldbank.org`, `raw.githubusercontent.com` (443) | sortant, serveur    | données       |
+| `api.frankfurter.dev`, `data-api.ecb.europa.eu` (443)                                              | sortant, serveur    | taux de change |
 
 Ouvrir la carte au réseau local :
 
@@ -302,26 +308,45 @@ En Docker, le réglage `restart: unless-stopped` de `compose.yaml` demande à Do
 
 ## Résolution des erreurs fréquentes
 
-| Message ou symptôme                                                         | Cause                                                                                                                                                                                        | Solution                                                                                                                                                                                                                                                                                                   |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `permission denied: ./deploy.sh`                                           | droit d'exécution perdu                                                                                                                                                                     | `bash deploy.sh`, ou `chmod +x deploy.sh`                                                                                                                                                                                                                                                              |
-| `could not read Username for 'https://github.com'`                         | dépôt privé, pas d'identifiants                                                                                                                                                           | obtenir l'accès puis s'identifier                                                                                                                                                                                                                                                                         |
-| `./deploy.sh` introuvable après le clonage                                | branche `main` pas encore à jour                                                                                                                                                          | cloner avec `-b romane-v2`                                                                                                                                                                                                                                                                               |
-| `option inconnue` (code 2)                                                 | option mal écrite                                                                                                                                                                           | `./deploy.sh --aide`                                                                                                                                                                                                                                                                                     |
-| `PORT_MP doit être un nombre` (code 2)                                    | valeur non numérique, souvent un commentaire à la suite dans `.env`                                                                                                                      | mettre le commentaire sur sa propre ligne                                                                                                                                                                                                                                                                  |
-| `.env est lisible par tous les utilisateurs`                               | droits trop ouverts                                                                                                                                                                          | `chmod 600 .env`                                                                                                                                                                                                                                                                                         |
-| `le port 8001 est déjà utilisé` (code 3, mode local)                    | un autre programme occupe le port                                                                                                                                                            | `lsof -nP -iTCP:8001 -sTCP:LISTEN` pour le trouver, ou `PORT_MP=8011 ./deploy.sh`                                                                                                                                                                                                                      |
-| `bind: address already in use` puis code 4 (Docker)                        | même cause                                                                                                                                                                                  | libérer le port ou changer `PORT_MP` ; nettoyer avec `./deploy.sh stop --docker`                                                                                                                                                                                                                      |
-| `Docker n'est pas disponible` (code 1)                                     | `--docker` demandé, Docker absent ou arrêté                                                                                                                                             | démarrer Docker, ou `--local`                                                                                                                                                                                                                                                                           |
-| `attention : Docker indisponible : démarrage en local`                    | même cause, sans option                                                                                                                                                                     | rien : la carte démarre en local                                                                                                                                                                                                                                                                          |
+| Message ou symptôme                                                         | Cause                                                                                            | Solution                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `permission denied: ./deploy.sh`                                           | droit d'exécution perdu                                                                         | `bash deploy.sh`, ou `chmod +x deploy.sh`                                                                                                                                                                                                                                                              |
+| `could not read Username for 'https://github.com'`                         | dépôt privé, pas d'identifiants                                                               | obtenir l'accès puis s'identifier                                                                                                                                                                                                                                                                         |
+| `./deploy.sh` introuvable après le clonage                                | branche `main` pas encore à jour                                                              | cloner avec `-b romane-v2`                                                                                                                                                                                                                                                                               |
+| `Python 3.8 ou plus récent est introuvable` (code 1)                       | ni Python ni Docker, ou question refusée / pas de terminal                                       | répondre `oui` à la question, ou `bash deploy.sh --installer-python`, ou installer Python ([python.org](https://www.python.org/downloads/)) |
+| `fichier refusé, empreinte SHA-256 différente` (code 4)                   | archive de Python portable abîmée ou modifiée                                                    | relancer ; si cela persiste, installer Python soi-même (rien n'a été extrait)                                                                                                                                                                                                                              |
+| `option inconnue` (code 2)                                                 | option mal écrite                                                                               | `./deploy.sh --aide`                                                                                                                                                                                                                                                                                     |
+| `PORT_MP doit être un nombre` (code 2)                                    | valeur non numérique, souvent un commentaire à la suite dans `.env`                          | mettre le commentaire sur sa propre ligne                                                                                                                                                                                                                                                                  |
+| `.env est lisible par tous les utilisateurs`                               | droits trop ouverts                                                                              | `chmod 600 .env`                                                                                                                                                                                                                                                                                         |
+| `le port 8001 est déjà utilisé` (code 3, mode local)                    | un autre programme occupe le port                                                                | `lsof -nP -iTCP:8001 -sTCP:LISTEN` pour le trouver, ou `PORT_MP=8011 ./deploy.sh`                                                                                                                                                                                                                      |
+| `bind: address already in use` puis code 4 (Docker)                        | même cause                                                                                      | libérer le port ou changer `PORT_MP` ; nettoyer avec `./deploy.sh stop --docker`                                                                                                                                                                                                                      |
+| `Docker n'est pas disponible` (code 1)                                     | `--docker` demandé, Docker absent ou arrêté                                                 | démarrer Docker, ou `--local`                                                                                                                                                                                                                                                                           |
+| `attention : Docker indisponible : démarrage en local`                    | même cause, sans option                                                                         | rien : la carte démarre en local                                                                                                                                                                                                                                                                          |
 | `ÉCHEC : usgs_mcs2026.csv` puis `copie de secours du dépôt utilisée` | le site de l'USGS refuse parfois le téléchargement automatique (réponse 403 constatée le 28/11/2026 ; le lien répond de nouveau le 5/12/2026, fichier identique à la copie de secours) | rien : la copie du 18/11/2026 est utilisée. Pour des données plus récentes (mode local), télécharger le fichier au navigateur depuis la page USGS, le placer dans `matieres_premieres/data/brut/usgs_mcs2026.csv`, puis `./deploy.sh restart --local` (téléchargement au navigateur non testé) |
-| `données de base absentes` (code 4)                                       | pas de connexion au premier lancement                                                                                                                                                        | rétablir la connexion, relancer `./deploy.sh`                                                                                                                                                                                                                                                           |
-| `API de change indisponible`                                               | API injoignable                                                                                                                                                                              | rien d'urgent : prix en dollars seulement, nouvel essai plus tard                                                                                                                                                                                                                                          |
-| La page affiche « Données indisponibles »                                 | préparation pas terminée ou en échec                                                                                                                                                      | attendre, « Réessayer » ; sinon `./deploy.sh logs`                                                                                                                                                                                                                                                    |
-| Autre échec (code 4)                                                        | voir le journal affiché                                                                                                                                                                     | `./deploy.sh logs`                                                                                                                                                                                                                                                                                       |
+| `données de base absentes` (code 4)                                       | pas de connexion au premier lancement                                                            | rétablir la connexion, relancer `./deploy.sh`                                                                                                                                                                                                                                                           |
+| `API de change indisponible`                                               | API injoignable                                                                                  | rien d'urgent : prix en dollars seulement, nouvel essai plus tard                                                                                                                                                                                                                                          |
+| La page affiche « Données indisponibles »                                 | préparation pas terminée ou en échec                                                          | attendre, « Réessayer » ; sinon `./deploy.sh logs`                                                                                                                                                                                                                                                    |
+| Autre échec (code 4)                                                        | voir le journal affiché                                                                         | `./deploy.sh logs`                                                                                                                                                                                                                                                                                       |
 
+## Lancer les tests
 
+```bash
+cd matieres_premieres
+python3 -m unittest discover -s tests
+```
 
+171 tests au 11/12/2026 (dont 1 ignoré sur une machine qui a Docker), qui incluent le Python portable.
+
+## Autre projet : carte des conflits
+
+La carte des conflits affiche les conflits armés détectés dans la presse mondiale par [GDELT](https://www.gdeltproject.org/). Elle ne passe ni par `deploy.sh` ni par Docker :
+
+```bash
+cd conflits
+bash lancer.sh        # http://localhost:8000/carte.html ; Ctrl+C pour arrêter
+```
+
+Prérequis, fonctionnement, carte filtrée et limites : [conflits/README.md](conflits/README.md) (commandes non rejouées à l'occasion de cette documentation).
 
 ## Pour aller plus loin
 
