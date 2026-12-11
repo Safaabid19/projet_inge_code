@@ -111,7 +111,7 @@ Après chaque jalon : tests, commit sur `python-portable`, et **arrêt pour l'ac
 ## Hypothèses non vérifiées (à contrôler au jalon 1, sauf mention)
 
 - ~~Archives « install_only » en `.tar.gz`, avec empreintes publiées, pour les cinq combinaisons~~ : **vérifié le 11/12/2026** (publication `20261124`, Python 3.11.18, dépôt `astral-sh/python-build-standalone` ; l'ancien `indygreg/python-build-standalone` y renvoie). Empreintes identiques dans deux sources : celles calculées par GitHub et le fichier `SHA256SUMS` des auteurs. Tailles : 27 Mo (macOS) à 49 Mo (Linux, Windows).
-- Emplacement de `python3` et `python.exe` après extraction (`python/bin/python3`, `python/python.exe` supposés ; aucune archive réelle téléchargée : vérifié au jalon 3).
+- Emplacement après extraction : `python/bin/python3` **vérifié sur macOS Apple le 11/12/2026** (vraie archive, test de l'utilisatrice) ; `python/python.exe` (Windows) et Linux à vérifier au jalon 3.
 - Place occupée après extraction.
 - `[ -t 0 ]` sous Git Bash (fenêtre mintty) : la question a été vérifiée dans un vrai terminal sur macOS seulement (jalon 2) ; Windows au jalon 3.
 - Pas de blocage Gatekeeper sur macOS pour un fichier téléchargé par `curl`, qui ne poserait pas l'attribut de quarantaine (de mémoire, non vérifié).
