@@ -111,12 +111,12 @@ Après chaque jalon : tests, commit sur `python-portable`, et **arrêt pour l'ac
 ## Hypothèses non vérifiées (à contrôler au jalon 1, sauf mention)
 
 - ~~Archives « install_only » en `.tar.gz`, avec empreintes publiées, pour les cinq combinaisons~~ : **vérifié le 11/12/2026** (publication `20261124`, Python 3.11.18, dépôt `astral-sh/python-build-standalone` ; l'ancien `indygreg/python-build-standalone` y renvoie). Empreintes identiques dans deux sources : celles calculées par GitHub et le fichier `SHA256SUMS` des auteurs. Tailles : 27 Mo (macOS) à 49 Mo (Linux, Windows).
-- Emplacement après extraction : `python/bin/python3` **vérifié sur macOS Apple** (test de l'utilisatrice) **et Linux ARM64 et x86-64** (conteneurs, 11/12/2026) ; `python/python.exe` (Windows) à vérifier par la CI.
+- Emplacement après extraction : `python/bin/python3` **vérifié sur macOS Apple** (test de l'utilisatrice) **et Linux ARM64 et x86-64** (conteneurs, 11/12/2026) ; `python/python.exe` **vérifié sous Windows** par le job CI `sans Python` (exécution 48729879494, 11/12/2026).
 - Place occupée après extraction.
 - `[ -t 0 ]` sous Git Bash (fenêtre mintty) : la question a été vérifiée dans un vrai terminal sur macOS seulement (jalon 2) ; Windows au jalon 3.
 - Pas de blocage Gatekeeper sur macOS pour un fichier téléchargé par `curl`, qui ne poserait pas l'attribut de quarantaine (de mémoire, non vérifié).
 - ~~Absence de Python dans l'image `ubuntu:24.04`~~ : **vérifié** le 11/12/2026 (ni `python3`, ni `python`, ni `curl` ; `tar`, `gzip`, `sha256sum` présents).
-- Présence de `tar` et d'un outil SHA-256 dans toutes les installations de Git Bash.
+- ~~Présence de `tar` et d'un outil SHA-256 dans Git Bash~~ : **vérifié** sur le runner Windows de GitHub (même exécution). Attention : ce `tar` ne comprend pas un chemin Windows (« C:\… ») en argument ; l'archive lui est donc passée sur l'entrée standard, sans chemin.
 
 ## Décisions (11/12/2026)
 

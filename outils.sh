@@ -106,8 +106,10 @@ installer_python_portable() {
     echo "Python portable : fichier refusé, empreinte SHA-256 différente de celle de python_portable.csv (attendue $sha, obtenue ${calcul:-impossible à calculer})." >&2
     return 4
   fi
-  # « tar -f - » : l'archive passe par l'entrée standard (sous Windows, « C:… » serait pris pour une machine distante)
-  if ! mkdir -p "$tmp" || ! tar -xzf - -C "$tmp" < "$archive"; then
+  # Aucun chemin n'est donné à tar : l'archive arrive par l'entrée standard et tar extrait dans le dossier courant.
+  # Le tar de Git Bash ne comprend pas un chemin Windows (« C:\… ») passé à -f ou -C (constaté dans la CI Windows le 11/12/2026) ;
+  # « cd » de bash, lui, accepte les deux formes.
+  if ! mkdir -p "$tmp" || ! (cd "$tmp" && tar -xzf -) < "$archive"; then
     rm -rf "$archive" "$tmp"; echo "Python portable : extraction impossible." >&2; return 4
   fi
   rm -f "$archive"

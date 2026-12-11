@@ -25,6 +25,11 @@ FAUX_PYTHON = "#!/bin/sh\n# faux Python : répond à « -c … » sans erreur\ne
 PYTHON_EN_PANNE = "#!/bin/sh\nexit 1\n"
 
 
+def sortie(r):
+    """Sortie complète d'un script, jointe aux messages d'échec (sans elle, la CI n'affiche que « 4 != 0 »)."""
+    return f"\n--- sortie ---\n{r.stdout}\n--- erreurs ---\n{r.stderr}"
+
+
 def faux_paquet(chemin, contenu=FAUX_PYTHON, nom="python/bin/python3"):
     """Archive au format « install_only » : un dossier python/ avec l'exécutable."""
     with tarfile.open(chemin, "w:gz") as t:
@@ -75,7 +80,7 @@ class TestPythonPortable(unittest.TestCase):
         for systeme, processeur in [("SunOS", "x86_64"), ("Linux", "riscv64")]:
             self.assertNotEqual(self.bash("plateforme_python", systeme, processeur).returncode, 0)
         r = self.installer(PP_UNAME_S="FreeBSD")
-        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.returncode, 1, sortie(r))
         self.assertIn("non pris en charge", r.stderr)
         self.assertFalse(self.cible.exists())
 
@@ -102,12 +107,13 @@ class TestPythonPortable(unittest.TestCase):
     # --------------------------------------------------------------------------------------- installation
     def test_bonne_empreinte_installe_et_trouver_python_le_prefere(self):
         r = self.installer()
-        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.returncode, 0, sortie(r))
         self.assertEqual((self.cible / "VERSION").read_text(encoding="utf-8").strip(), "3.11.18+test")
         self.assertFalse(Path(str(self.cible) + ".tmp").exists())          # rien ne traîne
         self.assertFalse(Path(str(self.cible) + ".tar.gz.part").exists())
         r = self.bash("trouver_python")
-        self.assertEqual(r.stdout.strip(), (self.cible / "python" / "bin" / "python3").as_posix())
+        # Comparaison indépendante de « / » ou « \\ » : sous Windows, le chemin renvoyé mélange les deux
+        self.assertTrue(r.stdout.strip().replace("\\", "/").endswith("/.python/python/bin/python3"), sortie(r))
 
     def test_empreinte_d_un_fichier_au_nom_avec_barre_oblique_inverse(self):
         # Régression (CI Windows, 11/12/2026) : sha256sum préfixait l'empreinte d'un « \ » pour un chemin contenant « \ »
@@ -122,7 +128,7 @@ class TestPythonPortable(unittest.TestCase):
     def test_mauvaise_empreinte_refusee_sans_rien_extraire(self):
         self.ecrire_csv("0" * 64)
         r = self.installer()
-        self.assertEqual(r.returncode, 4)
+        self.assertEqual(r.returncode, 4, sortie(r))
         self.assertIn("empreinte", r.stderr)
         self.assertFalse(self.cible.exists())
         self.assertFalse(Path(str(self.cible) + ".tmp").exists())
@@ -131,19 +137,19 @@ class TestPythonPortable(unittest.TestCase):
     def test_telechargement_impossible(self):
         self.ecrire_csv("0" * 64, adresse=(self.dossier / "absent.tar.gz").as_uri())
         r = self.installer()
-        self.assertEqual(r.returncode, 4)
+        self.assertEqual(r.returncode, 4, sortie(r))
         self.assertIn("téléchargement impossible", r.stderr)
         self.assertFalse(self.cible.exists())
 
     def test_seul_https_par_defaut(self):
         r = self.installer(PYTHON_PORTABLE_PROTO="=https")                  # comme en usage réel : file:// interdit
-        self.assertEqual(r.returncode, 4)
+        self.assertEqual(r.returncode, 4, sortie(r))
         self.assertFalse(self.cible.exists())
 
     def test_archive_sans_python_qui_fonctionne(self):
         self.ecrire_csv(faux_paquet(self.archive, PYTHON_EN_PANNE))
         r = self.installer()
-        self.assertEqual(r.returncode, 4)
+        self.assertEqual(r.returncode, 4, sortie(r))
         self.assertFalse(self.cible.exists())
         self.assertFalse(Path(str(self.cible) + ".tmp").exists())
 
@@ -151,14 +157,18 @@ class TestPythonPortable(unittest.TestCase):
         reste = Path(str(self.cible) + ".tmp") / "python" / "bin"
         reste.mkdir(parents=True)                                           # extraction coupée la fois précédente
         (reste / "python3").write_text("abîmé", encoding="utf-8")
-        self.assertEqual(self.installer().returncode, 0)
+        r = self.installer()
+        self.assertEqual(r.returncode, 0, sortie(r))
         self.assertFalse(Path(str(self.cible) + ".tmp").exists())
-        self.assertEqual(self.bash("python_portable").returncode, 0)
+        r = self.bash("python_portable")
+        self.assertEqual(r.returncode, 0, sortie(r))
 
     def test_autre_version_installee_n_est_pas_utilisee(self):
-        self.assertEqual(self.installer().returncode, 0)
+        r = self.installer()
+        self.assertEqual(r.returncode, 0, sortie(r))
         (self.cible / "VERSION").write_text("3.11.1+ancienne\n", encoding="utf-8")   # le CSV a changé de version depuis
-        self.assertNotEqual(self.bash("python_portable").returncode, 0)
+        r = self.bash("python_portable")
+        self.assertNotEqual(r.returncode, 0, sortie(r))
 
     # --------------------------------------------------------------------------------------- faux python3 (macOS)
     def test_faux_python_refuse(self):
@@ -169,7 +179,7 @@ class TestPythonPortable(unittest.TestCase):
             (faux / nom).chmod(0o755)
         chemin = f"{faux.as_posix()}{os.pathsep}{os.environ.get('PATH', '')}"
         r = self.bash("trouver_python", PATH=chemin)
-        self.assertNotEqual(r.returncode, 0)
+        self.assertNotEqual(r.returncode, 0, sortie(r))
         self.assertIn("introuvable", r.stderr)
 
 
@@ -215,33 +225,30 @@ class TestDeploySansPython(unittest.TestCase):
 
     def test_sans_terminal_ni_option_rien_n_est_telecharge(self):
         r = self.deploy("--local", "--sans-donnees")
-        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(r.returncode, 1, sortie(r))
         self.assertIn("--installer-python", r.stderr)
         self.assertIn("python.org", r.stderr)                          # comment l'installer soi-même
         self.assertFalse(self.cible.exists())
 
     def test_reponse_non(self):
         r = self.deploy("--local", "--sans-donnees", DEPLOY_REPONSE="n")
-        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(r.returncode, 1, sortie(r))
         self.assertIn("Python n'est pas installé", r.stderr)
         self.assertFalse(self.cible.exists())
 
     def test_reponse_oui_installe_puis_la_carte_demarre(self):
         r = self.deploy("--local", "--sans-donnees", "--smoke", DEPLOY_REPONSE="o")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.returncode, 0, sortie(r))
         self.assertIn("Python portable utilisé", r.stdout)
         self.assertIn("test de déploiement : RÉUSSI", r.stdout)
         self.assertTrue((self.cible / "VERSION").exists())
 
-    def test_option_installer_python(self):
+    def test_option_installer_python_puis_deuxieme_lancement_sans_question(self):
         r = self.deploy("--local", "--sans-donnees", "--smoke", "--installer-python")
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.returncode, 0, sortie(r))
         self.assertTrue((self.cible / "VERSION").exists())
-
-    def test_deuxieme_lancement_sans_question(self):
-        self.assertEqual(self.deploy("--local", "--sans-donnees", "--smoke", "--installer-python").returncode, 0)
         r = self.deploy("--local", "--sans-donnees", "--smoke")     # pas de terminal, pas d'option : le Python portable suffit
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(r.returncode, 0, sortie(r))
         self.assertNotIn("Téléchargement de Python", r.stderr)
 
     def test_mauvaise_empreinte_code_4(self):
@@ -250,13 +257,13 @@ class TestDeploySansPython(unittest.TestCase):
         champs[4] = "0" * 64
         self.csv.write_text(lignes[0] + "\n" + ",".join(champs) + "\n", encoding="utf-8")
         r = self.deploy("--local", "--sans-donnees", "--installer-python")
-        self.assertEqual(r.returncode, 4, r.stderr)
+        self.assertEqual(r.returncode, 4, sortie(r))
         self.assertFalse(self.cible.exists())
 
     def test_status_et_stop_ne_posent_pas_la_question(self):
         for commande in ("status", "stop"):
             r = self.deploy(commande, "--local")
-            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.returncode, 0, sortie(r))
             self.assertNotIn("(o/n)", r.stderr)
         self.assertFalse(self.cible.exists())
 
@@ -264,7 +271,7 @@ class TestDeploySansPython(unittest.TestCase):
         e = {**os.environ, "PATH": self.path, "PYTHON_PORTABLE_DIR": str(self.cible), "PYTHON_PORTABLE_CSV": str(self.csv)}
         r = subprocess.run([BASH, str(RACINE / "matieres_premieres" / "lancer_mp.sh")], capture_output=True, text=True,
                            env=e, stdin=subprocess.DEVNULL, timeout=60, encoding="utf-8", errors="replace")
-        self.assertEqual(r.returncode, 1)
+        self.assertEqual(r.returncode, 1, sortie(r))
         self.assertIn("bash deploy.sh", r.stderr)
 
 
