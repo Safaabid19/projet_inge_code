@@ -189,25 +189,25 @@ matiere;Zeolites (Natural);Zéolithes naturelles;oui;"Wikidata Q181332 (zéolith
 matiere;Zinc;Zinc;oui;Wikidata Q758
 matiere;Zirconium;Zirconium;oui;Wikidata Q1038
 unite; thousands of carats;milliers de carats;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;$/dmtu;$/dmtu (dollars par unité de tonne métrique sèche);oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;$/dmtu;$/dmtu (dollars par unité de tonne sèche);oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;$/mt;$/t;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;$/troy oz;$/once troy;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;cents per pound;cents par livre;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;dollars per dry metric ton unit;dollars par unité de tonne métrique sèche;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;dollars per dry metric ton unit;dollars par unité de tonne sèche;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;dollars per kilogram;dollars par kilogramme;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;dollars per metric ton;dollars par tonne métrique;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;dollars per metric ton;dollars par tonne;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;dollars per pound;dollars par livre;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;dollars per short ton;dollars par tonne courte;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;dollars per ton;dollars par tonne;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;dollars per troy ounce;dollars par once troy;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;index;indice;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;kilograms;kilogrammes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;metric tons;tonnes métriques;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;metric tons;tonnes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;million carats;millions de carats;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;million cubic meters;millions de mètres cubes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;million metric tons;millions de tonnes métriques;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;thousand metric dry tons;milliers de tonnes métriques sèches;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;thousand metric tons;milliers de tonnes métriques;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;million metric tons;millions de tonnes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
+unite;thousand metric dry tons;milliers de tonnes sèches;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
+unite;thousand metric tons;milliers de tonnes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 libelle;Alumina, refinery production;Alumine, production des raffineries;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 libelle;Bauxite, mine production;Production minière de bauxite;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
 libelle;Cement production;Production de ciment;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
@@ -231,8 +231,8 @@ libelle;Production, all forms;Production, toutes formes;oui;"proposition de Clau
 libelle;Refinery production;Production des raffineries;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 libelle;Smelter production;Production des fonderies (installations de fusion);oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
 libelle;Titanium sponge metal production;Production de titane métallique spongieux;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
-libelle;Zirconium mineral concentrates, mine production (thousand metric tons, gross weight);Concentrés de minerais de zirconium, production minière (milliers de tonnes métriques, poids brut);oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
-unite;dollars per metric ton unit;dollars par unité de tonne métrique;;proposition de Claude, non sourcée, à relire
+libelle;Zirconium mineral concentrates, mine production (thousand metric tons, gross weight);Concentrés de minerais de zirconium, production minière (milliers de tonnes, poids brut);oui;"validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées) ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
+unite;dollars per metric ton unit;dollars par unité de tonne;;"proposition de Claude, non sourcée, à relire ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 prix;Price, annual average unit value, beryllium-copper master alloy, dollars per kilogram of contained beryllium;Prix, valeur unitaire annuelle moyenne, alliage-mère cuivre-béryllium (béryllium contenu);;proposition de Claude, non sourcée, à relire
 prix;Price, annual average, dollars per kilogram: U.S. warehouse, free on board;Prix annuel moyen : entrepôt aux États-Unis, franco à bord;;proposition de Claude, non sourcée, à relire
 prix;Price, annual average, dollars per kilogram: United States;Prix annuel moyen : États-Unis;;proposition de Claude, non sourcée, à relire
@@ -287,3 +287,6 @@ prix;Price: Zirconium, sponge, ex-works China, dollars per kilogram;Prix : épon
 prix;Producer price index, steel mill products (1982=100);Indice des prix à la production des produits sidérurgiques (1982 = 100);;proposition de Claude, non sourcée, à relire
 prix;Price, average unit value, ex-works, dollars per metric ton: Bentonite;Prix, valeur unitaire moyenne départ usine : bentonite;;proposition de Claude, non sourcée, à relire
 prix;Price, dollars per metric ton: Ilmenite and leucoxene, bulk, f.o.b. Australia;Prix : ilménite et leucoxène en vrac, franco à bord Australie;;proposition de Claude, non sourcée, à relire
+prix;Price, average unit value, dollars per metric ton: Feldspar only, marketable production;Prix, valeur unitaire moyenne : feldspath seul, production commercialisable;;proposition de Claude, non sourcée, à relire
+prix;Price, dollars per kilogram;Prix, valeur des importations des États-Unis, droits de douane compris;;proposition de Claude, non sourcée, à relire
+prix;Price, unit value of imports, dollars per carat;Prix, valeur unitaire des importations : diamant industriel (éclats, grains, poussière et poudre, naturels et synthétiques);;proposition de Claude, non sourcée, à relire
