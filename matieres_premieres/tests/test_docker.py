@@ -108,7 +108,7 @@ class TestRender(unittest.TestCase):
             self.assertIn(var, env_exemple)
 
     def test_controle_distant_lance_a_la_main_seulement(self):
-        w = lire(".github/workflows/controle-distant.yml")
+        w = lire(".github/workflows/controle-distant.yml").replace("\r\n", "\n")     # checkout Windows : fins de ligne CRLF
         declencheurs = w.split("\non:\n")[1].split("\npermissions:")[0]
         self.assertIn("workflow_dispatch:", declencheurs)
         for auto in ("push:", "pull_request:", "schedule:"):
