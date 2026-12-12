@@ -322,6 +322,7 @@ function ecrirePeriode() {
 }
 const periodeTexte = () => periode.debut === periode.fin ? String(periode.debut) : `${periode.debut} – ${periode.fin}`;
 const dansPeriode = d => +d.slice(0, 4) >= periode.debut && +d.slice(0, 4) <= periode.fin;
+const derniereAnneePrix = m => m && m.prix ? +m.prix.serie[m.prix.serie.length - 1][0].slice(0, 4) : null;
 const anneeProd = m => (periode.fin >= 2025 || m.monde_2024 == null) ? 2025 : 2024;
 
 // Prix restreint à la période : même forme que mp.json (blocPrix l'affiche tel quel), série complète gardée à part
@@ -572,7 +573,8 @@ function majCurseur() {
   document.getElementById('periode-note').textContent = m && anneeProd(m) === 2024
     ? 'Production par pays publiée pour 2024 et 2025 seulement : la carte montre 2024.'
     : periode.fin > 2025
-      ? 'Pas de production 2026 publiée (USGS, prochaine édition début 2027) : la carte montre 2025. 2026 ne concerne que les prix.'
+      ? `Pas de production 2026 publiée (USGS, prochaine édition début 2027) : la carte montre 2025. ${derniereAnneePrix(m) >= 2026
+          ? 'Prix 2026 : mensuels, Banque mondiale.' : `Prix : rien après ${derniereAnneePrix(m) || 2025} pour cette matière (prix annuels USGS).`}`
       : 'Prix limités à la période. Production par pays : 2025 (2024 si la période s\'arrête avant 2025).';
 }
 function surCurseur(e) {

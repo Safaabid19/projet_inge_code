@@ -268,7 +268,10 @@ function afficher() {
   const c = p ? serieAffichee(p, brute) : null;
   document.getElementById('titre').innerHTML = `<h2>${esc(m.nom)}${m.critique ? ' <span class="etoile" title="Minerai critique (liste USGS 2025)">★</span>' : ''}${etat.pays ? ` <span class="discret">· ${esc(nomPays(m, etat.pays))}</span>` : ''}</h2>
     <div class="discret">${esc(m.detail_fr || m.detail)} · période ${periodeTexte()}${an === 2024 ? ' · production par pays : 2024 (dernière année publiée dans la période)' : ''}</div>
-    ${etat.fin > 2025 ? '<div class="avis">Production : pas de données 2026 (l\'USGS publie 2024 et 2025 ; 2026 paraîtra début 2027). Les chiffres de production sont ceux de 2025 ; seuls les prix couvrent 2026.</div>' : ''}`;
+    ${etat.fin > 2025 ? `<div class="avis">Pas de production 2026 publiée (l'USGS publie 2024 et 2025 ; 2026 paraîtra début 2027) : les chiffres de production sont ceux de 2025.
+      ${!p ? '' : +p.serie[p.serie.length - 1][0].slice(0, 4) >= 2026
+        ? `Prix : mensuels (Banque mondiale), disponibles jusqu'en ${esc(periodeLongue(p.serie[p.serie.length - 1][0]))}.`
+        : `Prix : pas de données 2026 non plus pour cette matière, le dernier prix publié (USGS, annuel) date de ${esc(p.serie[p.serie.length - 1][0])}.`}</div>` : ''}`;
   tuiles(m, c, an, unite);
   document.getElementById('prix-unite').textContent = c ? c.unite : '';
   if (c) { graphePrix(c); tablePrix(c, brute, p); }
