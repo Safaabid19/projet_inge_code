@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Tableau de bord des ressources stratégiques</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="dashboard_mp.css">
+</head>
+<body>
+  <header class="barre">
+    <img src="favicon.svg" alt="" width="28" height="28">
+    <h1>Tableau de bord des ressources stratégiques</h1>
+    <a id="vers-carte" class="bouton" href="carte_mp.html">← Retour à la carte</a>
+  </header>
+
+  <main>
+    <!-- Filtres : une seule rangée, ils règlent tout le reste de la page -->
+    <section class="carte filtres" aria-label="Filtres">
+      <div class="filtre">
+        <label class="etiquette" for="matiere">Matière première</label>
+        <select id="matiere"></select>
+      </div>
+      <div class="filtre">
+        <label class="etiquette" for="pays">Pays</label>
+        <select id="pays"></select>
+      </div>
+      <div class="filtre filtre-periode">
+        <div class="periode-titre"><span class="etiquette">Période</span><span id="periode-texte">2021 – 2026</span></div>
+        <div class="double-curseur">
+          <div id="periode-piste" class="piste"></div>
+          <input type="range" id="periode-debut" min="2021" max="2026" step="1" value="2021" aria-label="Début de la période">
+          <input type="range" id="periode-fin" min="2021" max="2026" step="1" value="2026" aria-label="Fin de la période">
+        </div>
+        <div class="graduations" id="graduations"></div>
+      </div>
+    </section>
+
+    <div id="erreur" class="carte erreur" hidden>
+      Données indisponibles. Lancer <code>./deploy.sh restart</code> puis recharger la page.
+    </div>
+
+    <section id="titre" class="titre-matiere"></section>
+    <section id="tuiles" class="tuiles" aria-label="Chiffres clés"></section>
+
+    <div class="grille">
+      <section class="carte">
+        <div class="carte-entete">
+          <h3>Évolution du prix</h3>
+          <span id="prix-unite" class="discret"></span>
+        </div>
+        <div id="graphe-prix" class="graphe"></div>
+        <details class="tableau-donnees">
+          <summary>Voir les données du graphique</summary>
+          <div id="table-prix"></div>
+        </details>
+      </section>
+      <section class="carte">
+        <div class="carte-entete">
+          <h3 id="titre-producteurs">Premiers producteurs</h3>
+          <span id="producteurs-unite" class="discret"></span>
+        </div>
+        <div id="graphe-producteurs"></div>
+      </section>
+    </div>
+
+    <section class="carte">
+      <div class="carte-entete"><h3>Sources et méthode</h3></div>
+      <div id="sources" class="sources"></div>
+    </section>
+  </main>
+  <div id="bulle" class="bulle" role="status" hidden></div>
+  <script src="dashboard_mp.js" defer></script>
+</body>
+</html>

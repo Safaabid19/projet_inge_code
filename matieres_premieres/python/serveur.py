@@ -8,6 +8,7 @@ n'envoyait aucun en-tête de sécurité.
 Ce qu'il sert : UNIQUEMENT une liste fermée de chemins (voir AUTORISES) ; tout le reste répond 404.
   /                       la page (carte_mp.html)
   /carte_mp.html, /carte_mp.css, /carte_mp.js, /favicon.svg (icône de l'onglet)
+  /dashboard_mp.html, /dashboard_mp.css, /dashboard_mp.js   tableau de bord (sources, chiffres, évolution des prix)
   /vendor/leaflet/leaflet.js, /vendor/leaflet/leaflet.css   Leaflet 1.9.4 servi par la carte (pas besoin d'Internet)
   /data/mp.json           matières, pays, prix (écrit par python/preparer.py)
   /data/brut/pays.geojson frontières des pays
@@ -47,7 +48,8 @@ import api_change
 DOSSIER = Path(__file__).resolve().parent.parent
 PAGE = "/carte_mp.html"
 AUTORISES = {PAGE, "/carte_mp.css", "/carte_mp.js", "/data/mp.json", "/data/brut/pays.geojson",
-             "/vendor/leaflet/leaflet.js", "/vendor/leaflet/leaflet.css", "/favicon.svg"}
+             "/vendor/leaflet/leaflet.js", "/vendor/leaflet/leaflet.css", "/favicon.svg",
+             "/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js"}
 API = {"/api/change"}                                   # réponses calculées par le serveur (jamais un fichier du disque)
 DONNEES = {"/data/mp.json", "/data/brut/pays.geojson"} | API
 DUREE_TAUX = int(os.environ.get("CHANGE_DUREE", "3600"))        # secondes avant de redemander les taux à l'API

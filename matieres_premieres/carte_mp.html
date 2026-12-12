@@ -27,7 +27,7 @@
       <div class="instructions">
         <div class="instructions-contenu">
           <p>📋 Exécutez les actions suivantes si le problème persiste :</p>
-          <p>Sur le terminal: <code style="display: inline; background: white; padding: 2px 6px; border: 1px solid #ddd; border-radius: 2px;">./deploy.sh restart</code></p>
+          <p>Sur le terminal: <code class="commande">./deploy.sh restart</code></p>
           <p>Puis cliquez sur le bouton <strong>Réessayer</strong> ci-dessus.</p>
         </div>
       </div>
@@ -36,15 +36,28 @@
 
   <div id="controle" class="panneau">
     <div class="entete">
+      <img class="logo" src="favicon.svg" alt="" width="26" height="26">
       <h1>Cartographie des ressources stratégiques</h1>
       <button id="replier" type="button" aria-expanded="true" aria-controls="contenu-controle"
               aria-label="Replier le panneau" title="Replier le panneau">▲</button>
     </div>
     <div id="contenu-controle">
-      <b>Matière première</b>
+      <label class="etiquette" for="matiere">Matière première</label>
       <select id="matiere"></select>
-      <label><input type="radio" name="mesure" value="production" checked> Production 2025</label>
-      <label style="margin-left:10px"><input type="radio" name="mesure" value="reserves"> Réserves</label>
+      <div class="choix-mesure" role="radiogroup" aria-label="Mesure affichée">
+        <label><input type="radio" name="mesure" value="production" checked> Production</label>
+        <label><input type="radio" name="mesure" value="reserves"> Réserves</label>
+      </div>
+      <!-- Période : deux poignées (début, fin) ; partagée avec le tableau de bord -->
+      <div class="periode">
+        <div class="periode-titre"><span class="etiquette">Période</span><span id="periode-texte">2021 – 2026</span></div>
+        <div class="double-curseur">
+          <div id="periode-piste" class="piste"></div>
+          <input type="range" id="periode-debut" min="2021" max="2026" step="1" value="2021" aria-label="Début de la période">
+          <input type="range" id="periode-fin" min="2021" max="2026" step="1" value="2026" aria-label="Fin de la période">
+        </div>
+        <div id="periode-note" class="periode-note"></div>
+      </div>
       <label class="option-noms"><input type="checkbox" id="noms-pays" checked> Noms des pays et des mers</label>
       <div id="fiche"></div>
     </div>
@@ -52,6 +65,7 @@
     <div id="poignee" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau" tabindex="0"
          title="Glisser pour redimensionner le panneau"></div>
   </div>
+  <a id="vers-tableau" class="panneau bouton-tableau" href="dashboard_mp.html">Tableau de bord <span aria-hidden="true">↗</span></a>
   <div id="legende" class="panneau"></div>
   <script src="carte_mp.js" defer></script>
 </body>

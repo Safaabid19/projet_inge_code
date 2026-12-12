@@ -463,5 +463,49 @@ class TestPageStatique(unittest.TestCase):
         self.assertIn("nomsPays[f.properties.NAME]", self.js)        # même nom français partout (infobulle, fiche, carte)
 
 
+
+class TestTableauDeBord(unittest.TestCase):
+    """Le tableau de bord suit les mêmes règles que la carte, et la carte y renvoie (encart d'un pays, période partagée)."""
+
+    def setUp(self):
+        self.html = (DOSSIER_MP / "dashboard_mp.html").read_text(encoding="utf-8")
+        self.js = (DOSSIER_MP / "dashboard_mp.js").read_text(encoding="utf-8")
+        self.carte = (DOSSIER_MP / "carte_mp.js").read_text(encoding="utf-8")
+        self.nginx = (DOSSIER_MP / "nginx.conf").read_text(encoding="utf-8")
+
+    def test_aucun_script_en_ligne_et_meme_politique(self):
+        for m in re.finditer(r"<script([^>]*)>(.*?)</script>", self.html, re.S):
+            self.assertIn("src=", m.group(1))
+            self.assertEqual(m.group(2).strip(), "")
+        meta = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', self.html).group(1)
+        self.assertEqual(meta, S.CSP.replace("; frame-ancestors 'none'", ""))
+
+    def test_ressources_servies_par_python_et_par_nginx(self):
+        for lien in re.findall(r'(?:src|href)="([^":?]+)', self.html):
+            self.assertIn("/" + lien, S.AUTORISES, lien)
+        for lien in re.findall(r"json\('([^']+)'\)", self.js):
+            self.assertTrue("/" + lien in S.AUTORISES or "/" + lien in S.API, lien)
+        for chemin in ("/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js"):
+            self.assertIn(f"location = {chemin}", self.nginx)
+
+    def test_aucun_secret(self):
+        for mot in ("api_key", "apikey", "token", "secret", "password"):
+            self.assertNotIn(mot, (self.html + self.js).lower(), mot)
+
+    def test_periode_partagee_et_liens_entre_les_pages(self):
+        for texte in (self.js, self.carte):
+            self.assertIn("localStorage.getItem('periode_mp')", texte)       # même mémoire de période
+            self.assertIn("periode-debut", texte)
+        self.assertIn("dashboard_mp.html?", self.carte)                      # encart d'un pays -> tableau de bord
+        self.assertIn("carte_mp.html?", self.js)                             # retour à la carte, même matière et période
+        self.assertIn("function encartPays(", self.carte)
+        self.assertIn("Prix de référence du marché", self.carte)            # le prix n'est pas propre au pays
+
+    def test_sources_et_table_de_donnees(self):
+        self.assertIn('rel="noopener noreferrer"', self.js)                 # liens externes sans fuite de l'adresse
+        self.assertIn("Voir les données du graphique", self.html)           # données lisibles sans le graphique
+        self.assertIn("pointermove", self.js)                               # valeur survolée
+
+
 if __name__ == "__main__":
     unittest.main()
