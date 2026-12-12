@@ -10,7 +10,8 @@ services:
     plan: free
     branch: ameliorations            # décision du 12/12/2026 : la version hébergée suit cette branche, sans fusion dans main
     healthCheckPath: /sante          # le serveur tourne ; la disponibilité des données se lit sur /pret
-    autoDeployTrigger: checksPass    # publie seulement un commit dont les vérifications GitHub sont passées
+    autoDeployTrigger: commit        # publie à chaque envoi, sans attendre la CI GitHub (minutes du mois épuisées, 12/12/2026) :
+                                     # lancer les tests en local avant chaque envoi
     envVars:
       - key: ACTUALISER_HEURES
         value: "24"

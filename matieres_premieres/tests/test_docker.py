@@ -92,7 +92,7 @@ class TestRender(unittest.TestCase):
 
     def test_service_docker_en_europe_controle_par_sante(self):
         for ligne in ("runtime: docker", "region: frankfurt", "plan: free", "branch: ameliorations", "healthCheckPath: /sante",
-                      "autoDeployTrigger: checksPass"):
+                      "autoDeployTrigger: commit"):
             self.assertRegex(self.r, rf"(?m)^\s+{re.escape(ligne)}(\s|$)")
 
     def test_aucun_secret_ni_port_impose(self):
