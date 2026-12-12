@@ -65,8 +65,8 @@ En pratique :
 
 ## Ce qui reste à faire
 
-1. ~~Fusionner `romane-v2` dans `main`~~ : **fait le 11/12/2026** (pull request n°1). Un clone propre sans `-b` reçoit bien `deploy.sh`, le Dockerfile et `compose.yaml` ; le test de déploiement en mode local y réussit (§73). Le mode Docker sur un clone propre n'a pas été rejoué (une autre copie occupait le nom du conteneur).
-2. **Tests finaux** (section 8) : clonage propre en mode Docker, test par une personne extérieure, démonstration.
+1. ~~Fusionner `romane-v2` dans `main`~~ : **fait le 11/12/2026** (pull request n°1). Un clone propre sans `-b` reçoit bien `deploy.sh`, le Dockerfile et `compose.yaml` ; le test de déploiement en mode local y réussit (§73). Le mode Docker sur un clone propre a réussi le 12/12/2026 (§74).
+2. **Tests finaux** (section 8) : test par une personne extérieure, démonstration. Le clonage propre est fait (local le 11/12, Docker le 12/12/2026).
 3. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56, dans 1-preparation sauf §49) et relancer la CI ; **valider** les descriptions de prix ([démarche](demarche_lexique_francais_anglais.md)) ; matières, unités et libellés sont faits, mais IATE n'a pas été consulté.
 4. **Points écrits mais jamais vérifiés** : `nginx.conf` (`nginx -t`) ; la règle `DOCKER-USER` ; le port occupé en mode Docker ; l'accès depuis un second ordinateur (un téléphone a été testé).
 5. **Décisions** : `numiqo.numbers` supprimé le 11/12/2026 (fichier sans lien avec le projet, décision de l'utilisatrice ; il reste dans l'historique Git) ; `journal.txt` remplacé par `data/journal.txt`, ignoré par Git (§62) ; `python/validation_llm.py` gardé pour plus tard (dépend de bibliothèques externes, lancé nulle part, plante à l'import sans `pydantic`) ; à décider : mise à jour des actions GitHub (avertissement Node.js 20).

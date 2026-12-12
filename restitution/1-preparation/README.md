@@ -219,3 +219,6 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Constaté** : en mode Docker, le nom de conteneur (`carte-matieres-premieres`) et le port 8001 sont fixes : un clone ne peut pas démarrer pendant qu'une autre copie tourne (erreur `container name already in use`, constatée le 11/12/2026). Documenté dans le README (section Déploiement et tableau des erreurs).
 - **Vérifié** (11/12/2026) : liens du README (fichiers et ancres) tous valides ; sections Objectif, Technologies, deploy.sh et Arrêt identiques au brouillon ; rendu du schéma contrôlé.
 - **Non vérifié** : le mode Docker sur un clone propre (à rejouer après avoir arrêté l'autre copie) ; la CI sur `readme-final` ; le schéma est une **reconstitution en SVG** de l'image fournie (le fichier image n'était pas accessible depuis la session) : à remplacer par l'original si besoin.
+
+### 74. Clone propre de `main` en mode Docker (12 décembre 2026)
+- `bash deploy.sh --smoke` sur `main` (`c46adc6`) : 12 contrôles, `RÉUSSI` (sortie collée par l'utilisatrice) ; non couvert : premier téléchargement depuis un volume vide et affichage dans le navigateur.

@@ -115,7 +115,7 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 
 - [x] Fonctionnalités principales (F1 à F8) et journal Docker sans erreur (76 lignes, 0 erreur, « healthy ») sur un Mac le 18/11/2026, selon le compte rendu de l'utilisatrice ([test](../test_fonctionnalites.md))
 - [~] Accès depuis un autre appareil : téléphone sur le même réseau, carte et prix en euros affichés le 14/11/2026 ([test](../test_deploiement_autre_ordinateur.md)) ; pas de second ordinateur
-- [~] Clonage propre sans `-b`, comme le professeur : fait le 11/12/2026 après la fusion dans `main` (commit `c46adc6`) ; `bash deploy.sh --local --smoke --sans-donnees` : 10 contrôles et `RÉUSSI` ([§73](../1-preparation/README.md)) ; **mode Docker sur un clone propre non rejoué**
+- [~] Clonage propre sans `-b`, comme le professeur : fait le 11/12/2026 après la fusion dans `main` (commit `c46adc6`) ; `bash deploy.sh --local --smoke --sans-donnees` : 10 contrôles et `RÉUSSI` ([§73](../1-preparation/README.md)) ; **mode Docker sur un clone propre : `bash deploy.sh --smoke` RÉUSSI le 12/12/2026** (12 contrôles, [§74](../1-preparation/README.md))
 - [ ] Test par une personne extérieure
 - [ ] Démonstration préparée
 
