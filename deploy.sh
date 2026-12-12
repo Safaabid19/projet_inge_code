@@ -193,7 +193,8 @@ local_demarrer() {
   preparer_donnees
   mkdir -p "$DOSSIER_RUN"; chmod 700 "$DOSSIER_RUN" 2>/dev/null || true     # le journal reste privé
   info "démarrage du serveur sur ${ADRESSE_LOCALE}:$PORT"
-  ADRESSE="$ADRESSE_LOCALE" PORT_MP="$PORT" nohup "$PYTHON" "$MP/python/serveur.py" > "$LOG_FILE" 2>&1 &
+  # --port explicite : une variable PORT du terminal ne doit pas changer le port local (serveur.py la lit pour les hébergeurs)
+  ADRESSE="$ADRESSE_LOCALE" PORT_MP="$PORT" nohup "$PYTHON" "$MP/python/serveur.py" --port "$PORT" > "$LOG_FILE" 2>&1 &
   echo $! > "$PID_FILE"
   if ! attendre_sante 20; then
     tail -n 15 "$LOG_FILE" >&2 || true

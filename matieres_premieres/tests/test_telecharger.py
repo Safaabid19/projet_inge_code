@@ -1,4 +1,5 @@
 """Tests de telecharger.sh : versions gardées, restauration et copie de secours. Sources locales (file://), aucun accès réseau."""
+import json
 import os
 import shutil
 import subprocess
@@ -109,6 +110,14 @@ class TestVersions(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual((self.dossier / "data" / "brut" / "wb_prix_mensuels.xlsx").read_text(encoding="utf-8"), "secours-wb")
 
+    def test_fond_de_carte_injoignable_la_copie_de_secours_est_utilisee(self):
+        (self.dossier / "secours").mkdir()
+        (self.dossier / "secours" / "pays.geojson").write_text('{"secours": 1}', encoding="utf-8")
+        (self.source / "pays.geojson").unlink()                     # source injoignable
+        r = self.lancer()
+        self.assertEqual((self.brut / "pays.geojson").read_text(encoding="utf-8"), '{"secours": 1}', r.stderr)
+        self.assertIn("copie de secours", r.stderr)
+
     def test_source_injoignable_sans_copie_de_secours_echoue(self):
         r = self.lancer(usgs=None)
         self.assertEqual(r.returncode, 1)
@@ -122,6 +131,12 @@ class TestSecoursDuDepot(unittest.TestCase):
 
         resultats = preparer.lire_usgs(SCRIPT.parent / "secours" / "usgs_mcs2026.csv")
         self.assertTrue(all(resultats), "production, réserves, prix et minerais critiques doivent être non vides")
+
+    def test_le_fond_de_carte_versionne_est_un_geojson_de_pays(self):
+        geo = json.loads((SCRIPT.parent / "secours" / "pays.geojson").read_text(encoding="utf-8"))
+        self.assertEqual(geo["type"], "FeatureCollection")
+        self.assertGreater(len(geo["features"]), 150)
+        self.assertTrue(all(f["properties"].get("NAME") for f in geo["features"]), "preparer.py relie les pays par NAME")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,9 @@
 
   python3 python/serveur.py [--adresse 127.0.0.1] [--port 8001]
 
+Port d'écoute : --port, sinon la variable PORT (fournie par les hébergeurs comme Render, 10000 par défaut chez lui),
+sinon PORT_MP (réglage du projet), sinon 8001. Ni l'image Docker ni compose.yaml ne définissent PORT : en local, rien ne change.
+
 Il remplace `python3 -m http.server`, qui exposait tout le dossier (scripts, code Python, fichiers temporaires) et
 n'envoyait aucun en-tête de sécurité.
 
@@ -15,6 +18,9 @@ Ce qu'il sert : UNIQUEMENT une liste fermée de chemins (voir AUTORISES) ; tout 
   /api/change             taux de change EUR/USD : le serveur appelle l'API Frankfurter (au plus une fois par heure, une
                           pause de 5 min après un échec) et garde la dernière réponse réussie ; c'est le seul endroit
                           où le navigateur reçoit des données d'une API externe
+  /pret                   « prêt » (readiness) : 200 quand data/mp.json est lisible (JSON avec des matières) et que
+                          data/brut/pays.geojson est présent ; sinon 503 et la raison. Au démarrage, le serveur répond avant
+                          que les données soient prêtes : /sante dit « le serveur tourne », /pret dit « la carte a ses données »
   /sante                  réponse JSON 200 tant que le serveur tourne (contrôles de santé, scripts) ; indique aussi la date du
                           dernier téléchargement de chaque fichier source. Les pannes de l'API de change et les
                           téléchargements sont notés dans data/journal.txt
@@ -149,6 +155,10 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         chemin = self._chemin_url()
         if chemin == "/sante":
             return self._sante()
+        if chemin == "/pret":
+            pret, raison = etat_pret(self.directory)
+            return self._json({"pret": pret, "raison": raison},
+                              HTTPStatus.OK if pret else HTTPStatus.SERVICE_UNAVAILABLE)
         if chemin in API:
             return self._json(self.server.taux.lire())
         if chemin not in AUTORISES:
@@ -205,9 +215,9 @@ class Gestionnaire(SimpleHTTPRequestHandler):
             }
         })
 
-    def _json(self, objet):
+    def _json(self, objet, statut=HTTPStatus.OK):
         corps = json.dumps(objet, ensure_ascii=False).encode("utf-8")
-        self.send_response(HTTPStatus.OK)
+        self.send_response(statut)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(corps)))
         self.end_headers()
@@ -218,7 +228,7 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Security-Policy", CSP)
-        if self._chemin_url() in DONNEES or self._chemin_url() == "/sante":
+        if self._chemin_url() in DONNEES or self._chemin_url() in ("/sante", "/pret"):
             self.send_header("Cache-Control", "no-store")
         else:   # page, styles, scripts : le navigateur revérifie à chaque chargement (sinon il garde une ancienne version après un redéploiement)
             self.send_header("Cache-Control", "no-cache")
@@ -241,6 +251,37 @@ class Serveur(ThreadingHTTPServer):
         super().server_bind()
 
 
+def etat_pret(dossier):
+    """(prêt, raison) : la carte a-t-elle ses données ? mp.json doit être un JSON lisible avec au moins une matière (un
+    fichier vide ou tronqué ne suffit pas), et le fond de carte pays.geojson doit être présent et non vide."""
+    mp = Path(dossier) / "data" / "mp.json"
+    geo = Path(dossier) / "data" / "brut" / "pays.geojson"
+    try:
+        if not mp.is_file() or mp.stat().st_size == 0:
+            return False, "mp.json absent ou vide"
+        donnees = json.loads(mp.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False, "mp.json illisible"
+    if not isinstance(donnees, dict) or not isinstance(donnees.get("matieres"), dict) or not donnees["matieres"]:
+        return False, "mp.json sans matières"
+    try:
+        if not geo.is_file() or geo.stat().st_size == 0:
+            return False, "pays.geojson absent ou vide"
+    except OSError:
+        return False, "pays.geojson illisible"
+    return True, "données prêtes"
+
+
+def port_par_defaut(environ=os.environ):
+    """Port d'écoute si --port n'est pas donné : PORT (hébergeur), sinon PORT_MP (projet), sinon 8001. Chaîne : argparse la
+    convertit et refuse proprement une valeur qui n'est pas un nombre."""
+    for nom in ("PORT", "PORT_MP"):
+        valeur = (environ.get(nom) or "").strip()
+        if valeur:
+            return valeur
+    return "8001"
+
+
 def creer_serveur(dossier=DOSSIER, adresse="127.0.0.1", port=8001, taux=None):
     """Serveur prêt à l'emploi (port 0 : un port libre est choisi, utile pour les tests ; `taux` : Taux de remplacement)."""
     serveur = Serveur((adresse, port), partial(Gestionnaire, directory=str(dossier)))
@@ -254,7 +295,8 @@ def main(argv=None):
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--adresse", default=os.environ.get("ADRESSE", "127.0.0.1"), help="adresse d'écoute (défaut : 127.0.0.1)")
-    p.add_argument("--port", type=int, default=int(os.environ.get("PORT_MP", "8001")), help="port (défaut : 8001)")
+    p.add_argument("--port", type=int, default=port_par_defaut(),
+                   help="port (défaut : variable PORT, sinon PORT_MP, sinon 8001)")
     p.add_argument("--dossier", default=str(DOSSIER), help="dossier matieres_premieres (défaut : celui du script)")
     a = p.parse_args(argv)
     if not (Path(a.dossier) / PAGE.lstrip("/")).is_file():

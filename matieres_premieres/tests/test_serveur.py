@@ -507,5 +507,78 @@ class TestTableauDeBord(unittest.TestCase):
         self.assertIn("pointermove", self.js)                               # valeur survolée
 
 
+class TestPortParDefaut(unittest.TestCase):
+    def test_port_puis_port_mp_puis_8001(self):
+        self.assertEqual(S.port_par_defaut({"PORT": "10000", "PORT_MP": "8001"}), "10000")    # hébergeur (Render)
+        self.assertEqual(S.port_par_defaut({"PORT_MP": "8011"}), "8011")                      # réglage du projet
+        self.assertEqual(S.port_par_defaut({"PORT": "  ", "PORT_MP": ""}), "8001")            # vide : ignoré
+        self.assertEqual(S.port_par_defaut({}), "8001")
+
+    def test_healthcheck_docker_et_entrypoint_suivent_le_meme_ordre(self):
+        racine = DOSSIER_MP.parent
+        docker = (racine / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("os.environ.get('PORT') or os.environ.get('PORT_MP','8001')", docker)
+        self.assertNotRegex(docker, r"(?m)^(ENV\s+|\s+)PORT=")              # PORT vient de l'hébergeur seulement
+        self.assertIn("${PORT:-${PORT_MP:-8001}}", (racine / "docker" / "entrypoint.sh").read_text(encoding="utf-8"))
+        self.assertIn('serveur.py" --port "$PORT"', (racine / "deploy.sh").read_text(encoding="utf-8"))
+
+
+class TestPret(unittest.TestCase):
+    """/pret : 503 tant que les données manquent ou sont illisibles, 200 ensuite ; /sante ne change pas."""
+    BON = '{"matieres":{"Copper":{}}}'
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        (self.d / "data" / "brut").mkdir(parents=True)
+        (self.d / "carte_mp.html").write_text("x", encoding="utf-8")
+        self.serveur = S.creer_serveur(self.d, "127.0.0.1", 0)
+        threading.Thread(target=self.serveur.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.serveur.shutdown()
+        self.serveur.server_close()
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def requete(self, chemin="/pret", methode="GET"):
+        c = http.client.HTTPConnection("127.0.0.1", self.serveur.server_address[1], timeout=5)
+        c.request(methode, chemin)
+        r = c.getresponse()
+        corps = r.read()
+        c.close()
+        return r.status, dict(r.getheaders()), corps
+
+    def ecrire(self, mp=None, geo=None):
+        for chemin, contenu in (("data/mp.json", mp), ("data/brut/pays.geojson", geo)):
+            f = self.d / chemin
+            f.unlink(missing_ok=True)
+            if contenu is not None:
+                f.write_text(contenu, encoding="utf-8")
+
+    def test_503_tant_que_les_donnees_ne_sont_pas_la(self):
+        for mp, geo in ((None, None), ("", "{}"), ('{"matieres":{"Cop', "{}"), ('{"matieres":{}}', "{}"),
+                        ("[]", "{}"), (self.BON, None), (self.BON, "")):
+            self.ecrire(mp, geo)
+            statut, _, corps = self.requete()
+            self.assertEqual(statut, 503, (mp, geo))
+            self.assertFalse(json.loads(corps)["pret"])
+            self.assertTrue(json.loads(corps)["raison"])
+            self.assertEqual(self.requete("/sante")[0], 200)      # le serveur tourne : /sante reste 200
+
+    def test_200_quand_les_donnees_sont_la(self):
+        self.ecrire(self.BON, "{}")
+        statut, entetes, corps = self.requete()
+        self.assertEqual(statut, 200)
+        self.assertTrue(json.loads(corps)["pret"])
+        self.assertEqual(entetes["Cache-Control"], "no-store")
+
+    def test_head_et_entetes_de_securite(self):
+        statut, entetes, corps = self.requete(methode="HEAD")
+        self.assertEqual((statut, corps), (503, b""))
+        self.assertEqual(entetes["Cache-Control"], "no-store")
+        for nom in ("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"):
+            self.assertIn(nom, entetes)
+        self.ecrire(self.BON, "{}")
+        self.assertEqual(self.requete(methode="HEAD")[0], 200)
+
 if __name__ == "__main__":
     unittest.main()
