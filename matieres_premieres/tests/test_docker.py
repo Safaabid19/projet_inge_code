@@ -91,7 +91,7 @@ class TestRender(unittest.TestCase):
         self.r = lire("render.yaml")
 
     def test_service_docker_en_europe_controle_par_sante(self):
-        for ligne in ("runtime: docker", "region: frankfurt", "plan: free", "branch: main", "healthCheckPath: /sante",
+        for ligne in ("runtime: docker", "region: frankfurt", "plan: free", "branch: ameliorations", "healthCheckPath: /sante",
                       "autoDeployTrigger: checksPass"):
             self.assertRegex(self.r, rf"(?m)^\s+{re.escape(ligne)}(\s|$)")
 
