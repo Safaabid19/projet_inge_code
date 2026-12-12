@@ -12,6 +12,9 @@
 #   --smoke                      test de déploiement : démarre, vérifie les réponses (code de sortie 0 si tout va bien), arrête
 #   --sans-donnees               ne rien télécharger (démonstration hors ligne, tests)
 #   --installer-python           sans Python ni Docker : installer Python portable sans poser la question (scripts, CI)
+#   --smoke --url URL            contrôle une carte déjà hébergée (ex. https://<nom>.onrender.com) sans rien démarrer ni
+#                                arrêter : attend que /pret réponde 200 (ATTENTE_PRET secondes, 180 par défaut), puis
+#                                fait les mêmes contrôles. URL en https:// (http:// seulement pour localhost, 127.0.0.1)
 #   --aide                       cette aide
 #
 # Sans Python ni Docker : en mode local, le script propose (question « oui/non ») de télécharger un Python portable vérifié
@@ -34,6 +37,9 @@ COMMANDE=start
 MODE=auto
 SMOKE=0
 INSTALLER_PYTHON=0
+URL_DISTANTE=""
+URL_DONNEE=0
+SANS_DONNEES_DEMANDE=0      # --sans-donnees sur la ligne de commande (un SANS_DONNEES du .env ne vaut pas pour une carte distante)
 SANS_DONNEES=${SANS_DONNEES:-0}
 PORT=${PORT_MP:-8001}
 ADRESSE_LOCALE=${ADRESSE:-${HOTE:-127.0.0.1}}
@@ -50,13 +56,17 @@ echec() { local code=$1; shift; echo "[deploy] ERREUR : $*" >&2; exit "$code"; }
 aide() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 # ---------------------------------------------------------------------------------------------- arguments
-for arg in "$@"; do
+while [ $# -gt 0 ]; do
+  arg=$1
+  shift
   case "$arg" in
     start|stop|restart|status|logs) COMMANDE=$arg ;;
     --docker) MODE=docker ;;
     --local) MODE=local ;;
     --smoke) SMOKE=1 ;;
-    --sans-donnees) SANS_DONNEES=1 ;;
+    --sans-donnees) SANS_DONNEES=1; SANS_DONNEES_DEMANDE=1 ;;
+    --url) [ $# -ge 1 ] || { echo "[deploy] --url demande une adresse" >&2; exit 2; }; URL_DISTANTE=$1; URL_DONNEE=1; shift ;;
+    --url=*) URL_DISTANTE=${arg#--url=}; URL_DONNEE=1 ;;
     --installer-python) INSTALLER_PYTHON=1 ;;
     -h|--aide|--help) aide; exit 0 ;;
     *) echo "[deploy] option inconnue : $arg" >&2; aide >&2; exit 2 ;;
@@ -64,6 +74,19 @@ for arg in "$@"; do
 done
 case "$PORT" in ''|*[!0-9]*) echec 2 "PORT_MP doit être un nombre (reçu : « $PORT »)" ;; esac
 export SANS_DONNEES PORT_MP="$PORT" HOTE="${HOTE:-$ADRESSE_LOCALE}"
+
+BASE_URL="http://127.0.0.1:$PORT"       # adresse contrôlée par --smoke ; remplacée par --url
+ATTENTE_PRET=${ATTENTE_PRET:-180}
+if [ "$URL_DONNEE" = 1 ]; then
+  [ "$SMOKE" = 1 ] && [ "$COMMANDE" = start ] || echec 2 "--url ne s'utilise qu'avec --smoke (contrôle d'une carte déjà hébergée)"
+  URL_DISTANTE=${URL_DISTANTE%/}
+  # https pour tout hôte ; http seulement pour cette machine (essais). Rien d'autre : ni chemin, ni identifiants dans l'adresse.
+  [[ "$URL_DISTANTE" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?$ || "$URL_DISTANTE" =~ ^http://(localhost|127\.0\.0\.1)(:[0-9]+)?$ ]] \
+    || echec 2 "adresse refusée : « $URL_DISTANTE » (attendu : https://hôte, ou http://localhost ou http://127.0.0.1 pour un essai)"
+  case "$ATTENTE_PRET" in ''|*[!0-9]*) echec 2 "ATTENTE_PRET doit être un nombre de secondes (reçu : « $ATTENTE_PRET »)" ;; esac
+  BASE_URL=$URL_DISTANTE
+  SANS_DONNEES=$SANS_DONNEES_DEMANDE
+fi
 
 # ---------------------------------------------------------------------------------------------- outils
 docker_disponible() {
@@ -283,7 +306,7 @@ journal() {
   esac
 }
 
-code_http() { curl -s -o /dev/null -w "%{http_code}" --max-time 10 "http://127.0.0.1:$PORT$1" || true; }
+code_http() { curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$BASE_URL$1" || true; }
 
 controler() {   # test de déploiement : chaque ligne doit répondre comme prévu
   local mauvais=0 chemin attendu reel
@@ -322,8 +345,36 @@ smoke() {
   echec 4 "test de déploiement : ÉCHEC"
 }
 
+# Carte hébergée : le premier appel peut réveiller le service (environ 1 min), puis les données sont préparées. On attend
+# /pret (données prêtes) et non /sante (serveur en marche), et le message final dit lequel des deux a manqué.
+attendre_pret() {
+  local limite=$((SECONDS + ATTENTE_PRET)) joignable=0 statut=000 raison="" reponse
+  info "attente de $BASE_URL (au plus $ATTENTE_PRET s)"
+  while :; do
+    if [ "$joignable" = 0 ] && [ "$(code_http /sante)" = 200 ]; then joignable=1; info "serveur joignable (/sante 200)"; fi
+    if [ "$joignable" = 1 ]; then
+      if [ "$SANS_DONNEES" = 1 ]; then return 0; fi
+      reponse=$(curl -s --max-time 10 -w '\n%{http_code}' "$BASE_URL/pret" || true)
+      statut=${reponse##*$'\n'}
+      if [ "$statut" = 200 ]; then info "application prête (/pret 200)"; return 0; fi
+      raison=$(printf '%s' "$reponse" | sed -n 's/.*"raison": *"\([^"]*\)".*/\1/p')
+    fi
+    [ "$SECONDS" -lt "$limite" ] || break
+    sleep 2
+  done
+  [ "$joignable" = 1 ] || echec 4 "serveur injoignable après $ATTENTE_PRET s : $BASE_URL/sante ne répond pas 200"
+  echec 4 "serveur joignable mais données non prêtes après $ATTENTE_PRET s : /pret -> $statut ${raison:-(pas de raison donnée)}"
+}
+
+smoke_distant() {   # ne démarre et n'arrête rien
+  verifier_prerequis curl
+  attendre_pret
+  if controler; then info "test de déploiement : RÉUSSI ($BASE_URL)"; return 0; fi
+  echec 4 "test de déploiement : ÉCHEC ($BASE_URL)"
+}
+
 case "$COMMANDE" in
-  start)   if [ "$SMOKE" = 1 ]; then smoke; else demarrer; fi ;;
+  start)   if [ "$URL_DONNEE" = 1 ]; then smoke_distant; elif [ "$SMOKE" = 1 ]; then smoke; else demarrer; fi ;;
   stop)    arreter ;;
   restart) arreter; demarrer ;;
   status)  etat ;;

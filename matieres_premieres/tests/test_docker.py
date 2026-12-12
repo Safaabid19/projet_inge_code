@@ -86,6 +86,36 @@ class TestCompose(unittest.TestCase):
             self.assertIn(var, env_exemple, f"{var} n'est pas documentée dans .env.example")
 
 
+class TestRender(unittest.TestCase):
+    def setUp(self):
+        self.r = lire("render.yaml")
+
+    def test_service_docker_en_europe_controle_par_sante(self):
+        for ligne in ("runtime: docker", "region: frankfurt", "plan: free", "branch: main", "healthCheckPath: /sante",
+                      "autoDeployTrigger: checksPass"):
+            self.assertRegex(self.r, rf"(?m)^\s+{re.escape(ligne)}(\s|$)")
+
+    def test_aucun_secret_ni_port_impose(self):
+        sans_commentaires = "\n".join(l.split("#")[0] for l in self.r.splitlines()).lower()
+        for mot in ("password", "token", "api_key", "secret", "sync: false", "alerte_url", "key: port"):
+            self.assertNotIn(mot, sans_commentaires)
+
+    def test_variables_connues_de_l_application(self):
+        env_exemple = lire(".env.example")
+        variables = re.findall(r"- key: ([A-Z_]+)", self.r)
+        self.assertTrue(variables)
+        for var in variables:
+            self.assertIn(var, env_exemple)
+
+    def test_controle_distant_lance_a_la_main_seulement(self):
+        w = lire(".github/workflows/controle-distant.yml")
+        declencheurs = w.split("\non:\n")[1].split("\npermissions:")[0]
+        self.assertIn("workflow_dispatch:", declencheurs)
+        for auto in ("push:", "pull_request:", "schedule:"):
+            self.assertNotIn(auto, declencheurs)
+        self.assertIn('--smoke --url "$URL_CARTE"', w)          # la saisie n'est jamais collée dans le script
+
+
 class TestEntrypointEtContexte(unittest.TestCase):
     def test_script_en_lf_avec_shebang(self):
         brut = (RACINE / "docker/entrypoint.sh").read_bytes()

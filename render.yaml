@@ -1,0 +1,20 @@
+# Hébergement public en HTTPS sur Render (Blueprint) : Render construit le Dockerfile de ce dépôt, gère le certificat TLS et
+# redirige HTTP vers HTTPS. compose.yaml n'est pas utilisé par Render (ni son volume, ni ses durcissements).
+# Le port est donné par Render dans la variable PORT, lue par python/serveur.py. Aucune valeur secrète dans ce fichier :
+# ALERTE_URL (facultative) s'ajoute à la main dans le tableau de bord Render si on la veut.
+services:
+  - type: web
+    name: carte-matieres-premieres
+    runtime: docker
+    region: frankfurt
+    plan: free
+    branch: main
+    healthCheckPath: /sante          # le serveur tourne ; la disponibilité des données se lit sur /pret
+    autoDeployTrigger: checksPass    # publie seulement un commit dont les vérifications GitHub sont passées
+    envVars:
+      - key: ACTUALISER_HEURES
+        value: "24"
+      - key: API_CHANGE
+        value: "1"
+      - key: SANS_DONNEES
+        value: "0"
