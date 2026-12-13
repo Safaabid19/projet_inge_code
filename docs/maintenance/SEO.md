@@ -97,11 +97,11 @@ responsable du site pour exercer ses droits ; la page le dit et renvoie vers la 
 
 | Contrôle | Comment | Fait |
 |---|---|---|
-| codes 200 de `robots.txt`, `sitemap.xml`, `og.png` et des trois pages | `curl` sur l'adresse publique | |
+| codes 200 de `robots.txt`, `sitemap.xml`, `og.png` et des trois pages | `curl` sur l'adresse publique | fait le 13/12/2026 (`7a1bf86`) |
 | réponse de Render à `/robots.txt` quand le service dort | après 15 minutes sans visite | déjà constatée : tout interdit |
 | aperçu de l'image dans les messageries et réseaux sociaux | partager l'adresse, ou leurs outils de prévisualisation | |
 | export réel des journaux et `statistiques.py` | *Logs* → chercher `page-vue` → copier | |
-| `HEAD` et cache des nouveaux fichiers derrière le proxy | en-têtes `etag`, `cache-control` | |
+| `HEAD` et cache des nouveaux fichiers derrière le proxy | en-têtes `etag`, `cache-control` | fait le 13/12/2026 pour `robots.txt` et `og.png` (`GET` d'en-têtes) |
 | contact de la page de confidentialité | à choisir sans adresse personnelle | |
 
 ## Validation
@@ -112,7 +112,7 @@ responsable du site pour exercer ses droits ; la page le dit et renvoie vers la 
 | balises, dimensions et poids de l'image, couleurs comparées aux données, lisibilité à 360 px | fait |
 | comptage : pas de ressource statique, robots classés, outil sur des journaux connus | fait (tests) |
 | journaux : ni agent, ni référent, ni cookie, ni paramètre, ni adresse | fait dans Docker, avec des valeurs témoins |
-| réponses au réveil du service | fait pour `robots.txt` sur le site actuel ; fichiers du lot **après publication** |
-| image et fichiers accessibles de l'extérieur en HTTPS | **après publication** |
+| réponses au réveil du service | fait pour `robots.txt` sur le site actuel ; fichiers du lot non contrôlés au réveil |
+| image et fichiers accessibles de l'extérieur en HTTPS | fait le 13/12/2026 |
 | aperçus dans les messageries et réseaux sociaux, Search Console | **à faire par vous** |
 | contact sur la page de confidentialité | **non renseigné**, à ajouter plus tard |
