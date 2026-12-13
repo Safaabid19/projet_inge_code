@@ -152,6 +152,7 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.
 5. **Avant juin 2027** : remplacer l'adresse de téléchargement USGS, ScienceBase devant fermer ([détail §75](../1-preparation/README.md)).
 6. **Anomalie ouverte** : pays non dessinés une fois sur le site (cause inconnue, [détail](../../docs/maintenance/ACCESSIBILITY.md)). **Plus tard** : annonces pour lecteurs d'écran.
+7. **Après publication du lot 7** : contrôles en ligne, veille de Render, aperçus de partage, export des journaux ([suivi](../../docs/maintenance/SEO.md)). **Contact** de la page de confidentialité à ajouter.
 
 ## Reprise des anciens suivis (`checklist.md` et `actions_restantes.md`, fusionnés le 11/12/2026)
 

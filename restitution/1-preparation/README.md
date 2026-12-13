@@ -289,3 +289,9 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Anomalie ouverte** (site publié, indépendante de ce lot) : pays non dessinés une fois, rétablis au rechargement ; non reproduite, cause inconnue : **non résolue**, à suivre.
 - **À prévoir** (lot ultérieur) : annoncer la fenêtre d'un pays et les changements de la fiche aux lecteurs d'écran.
 - **Non fait** : Lighthouse, VoiceOver, Safari, Android, Windows ; publication.
+
+### 85. Référencement, partage et comptage des pages (13 décembre 2026, non publié)
+- **Fait** : `robots.txt`, plan du site, balises et données structurées, image de partage, ligne `[page-vue]` sans adresse et [`outils/statistiques.py`](../../outils/statistiques.py), page de confidentialité mise à jour ([détail](../../docs/maintenance/SEO.md)).
+- **Vérifié** (13/12/2026, Mac) : 276 tests, 275 réussis et 1 ignoré ; préproduction réussie ; fichiers servis et plan du site bien formé ; comptage à partir des journaux du conteneur.
+- **Non vérifié** : en ligne ; indexation par un moteur ; aperçu de partage ; export des journaux Render.
+- **Contrôles avant envoi** (13/12/2026) : comptage en trois types (navigateur estimé, robot, autre) et totaux gardés en CSV ; page de confidentialité précisée (l'hébergeur traite l'adresse IP) ; 286 tests, 285 réussis et 1 ignoré (cas « Docker absent », réussi quand Docker est retiré du `PATH`) ; préchargements et robots sans le mot « bot » reclassés ; `statistiques.csv` ignoré par Git (il aurait bloqué `--publier`) ; contact de la page de confidentialité laissé « à ajouter plus tard » (décision de l'utilisatrice : aucune adresse personnelle sur le site) ; suivi après publication dans SEO.md ; journaux Docker sans agent, référent, cookie, paramètre ni adresse ; couleurs de l'image conformes aux données. **Constaté en ligne** : service en veille, Render répond à `/robots.txt` en interdisant tout : référencement non fiable.

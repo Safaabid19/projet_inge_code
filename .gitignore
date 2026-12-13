@@ -35,3 +35,7 @@ matieres_premieres/data/
 .python/
 .python.tmp/
 .python.tar.gz.part
+
+# Totaux de pages vues relevés sur ce poste (outils/statistiques.py) : sans quoi « deploy.sh --publier » refuserait
+statistiques.csv
+statistiques.csv.tmp

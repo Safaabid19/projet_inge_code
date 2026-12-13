@@ -272,6 +272,7 @@ python3 -m unittest discover -s tests
 ## Pour aller plus loin
 
 - Version publiée sur Render : [publication](docs/maintenance/DEPLOYMENT.md) et [retour arrière](docs/maintenance/ROLLBACK.md).
+- [Référencement, partage et comptage des pages](docs/maintenance/SEO.md) ; [accessibilité et réseaux lents](docs/maintenance/ACCESSIBILITY.md).
 
 - [matieres_premieres/README.md](matieres_premieres/README.md) : données, serveur, sécurité, limites ;
 - [guide réseau](restitution/5-reseau-permissions/guide-reseau.md) : ports, pare-feu, permissions ;

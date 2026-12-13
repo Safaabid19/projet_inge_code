@@ -316,6 +316,9 @@ class TestPageStatique(unittest.TestCase):
 
     def test_aucun_script_en_ligne(self):
         for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", self.html, re.S):
+            if 'type="application/ld+json"' in m.group(1):          # données structurées, jamais exécutées
+                json.loads(m.group(2))
+                continue
             self.assertIn("src=", m.group(1))
             self.assertEqual(m.group(2).strip(), "")
 
@@ -494,7 +497,7 @@ class TestTableauDeBord(unittest.TestCase):
         self.assertEqual(meta, S.CSP.replace("; frame-ancestors 'none'", ""))
 
     def test_ressources_servies_par_python_et_par_nginx(self):
-        for lien in re.findall(r'(?:src|href)="([^":?]+)', self.html):
+        for lien in re.findall(r'(?:src|href)="([^":?]+)(?=["?])', self.html):     # adresses locales, pas « https: »
             self.assertIn("/" + lien, S.AUTORISES, lien)
         for lien in re.findall(r"json\('([^']+)'\)", self.js):
             self.assertTrue("/" + lien in S.AUTORISES or "/" + lien in S.API, lien)

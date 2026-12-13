@@ -61,7 +61,9 @@ DOSSIER = Path(__file__).resolve().parent.parent
 PAGE = "/carte_mp.html"
 AUTORISES = {PAGE, "/carte_mp.css", "/carte_mp.js", "/data/mp.json", "/data/brut/pays.geojson",
              "/vendor/leaflet/leaflet.js", "/vendor/leaflet/leaflet.css", "/favicon.svg",
-             "/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js", "/confidentialite.html", "/erreurs.js", "/chargement.js"}
+             "/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js", "/confidentialite.html", "/erreurs.js", "/chargement.js",
+             "/robots.txt", "/sitemap.xml", "/og.png"}
+PAGES_COMPTEES = {PAGE: "carte", "/dashboard_mp.html": "tableau", "/confidentialite.html": "confidentialite"}
 API = {"/api/change"}                                   # réponses calculées par le serveur (jamais un fichier du disque)
 DONNEES = {"/data/mp.json", "/data/brut/pays.geojson"} | API
 DUREE_TAUX = int(os.environ.get("CHANGE_DUREE", "3600"))        # secondes avant de redemander les taux à l'API
@@ -176,6 +178,23 @@ class Contenus:
         with self.verrou:
             self.cache[fichier] = (cle, contenu)
         return contenu
+
+
+# Robots, aperçus de messagerie et outils de mesure qui se déclarent. La liste ne peut pas être complète : un robot qui se
+# présente comme un navigateur sera compté comme tel.
+ROBOTS = re.compile(r"bot|crawl|spider|slurp|preview|headless|lighthouse|inspectiontool|googleother|externalagent|"
+                    r"facebookexternalhit|whatsapp|-user/|pingdom|uptime|monitor|scan|censys|zgrab|barkrowler|read-aloud|"
+                    r"\(compatible; (?!msie)", re.I)          # « (compatible; X) » : la forme que prennent la plupart des robots
+
+
+def type_de_demande(agent, anticipation=""):
+    """« robot » (déclaré), « navigateur » (se présente comme tel) ou « autre » (curl, scripts, sans User-Agent, et page
+    préchargée par un navigateur sans avoir été ouverte : en-têtes Sec-Purpose, Purpose, X-Purpose ou X-Moz)."""
+    if ROBOTS.search(agent or ""):
+        return "robot"
+    if re.search(r"prefetch|prerender|preview", anticipation or "", re.I):
+        return "autre"
+    return "navigateur" if (agent or "").startswith("Mozilla/") else "autre"
 
 
 def accepte_gzip(entete):
@@ -342,7 +361,18 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         except OSError:
             self.send_error(HTTPStatus.NOT_FOUND, "Introuvable")
             return None
+        self._compter(chemin)
         return self._fichier(chemin, fichier, contenu)
+
+    def _compter(self, chemin):
+        """Une ligne de journal par PAGE demandée (jamais pour un style, un script ou une image), sans adresse ni
+        identifiant : l'en-tête User-Agent sert à classer la demande puis n'est pas écrit."""
+        page = PAGES_COMPTEES.get(chemin)
+        if page and self.command == "GET":
+            heure = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            anticipation = " ".join(self.headers.get(n, "") for n in ("Sec-Purpose", "Purpose", "X-Purpose", "X-Moz"))
+            type_ = type_de_demande(self.headers.get("User-Agent", ""), anticipation)
+            sys.stderr.write(f"[page-vue] {heure} page={page} type={type_}\n")
 
     def _fichier(self, chemin, fichier, contenu):
         """Réponse d'un fichier, identifié par l'empreinte de son contenu et jamais par sa date : après un retour à une
