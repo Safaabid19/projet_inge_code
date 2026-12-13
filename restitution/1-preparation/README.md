@@ -267,3 +267,10 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Vérifié** (13/12/2026, Mac) : 252 tests, 251 réussis et 1 ignoré ; préproduction réussie ; dans Docker et un navigateur : messages, attente du 429, reprise automatique, Leaflet corrompu signalé. En ligne (version `ed4fe22`) : en-têtes du proxy relevés.
 - **Non vérifié** : la limite par adresse et les nouveaux états en ligne ; Safari, téléphone ; les tests de `chargement.js` sont ignorés sans `node` ni `jsc`.
 - **Relecture finale** (13/12/2026) : corrigés : bannière d'erreur débordant sur un écran de 320 px, bouton Réessayer du tableau de bord trop petit, tests JavaScript ignorés en silence en intégration continue. Constatés, non corrigés : deux adresses suffisent à atteindre la limite globale, quatre celle de `/api/change` ; `/pret` n'est pas limité ; après un retour à une version plus ancienne, un navigateur peut garder des fichiers plus récents (réponse 304 sur la date ; à traiter au lot 5). Safari non testé (Xcode absent).
+
+### 82. Publication du lot 4 et vérifications en ligne (13 décembre 2026)
+- **Publié** : `c894801` par `./deploy.sh --publier` (réussi).
+- **Vérifié en ligne** : `/sante` annonce `c894801` et `adresse_client: cf-connecting-ip` ; 35 appels à `/api/change` : 30 réponses 200 puis 5 réponses 429, toujours 429 avec un `X-Forwarded-For` forgé ; page inconnue en 404 français ; un signalement d'essai apparaît dans les *Logs* de Render, sans adresse IP (relevé collé par l'utilisatrice).
+- **iPhone** : essai indiqué « ok » par l'utilisatrice (version d'iOS et détail des contrôles non relevés).
+- **Non vérifié** : qu'un second visiteur, sur un autre réseau, n'est pas bloqué pendant que le premier l'est ; durée de conservation des journaux.
+- **Constaté** : la suite de tests affiche des lignes `[erreur-js]` de ses propres essais (sans effet ; à faire taire).
