@@ -24,6 +24,10 @@ Légende : `[x]` fait · `[~]` en partie · `[ ]` pas fait.
 - [x] Cache : la page est revérifiée à chaque chargement (6/12/2026, non commité ; vérifié par `curl` sous Docker : [détail §49](../2-serveur-web/README.md))
 - [x] Clés et variables d'environnement : `.env.example`, `.env` ignoré, lecture sécurisée ; aucune clé nécessaire, rien envoyé au navigateur
 
+- [x] Interface et tableau de bord (12/12/2026, branche `visuel`) : thème sombre, encart des pays, tableau de bord, curseur de période ; captures et 178 tests, CI verte exécution n°22 ([détail](../interface-tableau-de-bord/README.md)) ; navigateurs autres que Chrome et téléphone non regardés
+- [x] Prix manquants : 69 matières sur 75 avec un prix (feldspath, éponge de titane, diamant industriel ajoutés) ; 6 sans prix publié ([détail](../interface-tableau-de-bord/prix-retrouves.md))
+- [x] Descriptions de prix validées : 55 lignes le 12/12/2026 ([détail](../interface-tableau-de-bord/lexique.md))
+
 ## 2. Configuration du serveur web
 
 - [x] Serveur restreint `python/serveur.py` (remplace `http.server`) ; `nginx.conf` écrit mais **non testé** (nginx absent de la machine)
@@ -148,7 +152,8 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 
 1. ~~Fusionner `romane-v2` dans `main`~~ : **fait le 11/12/2026** (pull request n°1, commit `c46adc6`).
 2. **Tests finaux** : clonage propre, personne extérieure, démonstration.
-3. **Validation** des descriptions de prix ([démarche](../demarche_lexique_francais_anglais.md)) ; matières (§47), unités et libellés (§54) sont faits. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56) puis relancer la CI.
+0. **Fusionner `visuel`** dans `main` (pull request) ; vérifier la CI du commit `3bb75eb`.
+3. ~~Validation des descriptions de prix~~ : fait le 12/12/2026 ([détail](../interface-tableau-de-bord/lexique.md)) ; matières (§47), unités et libellés (§54) sont faits. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56) puis relancer la CI.
 4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.
 
 ## Reprise des anciens suivis (`checklist.md` et `actions_restantes.md`, fusionnés le 11/12/2026)

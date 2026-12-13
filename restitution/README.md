@@ -2,6 +2,8 @@
 
 État au 11 décembre 2026 (précédent : 6 décembre), branche rendue **`main`** : la pull request n°1 (`romane-v2` → `main`) a été fusionnée le 11/12/2026 (commit `c46adc6`), après une CI entièrement verte (8 jobs, commit `a42f780`). Objectif de la consigne : qu'on puisse faire `git clone`, `cd`, `./deploy.sh`, et que l'application soit accessible dans un navigateur sans autre étape.
 
+**Mise à jour du 12 décembre 2026** : interface, tableau de bord et données (branche **`visuel`**, poussée, non fusionnée) : voir [interface-tableau-de-bord](interface-tableau-de-bord/README.md).
+
 Ce dossier rassemble **toute la documentation de ce travail**. Ce document est la vue d'ensemble ; le détail de chaque partie est dans le sous-dossier indiqué.
 
 ## Arborescence
@@ -26,6 +28,10 @@ restitution/
 │   └── README.md                      ce que GitHub Actions a vérifié (Ubuntu, macOS, Windows, Docker), robustesse
 ├── 7-documentation/
 │   └── README.md                      le README à la racine du dépôt
+├── interface-tableau-de-bord/
+│   ├── README.md                      sommaire du travail du 12/12/2026 (tableau)
+│   └── prix-retrouves.md, donnees-par-annee.md, theme-sombre.md, encart-pays.md,
+│       tableau-de-bord.md, curseur-periode.md, lexique.md, verifications.md
 ├── test_*.md, mecanismes_repli_erreurs.md, …   comptes rendus de tests et notes de travail (liste plus bas)
 ├── test-autre-ordinateur/
 │   └── README.md                      la procédure à suivre pour tester le déploiement sur un autre ordinateur
@@ -50,6 +56,7 @@ Tout concerne le projet **matières premières** ; le projet des conflits (`conf
 | 6. Portabilité et robustesse | Faite (replis, tests de panne sur un Mac) ; CI verte le 5/12/2026 après correction de l'empreinte de `leaflet.css` (§41, §46) | [6-verification-ci](6-verification-ci/README.md), [avancement](avancement/README.md) |
 | 7. Documentation | README à la racine réécrit le 5/12/2026 ; pas relu par une personne extérieure | [7-documentation](7-documentation/README.md) |
 | 8. Tests finaux | En partie : fonctionnalités et journal Docker vérifiés ; clonage propre et personne extérieure à faire | [avancement](avancement/README.md) |
+| Interface, tableau de bord, données (12/12/2026, branche `visuel`) | Thème sombre, encart des pays, tableau de bord, curseur de période, 69 matières avec prix, production 2024 ; CI verte (exécution n°22) | [interface-tableau-de-bord](interface-tableau-de-bord/README.md) |
 | Interface et traduction | Navigation et infobulles améliorées, pays en français (commits `f9ceb60`, `f62278d`) ; le 6/12/2026, non commité : matières en français, noms des pays sur la carte, cache de la page | [1-preparation](1-preparation/README.md), §44 à §48 ; [2-serveur-web](2-serveur-web/README.md), §49 |
 
 En pratique :
@@ -65,9 +72,10 @@ En pratique :
 
 ## Ce qui reste à faire
 
+0. **Fusionner `visuel` dans `main`** (pull request à ouvrir) et vérifier la CI du commit `3bb75eb` ([détail](interface-tableau-de-bord/verifications.md)).
 1. ~~Fusionner `romane-v2` dans `main`~~ : **fait le 11/12/2026** (pull request n°1). Un clone propre sans `-b` reçoit bien `deploy.sh`, le Dockerfile et `compose.yaml` ; le test de déploiement en mode local y réussit (§73). Le mode Docker sur un clone propre n'a pas été rejoué (une autre copie occupait le nom du conteneur).
 2. **Tests finaux** (section 8) : clonage propre en mode Docker, test par une personne extérieure, démonstration.
-3. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56, dans 1-preparation sauf §49) et relancer la CI ; **valider** les descriptions de prix ([démarche](demarche_lexique_francais_anglais.md)) ; matières, unités et libellés sont faits, mais IATE n'a pas été consulté.
+3. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56, dans 1-preparation sauf §49) et relancer la CI ; ~~valider les descriptions de prix~~ : **fait le 12/12/2026**, 55 lignes ([détail](interface-tableau-de-bord/lexique.md)) ; matières, unités et libellés sont faits, mais IATE n'a pas été consulté.
 4. **Points écrits mais jamais vérifiés** : `nginx.conf` (`nginx -t`) ; la règle `DOCKER-USER` ; le port occupé en mode Docker ; l'accès depuis un second ordinateur (un téléphone a été testé).
 5. **Décisions** : `numiqo.numbers` supprimé le 11/12/2026 (fichier sans lien avec le projet, décision de l'utilisatrice ; il reste dans l'historique Git) ; `journal.txt` remplacé par `data/journal.txt`, ignoré par Git (§62) ; `python/validation_llm.py` gardé pour plus tard (dépend de bibliothèques externes, lancé nulle part, plante à l'import sans `pydantic`) ; à décider : mise à jour des actions GitHub (avertissement Node.js 20).
 
