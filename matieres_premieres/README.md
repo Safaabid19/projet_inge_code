@@ -1,15 +1,16 @@
-# Carte des matières premières (version v0)
+# Carte des matières premières
 
 Mini-projet : une carte du monde qui montre, pour chaque matière première, **la production et les réserves de chaque pays**, avec **son prix** et l'évolution de ce prix. Il reprend la méthode de la carte des conflits : un script bash télécharge, un script Python prépare, une page Leaflet affiche, le tout servi en local.
 
 ## Lancer
 
+Depuis la racine du projet (voir le [README principal](../README.md)) :
+
 ```bash
-cd matieres_premieres
-bash lancer_mp.sh
+./deploy.sh
 ```
 
-La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
+La carte est sur <http://localhost:8001/>. `./deploy.sh stop` l'arrête.
 
 ## Ce que montre la carte
 
@@ -24,8 +25,8 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 | Donnée | Source | Licence | Couverture |
 |---|---|---|---|
 | Production et réserves par pays | [USGS Mineral Commodity Summaries 2026](https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release) | Domaine public (CC0) | 85 matières minérales, estimations 2025 |
-| Prix mensuels mondiaux | [Banque mondiale, Pink Sheet](https://www.worldbank.org/en/research/commodity-markets) | CC BY 4.0 | 12 matières de la carte : aluminium, minerai de fer, cuivre, plomb, étain, nickel, zinc, or, platine, argent, phosphate, potasse. Jusqu'en octobre 2026 |
-| Prix annuels | USGS (même fichier) | Domaine public | Les 54 autres matières : prix américain, 2021-2025 |
+| Prix mensuels mondiaux | [Banque mondiale, Pink Sheet](https://www.worldbank.org/en/research/commodity-markets) | CC BY 4.0 | 12 matières de la carte : aluminium, minerai de fer, cuivre, plomb, étain, nickel, zinc, or, platine, argent, phosphate, potasse. Jusqu'en novembre 2026 (relevé du 13/12/2026) |
+| Prix annuels | USGS (même fichier) | Domaine public | 57 autres matières : prix annuel de l'USGS ; 6 n'ont pas de prix (relevé du 13/12/2026) |
 | Frontières | [Natural Earth](https://www.naturalearthdata.com/) 1:110m | Domaine public | 177 pays |
 
 **Source proposée au départ** : [CommoPrices](https://www.data.gouv.fr/reuses/commoprices-le-portail-des-cours-de-matieres-premieres) est un portail commercial. Sa seule source publique déclarée est le jeu de données « Statistiques nationales du commerce extérieur » des douanes françaises, qui ne couvre que les échanges de la France. Pour une carte mondiale, on lui a préféré l'USGS et la Banque mondiale.
@@ -44,7 +45,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 | `pare_feu.sh` | Règles `ufw` pour n'ouvrir la carte qu'à un réseau précis (simulation par défaut) |
 | `nginx.conf` | Configuration nginx équivalente pour un serveur public (non testée) |
 | `carte_mp.html`, `carte_mp.css`, `carte_mp.js` | La page Leaflet, son style et son script (aucun script en ligne) |
-| `tests/` | 173 tests sans accès à Internet (au 9/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
+| `tests/` | 286 tests sans accès à Internet (au 13/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
 | `../Dockerfile`, `../compose.yaml`, `../.dockerignore`, `../docker/entrypoint.sh` | Mise en conteneur (voir « Docker » ci-dessous) |
 | `../outils.sh` | Fonctions communes : lecture de `.env`, prérequis, port libre, recherche de Python |
 | `data/` | Données téléchargées et préparées (ignorées par git) |
@@ -101,7 +102,7 @@ Les sources donnent les prix en dollars (ou en cents), dans des unités variées
 
 Réglages dans un fichier `.env` à la racine (copier `.env.example`, ignoré par git) ou dans le terminal : `PORT_MP` (défaut 8001), `ADRESSE` (défaut 127.0.0.1), `CHANGE_DUREE` (secondes entre deux appels, défaut 3600), `CHANGE_RETARD_ECHEC` (défaut 300), `API_CHANGE=0` (pas d'appel d'API), `CHANGE_API_URL`. Aucune clé n'est nécessaire ; rien de ce fichier n'est envoyé au navigateur.
 
-## Limites de la v0
+## Limites
 
 - **Pas de produits agricoles ni d'énergie par pays** : l'USGS ne couvre que les minerais. Les prix du pétrole, du gaz, du blé ou du café existent dans la Pink Sheet, mais il faudrait ajouter la FAO (agriculture) et l'Energy Institute (énergie) pour les volumes par pays.
 - **Le prix est mondial, pas par pays.** Un prix par pays d'origine se calculerait à partir des statistiques du commerce extérieur (valeur ÷ quantité), comme le fait CommoPrices avec les douanes françaises, ou avec UN Comtrade.

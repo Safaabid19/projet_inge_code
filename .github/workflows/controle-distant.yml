@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Contrôler la carte
         env:                                   # les saisies passent par l'environnement, jamais dans le texte du script
           URL_CARTE: ${{ inputs.url }}

@@ -120,7 +120,7 @@ cd projet_ingenieurie_code
 
 Au premier lancement en mode Docker, l'image est construite puis les données sont préparées en arrière-plan : si la page affiche « Données indisponibles », attendre un peu et cliquer sur « Réessayer ».
 
-**Contrôler un déploiement** : `./deploy.sh --smoke` démarre la carte, vérifie 12 réponses HTTP (10 avec `--sans-donnees`), puis **l'arrête**. La dernière ligne attendue est `[deploy] test de déploiement : RÉUSSI`.
+**Contrôler un déploiement** : `./deploy.sh --smoke` démarre la carte, vérifie 14 réponses HTTP (12 avec `--sans-donnees`), puis **l'arrête**. La dernière ligne attendue est `[deploy] test de déploiement : RÉUSSI`.
 
 **Un seul exemplaire à la fois en mode Docker** : le nom du conteneur et le port 8001 sont fixes. Pour tester une seconde copie, arrêter la première (`./deploy.sh stop`) ou utiliser le mode local sur un autre port (`PORT_MP=8012 ./deploy.sh --local`).
 
@@ -213,7 +213,7 @@ Autres réglages, détaillés dans `.env.example` : `ADRESSE` (autre nom de `HOT
 
 - **Ouvrir au réseau local** : `HOTE=0.0.0.0 ./deploy.sh restart` (ajouter `--local` si la carte tourne en mode local). Refermer : `./deploy.sh restart` sans `HOTE`.
 - **Pare-feu Linux (`ufw`)** : `sudo ./matieres_premieres/pare_feu.sh --reseau 192.168.1.0/24 --appliquer` ouvre la carte à ce seul réseau ; sans `--appliquer`, le script affiche les commandes sans rien changer ; `--retirer` enlève la règle.
-- **Limites** : les ports publiés par Docker contournent `ufw` ; le serveur n'a pas de HTTPS (modèle `nginx.conf` fourni, jamais exécuté). Détails : [guide réseau](restitution/5-reseau-permissions/guide-reseau.md).
+- **Limites** : les ports publiés par Docker contournent `ufw` ; en local, le serveur n'a pas de HTTPS (la version en ligne sur Render l'a ; modèle `nginx.conf` fourni, jamais exécuté). Détails : [guide réseau](restitution/5-reseau-permissions/guide-reseau.md).
 
 **Vérifié** : l'adresse réseau ne répond pas par défaut et répond avec `HOTE=0.0.0.0`, en mode local et Docker (macOS les 28 et 29/11/2026, Linux par la CI le 11/12/2026) ; accès depuis un téléphone le 14/11/2026 ([compte rendu](restitution/test_deploiement_autre_ordinateur.md)). 
 
@@ -267,7 +267,7 @@ cd matieres_premieres
 python3 -m unittest discover -s tests
 ```
 
-173 tests au 11/12/2026 (dont 1 ignoré sur une machine qui a Docker) ; la CI GitHub les rejoue sur Linux, macOS et Windows.
+286 tests au 13/12/2026 (dont 1 ignoré sur une machine qui a Docker) ; la CI GitHub les rejoue sur Linux, macOS et Windows.
 
 ## Pour aller plus loin
 

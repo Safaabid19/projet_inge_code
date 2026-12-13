@@ -32,8 +32,8 @@ jobs:
         # à la main (workflow_dispatch) : les trois systèmes ; à chaque envoi : Linux seulement
         os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest"]') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - name: Tests (sans réseau)
@@ -65,7 +65,7 @@ jobs:
       SANS_DONNEES: "1"          # ici on teste le conteneur, pas le réseau (voir le job suivant)
       PORT_MP: "8001"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Construire l'image
         run: docker compose build
@@ -163,7 +163,7 @@ jobs:
       SANS_DONNEES: "0"
       ACTUALISER_SECONDES: "90"  # une actualisation après 90 s, pour la voir passer
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Lancer avec téléchargement
         run: docker compose up -d --build --wait --wait-timeout 120
 
@@ -215,7 +215,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Masquer Python (faux python3 et python en tête du PATH)
         shell: bash
@@ -268,8 +268,8 @@ jobs:
     env:
       RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}    # un secret ne peut pas être testé directement dans un « if »
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - name: Publier (ou expliquer pourquoi rien n'est publié)

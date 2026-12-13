@@ -300,3 +300,8 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Fait** : publication de `7a1bf86` par l'utilisatrice avec `./deploy.sh --publier`.
 - **Vérifié** (13/12/2026) : 286 tests, 1 ignoré ; préproduction et contrôles distants du script réussis ; en ligne, `/sante` annonce `7a1bf86` ; `robots.txt` (indexation autorisée), plan du site, `og.png`, pages de confidentialité et tableau de bord en 200 ; page inconnue en 404 ; fond de carte compressé, revalidé en 304 ; aucune adresse e-mail sur les trois pages ; contact « à ajouter plus tard ».
 - **Non vérifié** : clavier en ligne ; lecteurs d'écran ; Safari, Android, Windows ; aperçus de partage ; export des journaux Render ; indexation.
+
+### 87. Corrections avant la fusion dans main (13 décembre 2026)
+- **Fait** : sur `visuel`, mise à jour du README et de `matieres_premieres/README.md` ; actions GitHub passées en v6 (Node 24).
+- **Vérifié** (13/12/2026, Mac, Python 3.15) : 286 tests, 285 réussis et 1 ignoré.
+- **Non vérifié** : Python 3.11 (essai en conteneur sans `curl` ni `git`, non concluant) ; workflows en v6 sur GitHub ; fusion.
