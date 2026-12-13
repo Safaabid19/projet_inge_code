@@ -222,3 +222,9 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 
 ### 74. Clone propre de `main` en mode Docker (12 décembre 2026)
 - `bash deploy.sh --smoke` sur `main` (`c46adc6`) : 12 contrôles, `RÉUSSI` (sortie collée par l'utilisatrice) ; non couvert : premier téléchargement depuis un volume vide et affichage dans le navigateur.
+
+### 75. Fermeture prévue de l'ancien ScienceBase (13 décembre 2026)
+- **Constaté** : un téléchargement USGS a échoué sur Render le 12/12/2026 à 21:13 d'après la capture des journaux (copie du dépôt utilisée) ; relancé le 13/12/2026 depuis le Mac, il répond 200 (3 189 010 octets), fichier identique octet pour octet à `secours/usgs_mcs2026.csv`.
+- **Échéance** : d'après la [FAQ « ScienceBase Modernization » de l'USGS](https://www.usgs.gov/sciencebase-instructions-and-documentation/sciencebase-modernization-faqs) (consultée le 13/12/2026), lecture seule en avril 2027, fermeture en juin 2027.
+- **À faire** : avant juin 2027, relever la nouvelle adresse et la mettre à la ligne 19 de `../../matieres_premieres/telecharger.sh`.
+- **Non vérifié** : la FAQ ne dit rien des adresses `/catalog/file/get/` ; leur arrêt est une déduction. La cause de l'échec du 12/12 n'est pas établie.

@@ -242,6 +242,8 @@ En Docker, le réglage `restart: unless-stopped` de `compose.yaml` demande à Do
 
 **Mettre à jour les données (mode local)** : `bash matieres_premieres/telecharger.sh --force`, puis `./deploy.sh restart --local`. Le script s'arrête au premier fichier en échec : si l'USGS refuse le téléchargement, les autres fichiers ne sont pas actualisés (même limite pour l'actualisation automatique en Docker). `--restaurer` remet la version précédente des fichiers.
 
+**Changement prévu chez l'USGS (2027)** : ScienceBase, d'où vient le fichier de production et de réserves, passe en lecture seule en avril 2027 et ferme en juin 2027 ([FAQ de l'USGS](https://www.usgs.gov/sciencebase-instructions-and-documentation/sciencebase-modernization-faqs), consultée le 13/12/2026). L'adresse à la ligne 19 de `matieres_premieres/telecharger.sh` cessera probablement de fonctionner (la FAQ ne le précise pas) : la carte utiliserait alors la copie du dépôt, jusqu'à la mise à jour de l'adresse.
+
 ## Résolution des erreurs fréquentes
 
 | Message ou symptôme                                                                                                          | Cause                                                                                   | Solution                                                                                                                 |
