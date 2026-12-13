@@ -283,7 +283,12 @@ docker_demarrer() {
   docker_disponible || echec 1 "Docker n'est pas disponible (installé et démarré ?). Utilisez --local ou installez Docker."
   info "construction de l'image et démarrage du conteneur"
   docker compose up -d --build --wait --wait-timeout 180 \
-    || { docker compose logs --no-color --tail 30 >&2 || true; echec 4 "le conteneur n'est pas devenu « healthy » (voir ci-dessus)"; }
+    || {
+      docker compose logs --no-color --tail 30 >&2 || true
+      # conteneur créé mais jamais démarré (port occupé, par exemple) : on le retire ; un conteneur démarré est gardé
+      [ -z "$(docker compose ps -a -q --status created 2>/dev/null || true)" ] || docker compose rm -f >&2 || true
+      echec 4 "le conteneur n'est pas devenu « healthy » (voir ci-dessus)"
+    }
   info "carte démarrée : http://localhost:$PORT/   (arrêt : ./deploy.sh stop)"
 }
 

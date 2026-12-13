@@ -4,6 +4,8 @@
 
 **Mise à jour du 12 décembre 2026** : interface, tableau de bord et données (branche **`visuel`**, poussée, non fusionnée) : voir [interface-tableau-de-bord](interface-tableau-de-bord/README.md).
 
+**Mise à jour du 13 décembre 2026** : carte en ligne en HTTPS (version `7a1bf86`) ; `visuel` poussée et prête pour la pull request vers `main`, **non fusionnée**. La CI GitHub de `visuel` n'a **pas** été validée (quota épuisé ; essai chez Safaa en attente). Détail : [1-preparation](1-preparation/README.md), §86 à §88.
+
 Ce dossier rassemble **toute la documentation de ce travail**. Ce document est la vue d'ensemble ; le détail de chaque partie est dans le sous-dossier indiqué.
 
 ## Arborescence

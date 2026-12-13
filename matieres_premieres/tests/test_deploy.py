@@ -70,6 +70,21 @@ class TestDeploy(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("Docker n'est pas disponible", r.stderr)
 
+    @unittest.skipIf(os.name == "nt", "faux « docker » en script Bash")
+    def test_docker_echec_au_demarrage_retire_seulement_un_conteneur_jamais_demarre(self):
+        faux = Path(self.run_dir) / "bin"
+        faux.mkdir()
+        journal = Path(self.run_dir) / "appels"
+        (faux / "docker").write_text('#!/bin/sh\necho "$*" >> "$JOURNAL"\ncase "$*" in\n'
+                                     '  "compose up"*) exit 1 ;;\n  *"--status created"*) echo "$CREE" ;;\nesac\n')
+        (faux / "docker").chmod(0o755)
+        for cree, retrait in (("abc123", True), ("", False)):
+            journal.write_text("")
+            r = self.deploy("--docker", "--sans-donnees", CREE=cree, JOURNAL=str(journal),
+                            PATH=f"{faux}{os.pathsep}{os.environ['PATH']}")
+            self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+            self.assertEqual("compose rm -f" in journal.read_text().splitlines(), retrait)
+
     def test_url_refusee(self):
         for args in (("--smoke", "--url", "http://example.org"), ("--smoke", "--url", "http://127.0.0.1@example.org"),
                      ("--smoke", "--url", "http://localhost.example.org"), ("--smoke", "--url", "https://hote/chemin"),

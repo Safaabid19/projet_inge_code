@@ -305,3 +305,8 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Fait** : sur `visuel`, mise à jour du README et de `matieres_premieres/README.md` ; actions GitHub passées en v6 (Node 24).
 - **Vérifié** (13/12/2026, Mac, Python 3.15) : 286 tests, 285 réussis et 1 ignoré.
 - **Non vérifié** : Python 3.11 (essai en conteneur sans `curl` ni `git`, non concluant) ; workflows en v6 sur GitHub ; fusion.
+
+### 88. Vérifications locales avant la fusion (13 décembre 2026)
+- **Vérifié** (13/12/2026, Mac, Python 3.15, branche `visuel`) : 286 tests, 285 réussis et 1 ignoré ; port 8001 occupé par un autre programme en mode Docker : erreur `address already in use`, code 4, conteneur resté à l'état « Created », **corrigé le même jour** (`deploy.sh` le retire ; essai rejoué : aucun conteneur restant ; 287 tests, 286 réussis et 1 ignoré), puis redémarrage « healthy » ; `pare_feu.sh` en simulation (code 0, rien appliqué) ; balises Open Graph et adresse canonique présentes en ligne ; fusion de `visuel` dans `main` simulée sans conflit.
+- **Vérifié ensuite** (13/12/2026, même Mac, Python 3.11.15 installé par `uv`, environnement `.venv`) : 287 tests, 286 réussis et 1 ignoré, comme en 3.15.
+- **Non vérifié** : CI GitHub (dont Linux avec Python 3.11) ; règles de pare-feu appliquées ; VoiceOver et autres appareils ; aperçu de partage réel ; `nginx.conf`.
