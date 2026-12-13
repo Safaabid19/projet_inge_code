@@ -126,6 +126,7 @@ input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
 .legende-titre { margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--bordure); }
 .legende-titre span { color: var(--texte-2); font-size: 12px; }
 .legende-ligne { display: flex; align-items: center; padding: 2px 0; font-variant-numeric: tabular-nums; }
+.lien-confidentialite { display: inline-block; margin-top: 10px; font-size: 12px; color: var(--texte-2); }
 .bouton-tableau { top: 12px; right: 12px; padding: 9px 14px; text-decoration: none; font-weight: 600; color: var(--texte); }
 .bouton-tableau:hover { border-color: rgba(242, 166, 90, .5); color: var(--accent); }
 h2 { font-size: 17px; margin: 4px 0; }

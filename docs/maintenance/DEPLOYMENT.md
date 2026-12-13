@@ -52,6 +52,9 @@ Il n'existe pas d'option pour sauter les tests ou la préproduction.
 Construit l'image, la lance avec `PORT=10000` et les variables de `render.yaml`, fait les contrôles, puis supprime le conteneur.
 Elle télécharge les données comme Render (Internet nécessaire).
 
+**Écarts avec Render** : le processeur et la mémoire ne sont pas limités, et il n'y a ni proxy ni HTTPS devant le conteneur.
+Une préproduction réussie ne garantit donc pas le comportement en ligne : les contrôles en ligne restent nécessaires.
+
 ## Par GitHub Actions
 
 Le job `publier` ne tourne que sur un envoi de `ameliorations`, après les jobs `tests` et `docker`. Sans le secret
@@ -63,3 +66,5 @@ jusqu'en janvier. À chaque envoi les tests ne tournent que sous Linux ; les tro
 
 - Le tableau de bord Render permet toujours de publier à la main, sans aucun test.
 - `kill -9` ou une coupure de courant empêche le script de nettoyer : `docker rm -f carte-matieres-premieres-preprod`.
+
+Surveillance et quota d'heures : [MONITORING.md](MONITORING.md).

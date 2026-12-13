@@ -11,7 +11,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     ADRESSE=0.0.0.0
 
 # curl : utilisé par matieres_premieres/telecharger.sh pour télécharger les données (absent de l'image « slim »)
+# upgrade : applique les correctifs de sécurité Debian parus depuis la publication de l'image de base (audit du 13/12/2026)
 RUN apt-get update \
+    && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 

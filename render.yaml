@@ -17,5 +17,7 @@ services:
         value: "24"
       - key: API_CHANGE
         value: "1"
+      - key: ADRESSE_CLIENT          # d'où lire l'adresse du visiteur pour la limitation de débit (python/limiteur.py) :
+        value: "aucune"              # « aucune » tant que le diagnostic du proxy n'a pas désigné l'en-tête fiable
       - key: SANS_DONNEES
         value: "0"

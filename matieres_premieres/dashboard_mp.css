@@ -123,3 +123,5 @@ select { width: 100%; font: inherit; margin-top: 6px; padding: 8px 10px; border-
   .barre h1 { font-size: 15px; }
   main { padding: 14px; }
 }
+.pied { text-align: center; padding: 6px 0 14px; font-size: 12px; }
+.pied a { color: inherit; opacity: .75; }

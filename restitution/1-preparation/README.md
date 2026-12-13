@@ -235,4 +235,16 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Écart au plan** : en CI, `publier` relance tous les contrôles au lieu d'en sauter, pour qu'aucune option ne permette de les éviter.
 - **Vérifié** (13/12/2026, Mac) : 216 tests, 215 réussis et 1 ignoré (`--docker` sans Docker, non jouable quand Docker est installé ; réussi quand Docker est absent du `PATH`) ; `./deploy.sh --preprod` avec Docker réussi, aucun conteneur restant ; contrôle de santé de l'image « healthy » avec et sans `PORT` (corrigé : sans `PORT`, il visait le port `None`).
 - **Publication réelle** (13/12/2026) : commit `6af629e` poussé ; cinq minutes après, Render n'avait rien publié seul ; puis `./deploy.sh --publier` (hook lu dans le Trousseau de macOS) : tests, préproduction, version `6af629e` annoncée par `/sante`, 14 contrôles en ligne, `publication RÉUSSIE` (sortie collée par l'utilisatrice ; version revérifiée).
-- **Non vérifié** : retour arrière Render ; job `publier` sur GitHub (le workflow n'a pas démarré : quota de paiement).
+- **Retour arrière testé** (13/12/2026) : publication d'une version B (`b34165b`), puis *Rollback* dans Render vers `6af629e`. Clic à 08:27:45 (relevé par l'utilisatrice), version `6af629e` et contrôles en ligne réussis à 08:28:38 : moins d'une minute.
+- **Reporté** (décision du 13/12/2026) : l'essai du workflow GitHub par Safaa ; passage direct au lot 2.
+- **Non vérifié** : retour arrière par Git ; job `publier` sur GitHub (le workflow n'a pas démarré : quota de paiement).
+
+### 77. Surveillance du site en ligne : étudiée, non retenue (13 décembre 2026)
+- **Étudié** : UptimeRobot (5 minutes, carte éveillée en continu) et une requête horaire ([détail](../../docs/maintenance/MONITORING.md)).
+- **Décision** : ne rien mettre en place, faute de temps avant le rendu et de service gratuit adapté ; contrôle manuel avec `./deploy.sh --smoke --url`.
+- **Non fait** : aucune alerte n'existe ni n'a été testée ; budgets GitHub et compteur d'heures Render non vérifiés.
+
+### 78. Confidentialité, limitation de débit et audit (13 décembre 2026, non publié)
+- **Fait** : page `confidentialite.html` liée depuis la carte et le tableau de bord ; journaux sans adresse IP ; limitation de débit (globale, par route, par adresse) ; correctifs Debian appliqués dans l'image ([détail](../../docs/maintenance/SECURITY.md)).
+- **Vérifié** (13/12/2026, Mac) : 229 tests, 228 réussis et 1 ignoré ; préproduction Docker réussie ; page de confidentialité et liens vus dans un navigateur (bureau et écran mobile simulé) ; 0 mise à jour en attente dans l'image.
+- **Non fait** : publication ; diagnostic de l'adresse du visiteur sur Render (limite par adresse désactivée en ligne) puis retrait de la route `/diagnostic-proxy` ; contact de la page de confidentialité ; analyse des vulnérabilités sans correctif.

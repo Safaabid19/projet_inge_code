@@ -35,13 +35,16 @@ Sécurité :
   - arrêt propre sur Ctrl+C et sur SIGTERM.
 """
 import argparse
+import ipaddress
 import json
 import os
+import re
 import signal
 import socket
 import sys
 import threading
 import time
+import traceback
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -50,12 +53,13 @@ from io import BytesIO
 from pathlib import Path
 
 import api_change
+import limiteur
 
 DOSSIER = Path(__file__).resolve().parent.parent
 PAGE = "/carte_mp.html"
 AUTORISES = {PAGE, "/carte_mp.css", "/carte_mp.js", "/data/mp.json", "/data/brut/pays.geojson",
              "/vendor/leaflet/leaflet.js", "/vendor/leaflet/leaflet.css", "/favicon.svg",
-             "/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js"}
+             "/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js", "/confidentialite.html"}
 API = {"/api/change"}                                   # réponses calculées par le serveur (jamais un fichier du disque)
 DONNEES = {"/data/mp.json", "/data/brut/pays.geojson"} | API
 DUREE_TAUX = int(os.environ.get("CHANGE_DUREE", "3600"))        # secondes avant de redemander les taux à l'API
@@ -153,6 +157,13 @@ class Gestionnaire(SimpleHTTPRequestHandler):
 
     def send_head(self):
         chemin = self._chemin_url()
+        attente = self.server.limiteur.demander(chemin, limiteur.adresse_client(
+            self.server.mode_adresse, self.headers, self.client_address[0]))
+        if attente:
+            return self._json({"erreur": f"Trop de requêtes. Réessayez dans {attente} s."},
+                              HTTPStatus.TOO_MANY_REQUESTS, {"Retry-After": str(attente)})
+        if chemin == "/diagnostic-proxy":       # TEMPORAIRE : à retirer après le réglage d'ADRESSE_CLIENT
+            return self._json(diagnostic_proxy(self.headers))
         if chemin == "/sante":
             return self._sante()
         if chemin == "/pret":
@@ -217,11 +228,13 @@ class Gestionnaire(SimpleHTTPRequestHandler):
             }
         })
 
-    def _json(self, objet, statut=HTTPStatus.OK):
+    def _json(self, objet, statut=HTTPStatus.OK, entetes=None):
         corps = json.dumps(objet, ensure_ascii=False).encode("utf-8")
         self.send_response(statut)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(corps)))
+        for nom, valeur in (entetes or {}).items():
+            self.send_header(nom, valeur)
         self.end_headers()
         return BytesIO(corps)
 
@@ -236,8 +249,12 @@ class Gestionnaire(SimpleHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
-    def log_message(self, format, *args):
-        sys.stderr.write("%s %s\n" % (self.log_date_time_string(), format % args))
+    def journaliser(self, format, *args):
+        # Ni adresse IP, ni paramètres d'adresse, ni caractères de contrôle (voir confidentialite.html)
+        message = re.sub(r"\?[^\s\"']*", "", format % args)
+        sys.stderr.write("%s %s\n" % (self.log_date_time_string(), re.sub(r"[\x00-\x1f\x7f]", "", message)))
+
+    log_message = journaliser               # nom attendu par http.server
 
 
 class Serveur(ThreadingHTTPServer):
@@ -246,6 +263,9 @@ class Serveur(ThreadingHTTPServer):
 
     daemon_threads = True
     allow_reuse_address = os.name != "nt"
+
+    def handle_error(self, request, client_address):      # la version d'origine écrit l'adresse du visiteur
+        sys.stderr.write("erreur pendant une requête :\n" + traceback.format_exc())
 
     def server_bind(self):
         if os.name == "nt":
@@ -284,10 +304,28 @@ def port_par_defaut(environ=os.environ):
     return "8001"
 
 
-def creer_serveur(dossier=DOSSIER, adresse="127.0.0.1", port=8001, taux=None):
+def diagnostic_proxy(entetes, temoin="203.0.113.7"):
+    """TEMPORAIRE. Comment le proxy transmet l'adresse du visiteur, SANS renvoyer aucune adresse : l'appelant envoie une
+    adresse témoin (réservée à la documentation) et on dit seulement où elle se retrouve."""
+    chaine = [v.strip() for v in (entetes.get("X-Forwarded-For") or "").split(",") if v.strip()]
+    cf = (entetes.get("CF-Connecting-IP") or "").strip()
+
+    def publique(v):
+        try:
+            return ipaddress.ip_address(v).is_global
+        except ValueError:
+            return None
+    return {"xff_entrees": len(chaine), "xff_temoin_positions": [i for i, v in enumerate(chaine) if v == temoin],
+            "xff_publiques": [publique(v) for v in chaine], "cf_present": bool(cf), "cf_est_le_temoin": cf == temoin,
+            "cf_positions_dans_xff": [i for i, v in enumerate(chaine) if cf and v == cf]}
+
+
+def creer_serveur(dossier=DOSSIER, adresse="127.0.0.1", port=8001, taux=None, limite=None):
     """Serveur prêt à l'emploi (port 0 : un port libre est choisi, utile pour les tests ; `taux` : Taux de remplacement)."""
     serveur = Serveur((adresse, port), partial(Gestionnaire, directory=str(dossier)))
     serveur.taux = taux or Taux(Path(dossier) / "data" / "change.json")
+    serveur.limiteur = limite or limiteur.Limiteur()
+    serveur.mode_adresse = limiteur.mode_adresse(os.environ)
     return serveur
 
 
