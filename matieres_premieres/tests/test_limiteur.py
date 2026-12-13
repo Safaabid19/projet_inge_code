@@ -103,6 +103,43 @@ class TestAdresseDuVisiteur(unittest.TestCase):
         self.assertIsNone(L.adresse_client("aucune", entetes, "10.0.0.1"))
 
 
+class TestNormalisation(unittest.TestCase):
+    def test_ipv6_limite_par_bloc_et_valeurs_invalides(self):
+        self.assertEqual(L.normaliser("2001:db8:1:2:aaaa::1"), L.normaliser("2001:db8:1:2:bbbb::2"))
+        self.assertNotEqual(L.normaliser("2001:db8:1:2::1"), L.normaliser("2001:db8:1:3::1"))
+        self.assertEqual(L.normaliser("::ffff:198.51.100.7"), "198.51.100.7")
+        self.assertEqual(L.normaliser(" 198.51.100.7 "), "198.51.100.7")
+        for invalide in ("", None, "abc", "198.51.100.7, 1.1.1.1", "x" * 500):
+            self.assertIsNone(L.normaliser(invalide), invalide)
+
+
+class TestPlusieursVisiteursDerriereLeProxy(unittest.TestCase):
+    def test_chaque_visiteur_a_sa_limite(self):
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, True)
+        (d / "carte_mp.html").write_text("x", encoding="utf-8")
+        with mock.patch.dict("os.environ", {"ADRESSE_CLIENT": "cf-connecting-ip"}):
+            serveur = S.creer_serveur(d, "127.0.0.1", 0, limite=L.Limiteur(par_adresse=(2, 60)))
+        threading.Thread(target=serveur.serve_forever, daemon=True).start()
+        self.addCleanup(serveur.server_close)
+        self.addCleanup(serveur.shutdown)
+
+        def appel(chemin, **entetes):
+            c = http.client.HTTPConnection("127.0.0.1", serveur.server_address[1], timeout=5)
+            c.request("GET", chemin, headers={k.replace("_", "-"): v for k, v in entetes.items()})
+            r = c.getresponse()
+            corps = r.read()
+            c.close()
+            return r.status, corps
+
+        a, b = "198.51.100.1", "198.51.100.2"
+        self.assertEqual([appel("/", CF_Connecting_IP=a)[0] for _ in range(3)], [200, 200, 429])
+        self.assertEqual(appel("/", CF_Connecting_IP=b)[0], 200)
+        # X-Forwarded-For est ignoré dans ce mode : le changer ne débloque rien
+        self.assertEqual(appel("/", CF_Connecting_IP=a, X_Forwarded_For="203.0.113.9")[0], 429)
+        self.assertEqual(json.loads(appel("/sante")[1])["adresse_client"], "cf-connecting-ip")
+
+
 class TestServeurLimite(unittest.TestCase):
     def setUp(self):
         d = Path(tempfile.mkdtemp())

@@ -178,10 +178,14 @@ table { border-collapse: collapse; width: 100%; } td { padding: 1px 4px; } td.n 
   .leaflet-top.leaflet-left { top: auto; bottom: 120px; }   /* zoom et recentrage ne passent pas sous le panneau */
 }
 
+.chargement { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10000; background: var(--panneau-plein);
+              color: var(--texte); border-radius: 9px; padding: 8px 16px; box-shadow: var(--ombre); }
+.chargement[hidden], .instructions[hidden] { display: none; }
 /* Bannière d'erreur */
 .banniere-erreur { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 10000; background: var(--panneau-plein);
                    color: var(--texte); border: 1px solid #b83e3f; border-radius: 14px; box-shadow: var(--ombre); padding: 24px;
-                   min-width: 320px; text-align: center; font-size: 14px; }
+                   box-sizing: border-box; min-width: min(320px, calc(100vw - 24px)); max-width: calc(100vw - 24px);   /* petit téléphone */
+                   text-align: center; font-size: 14px; }
 .contenu-erreur { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .contenu-erreur .icone { font-size: 48px; display: block; }
 .contenu-erreur .message { font-weight: bold; font-size: 18px; color: #f08a7a; }

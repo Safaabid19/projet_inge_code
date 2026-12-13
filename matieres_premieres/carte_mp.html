@@ -9,6 +9,8 @@
        Empreintes identiques aux fichiers publiés sur unpkg : un fichier modifié est refusé par le navigateur. -->
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
+  <!-- Avant Leaflet et sans « defer » : ses erreurs, et un fichier qui ne se charge pas, sont aussi signalés -->
+  <script src="erreurs.js"></script>
   <script src="vendor/leaflet/leaflet.js"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -16,15 +18,17 @@
 </head>
 <body>
   <div id="carte"></div>
+  <div id="chargement" class="chargement" role="status">Chargement des données…</div>
   <!-- Bannière d'erreur (affichée si les données ne chargent pas) -->
-  <div id="erreur" class="banniere-erreur" style="display: none;">
+  <div id="erreur" class="banniere-erreur" role="alert" style="display: none;">
     <div class="contenu-erreur">
       <span class="icone">⚠️</span>
-      <span class="message">Données indisponibles</span>
-      <span class="detail">Réessayez dans quelques instants</span>
+      <span class="message"></span>
+      <span class="detail"></span>
       <button id="btn-reessayer" class="btn-reessayer">Réessayer</button>
 
-      <div class="instructions">
+      <!-- Consignes affichées seulement quand la carte tourne sur cette machine -->
+      <div class="instructions" id="consignes-locales" hidden>
         <div class="instructions-contenu">
           <p>📋 Exécutez les actions suivantes si le problème persiste :</p>
           <p>Sur le terminal: <code class="commande">./deploy.sh restart</code></p>
@@ -68,6 +72,7 @@
   </div>
   <a id="vers-tableau" class="panneau bouton-tableau" href="dashboard_mp.html">Tableau de bord <span aria-hidden="true">↗</span></a>
   <div id="legende" class="panneau"></div>
+  <script src="chargement.js" defer></script>
   <script src="carte_mp.js" defer></script>
 </body>
 </html>

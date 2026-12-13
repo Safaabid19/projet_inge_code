@@ -58,7 +58,7 @@ DOSSIER = Path(__file__).resolve().parent.parent
 PAGE = "/carte_mp.html"
 AUTORISES = {PAGE, "/carte_mp.css", "/carte_mp.js", "/data/mp.json", "/data/brut/pays.geojson",
              "/vendor/leaflet/leaflet.js", "/vendor/leaflet/leaflet.css", "/favicon.svg",
-             "/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js", "/confidentialite.html"}
+             "/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js", "/confidentialite.html", "/erreurs.js", "/chargement.js"}
 API = {"/api/change"}                                   # réponses calculées par le serveur (jamais un fichier du disque)
 DONNEES = {"/data/mp.json", "/data/brut/pays.geojson"} | API
 DUREE_TAUX = int(os.environ.get("CHANGE_DUREE", "3600"))        # secondes avant de redemander les taux à l'API
@@ -90,7 +90,10 @@ class Taux:
 
     def _lire(self):
         try:
-            return json.loads(self.fichier.read_text(encoding="utf-8")), self.fichier.stat().st_mtime
+            donnees = json.loads(self.fichier.read_text(encoding="utf-8"))
+            if not isinstance(donnees, dict):                 # fichier abîmé : comme s'il n'existait pas
+                return None, None
+            return donnees, self.fichier.stat().st_mtime
         except (OSError, ValueError):
             return None, None
 
@@ -145,13 +148,122 @@ class Taux:
         self.etat = etat
 
 
+ERREUR_MAX = 2048                     # taille maximale d'un signalement d'erreur JavaScript, en octets
+MESSAGES_ERREUR = {
+    404: ("Page introuvable", "Cette adresse n'existe pas."),
+    413: ("Demande trop grande", "Le contenu envoyé dépasse la taille permise."),
+    500: ("Erreur du serveur", "Une erreur est survenue. Réessayez dans quelques instants."),
+}
+PAGE_ERREUR = """<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{titre}</title>
+<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1522;color:#e8ecf4;
+font:16px/1.6 system-ui,sans-serif;text-align:center}}main{{padding:24px}}a{{color:#f2a65a}}</style></head>
+<body><main><h1>{titre}</h1><p>{texte}</p><p><a href="/">Revenir à la carte</a></p></main></body></html>
+"""
+
+
+def signalement_valide(recu):
+    """Exactement ce qu'envoie erreurs.js, sinon ValueError : champs connus, bons types, message non vide."""
+    if not isinstance(recu, dict) or not set(recu) <= {"message", "fichier", "ligne", "page"}:
+        raise ValueError("champs inattendus")
+    if not isinstance(recu.get("message"), str) or not recu["message"].strip():
+        raise ValueError("message")
+    if not all(isinstance(recu.get(nom, ""), str) for nom in ("fichier", "page")):
+        raise ValueError("fichier ou page")
+    ligne = recu.get("ligne", 0)
+    if type(ligne) is not int or not 0 <= ligne <= 10_000_000:
+        raise ValueError("ligne")
+
+
+def nettoyer(valeur, longueur):
+    """Texte d'un signalement d'erreur : borné, sans caractères de contrôle, sans paramètres d'adresse ni e-mail."""
+    # U+2028, U+2029 et les caractères de direction couperaient ou maquilleraient la ligne du journal
+    texte = re.sub(r"[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]", " ", str(valeur))
+    texte = re.sub(r"[?#][^\s:)\"']*", "", texte)
+    return re.sub(r"[^\s@]+@[^\s@]+\.[^\s@]+", "[adresse]", texte)[:longueur]
+
+
 class Gestionnaire(SimpleHTTPRequestHandler):
     server_version = "carte-matieres-premieres"
     sys_version = ""
     timeout = 60                                          # ferme une connexion muette (comme nginx par défaut)
 
+    # ---- erreurs : une page en français, jamais de détail technique -----------------------------------------------
+    def send_error(self, code, message=None, explain=None):
+        titre, texte = MESSAGES_ERREUR.get(code, ("Demande refusée", "Cette demande ne peut pas être traitée."))
+        corps = PAGE_ERREUR.format(titre=titre, texte=texte).encode("utf-8")
+        self.close_connection = True
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(corps)))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if getattr(self, "command", None) != "HEAD":
+            self.wfile.write(corps)
+
+    def flush_headers(self):
+        self.entetes_envoyes = True
+        super().flush_headers()
+
+    def _proteger(self, traiter):
+        """Une erreur imprévue : trace dans les journaux et page 500 au visiteur, sauf si la réponse est déjà partie."""
+        self.entetes_envoyes = False
+        try:
+            traiter()
+        except (BrokenPipeError, ConnectionError, TimeoutError):
+            self.close_connection = True                      # le visiteur est parti : rien à répondre
+        except Exception:
+            sys.stderr.write("erreur pendant une requête :\n" + traceback.format_exc())
+            self.close_connection = True
+            if not self.entetes_envoyes:
+                self._headers_buffer = []                     # en-têtes commencés mais pas partis : on les abandonne
+                self.send_error(HTTPStatus.INTERNAL_SERVER_ERROR)
+
+    def do_GET(self):
+        self._proteger(super().do_GET)
+
+    def do_HEAD(self):
+        self._proteger(super().do_HEAD)
+
+    def do_POST(self):
+        self._proteger(self._signalement)
+
+    def _signalement(self):
+        """POST /api/erreur : la seule route qui accepte un envoi. Le corps est borné, vérifié et nettoyé."""
+        if self._chemin_url() != "/api/erreur":
+            return self.send_error(HTTPStatus.NOT_IMPLEMENTED)
+        attente = self.server.limiteur.demander("/api/erreur", limiteur.adresse_client(
+            self.server.mode_adresse, self.headers, self.client_address[0]))
+        if attente:
+            return self._repondre(self._json({"erreur": "Trop de requêtes."}, HTTPStatus.TOO_MANY_REQUESTS,
+                                             {"Retry-After": str(attente)}))
+        # JSON exigé : une page d'un autre site ne peut pas l'envoyer sans autorisation préalable du navigateur (CSRF)
+        if self.headers.get_content_type() != "application/json":
+            return self.send_error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+        longueur = self.headers.get("Content-Length", "")
+        if not re.fullmatch(r"[0-9]{1,9}", longueur):          # « ² » passe isdigit() mais pas int()
+            return self.send_error(HTTPStatus.BAD_REQUEST)
+        if int(longueur) > ERREUR_MAX:                        # refusé sans rien lire
+            return self.send_error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+        try:
+            recu = json.loads(self.rfile.read(int(longueur)).decode("utf-8"))
+            signalement_valide(recu)
+        except (ValueError, KeyError, TypeError, UnicodeDecodeError, RecursionError):
+            return self.send_error(HTTPStatus.BAD_REQUEST)
+        erreur = {"message": nettoyer(recu["message"], 300), "fichier": nettoyer(recu.get("fichier", ""), 200),
+                  "ligne": recu.get("ligne", 0), "page": nettoyer(recu.get("page", ""), 100)}
+        heure = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sys.stderr.write(f"[erreur-js] {heure} {json.dumps(erreur, ensure_ascii=False)}\n")
+        self.send_response(HTTPStatus.NO_CONTENT)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def _repondre(self, corps):
+        self.wfile.write(corps.read())
+
     def _chemin_url(self):
-        chemin = self.path.split("?", 1)[0].split("#", 1)[0]
+        chemin = getattr(self, "path", "").split("?", 1)[0].split("#", 1)[0]
         return PAGE if chemin == "/" else chemin
 
     def send_head(self):
@@ -194,6 +306,8 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         if fichier_taux.is_file():
             try:
                 data = json.loads(fichier_taux.read_text(encoding="utf-8"))
+                if not isinstance(data, dict):
+                    raise ValueError("change.json inattendu")
                 api_change_ok = data.get("disponible", False)
                 api_change_date = data.get("interroge_a")
             except (OSError, ValueError):
@@ -211,6 +325,8 @@ class Gestionnaire(SimpleHTTPRequestHandler):
             "statut": "ok",
             # commit publié (variable fournie par Render) : permet de savoir quelle version répond
             "version": os.environ.get("RENDER_GIT_COMMIT") or "local",
+            # d'où vient l'adresse limitée (« aucune » : pas de limite par adresse) : un réglage, pas une donnée
+            "adresse_client": self.server.mode_adresse,
             "derniers_telechargements": telechargements,
             "donnees_presentes": fichier_mp.is_file(),
             "fichiers": {
@@ -249,7 +365,7 @@ class Gestionnaire(SimpleHTTPRequestHandler):
     def journaliser(self, format, *args):
         # Ni adresse IP, ni paramètres d'adresse, ni caractères de contrôle (voir confidentialite.html)
         message = re.sub(r"\?[^\s\"']*", "", format % args)
-        sys.stderr.write("%s %s\n" % (self.log_date_time_string(), re.sub(r"[\x00-\x1f\x7f]", "", message)))
+        sys.stderr.write("%s %s\n" % (self.log_date_time_string(), re.sub(r"[\x00-\x1f\x7f-\x9f]", "", message)))
 
     log_message = journaliser               # nom attendu par http.server
 

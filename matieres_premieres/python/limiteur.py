@@ -6,15 +6,16 @@ Trois limites, toutes à respecter :
   - par adresse : freine l'abus d'un seul visiteur, seulement quand son adresse est fiable.
 Elle ne protège PAS contre une attaque distribuée (DDoS), et tout est oublié au redémarrage.
 """
+import ipaddress
 import math
 import threading
 import time
 from collections import OrderedDict, deque
 
 GLOBALE = (600, 10)                       # requêtes, secondes : environ 60/s, mais un pic de 20 chargements passe
-PAR_ROUTE = {"/api/change": (120, 60)}
+PAR_ROUTE = {"/api/change": (120, 60), "/api/erreur": (60, 60)}
 PAR_ADRESSE = (300, 60)                   # un chargement de la carte fait environ 12 requêtes
-PAR_ADRESSE_ET_ROUTE = {"/api/change": (30, 60)}
+PAR_ADRESSE_ET_ROUTE = {"/api/change": (30, 60), "/api/erreur": (10, 60)}
 EXEMPTES = {"/sante", "/pret"}            # contrôle de santé de Render et publication : jamais bloqués
 MODES = ("connexion", "aucune", "cf-connecting-ip", "xff-dernier")
 
@@ -29,14 +30,28 @@ def mode_adresse(environ):
     return "cf-connecting-ip" if environ.get("RENDER_GIT_COMMIT") else "connexion"
 
 
+def normaliser(adresse):
+    """Clé de limitation, ou None si ce n'est pas une adresse. En IPv6 un visiteur dispose d'un bloc /64 entier et pourrait
+    changer d'adresse à chaque requête : on limite le bloc."""
+    try:
+        ip = ipaddress.ip_address((adresse or "").strip())
+    except ValueError:
+        return None
+    if ip.version == 6:
+        if ip.ipv4_mapped:
+            return str(ip.ipv4_mapped)
+        return str(ipaddress.ip_network((int(ip) >> 64 << 64, 64)))
+    return str(ip)
+
+
 def adresse_client(mode, entetes, connexion):
     """Adresse à limiter, ou None. On ne prend JAMAIS la première valeur de X-Forwarded-For : le visiteur peut l'écrire."""
     if mode == "connexion":
-        return connexion
+        return normaliser(connexion)
     if mode == "cf-connecting-ip":
-        return (entetes.get("CF-Connecting-IP") or "").strip() or None
+        return normaliser(entetes.get("CF-Connecting-IP"))
     if mode == "xff-dernier":
-        return (entetes.get("X-Forwarded-For") or "").split(",")[-1].strip() or None
+        return normaliser((entetes.get("X-Forwarded-For") or "").split(",")[-1])
     return None
 
 

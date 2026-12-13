@@ -255,3 +255,15 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Fait** : limite par adresse réglée sur cet en-tête ; route temporaire retirée. Le contact de la page de confidentialité reste **à compléter** (choix du 13/12/2026).
 - **Vérifié** : 228 tests, 227 réussis et 1 ignoré ; préproduction réussie.
 - **Non vérifié** : la limite par adresse en ligne (à essayer après la prochaine publication).
+
+### 80. Erreurs et états des pages (13 décembre 2026, non publié)
+- **Fait** : pages 404 et 500 en français ; message de chargement, « Données en préparation », nouvel essai toutes les 10 s et bouton Réessayer sur la carte et le tableau de bord ; remontée des erreurs JavaScript dans les journaux ([détail](../../docs/maintenance/SECURITY.md)).
+- **Vérifié** (13/12/2026, Mac) : 241 tests, 240 réussis et 1 ignoré ; préproduction réussie ; dans un conteneur sans données, la carte affiche l'attente puis se charge seule quand les données arrivent ; une erreur provoquée apparaît dans le journal, sans ses paramètres.
+- **Non vérifié** : en ligne ; consultation et durée de conservation dans Render.
+- **Audit avant envoi** (13/12/2026) : corrigés : erreur 500 sur `Content-Length` non numérique et sur un `change.json` abîmé ; signalement accepté depuis un autre site ; ligne de journal pouvant être forgée ; chargements simultanés après plusieurs clics ; nouveaux essais sans fin. Vérifiés dans Docker (`PORT=10000`) : codes 404 et 500, limite par adresse (en-tête simulé), signalements, journaux sans adresse.
+
+### 81. États de chargement, erreurs précoces et adresse du visiteur (13 décembre 2026, non publié)
+- **Fait** : un message par situation (préparation, aucune donnée, réseau, 429, erreur HTTP, affichage) par [`chargement.js`](../../matieres_premieres/chargement.js) ; `erreurs.js` chargé en premier et signalant les fichiers non chargés ; message si Leaflet manque ; validation stricte des signalements ; IPv6 limitée par bloc `/64` ; `/sante` indique `adresse_client`.
+- **Vérifié** (13/12/2026, Mac) : 252 tests, 251 réussis et 1 ignoré ; préproduction réussie ; dans Docker et un navigateur : messages, attente du 429, reprise automatique, Leaflet corrompu signalé. En ligne (version `ed4fe22`) : en-têtes du proxy relevés.
+- **Non vérifié** : la limite par adresse et les nouveaux états en ligne ; Safari, téléphone ; les tests de `chargement.js` sont ignorés sans `node` ni `jsc`.
+- **Relecture finale** (13/12/2026) : corrigés : bannière d'erreur débordant sur un écran de 320 px, bouton Réessayer du tableau de bord trop petit, tests JavaScript ignorés en silence en intégration continue. Constatés, non corrigés : deux adresses suffisent à atteindre la limite globale, quatre celle de `/api/change` ; `/pret` n'est pas limité ; après un retour à une version plus ancienne, un navigateur peut garder des fichiers plus récents (réponse 304 sur la date ; à traiter au lot 5). Safari non testé (Xcode absent).

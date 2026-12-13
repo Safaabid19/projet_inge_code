@@ -10,7 +10,6 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const periodeAff = p => p.replace(/^(\d{4})M(\d{2})$/, '$2-$1');   // « 2026M10 » s'écrit « 10-2026 »
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const periodeLongue = p => { const m = p.match(/^(\d{4})M(\d{2})$/); return m ? `${MOIS[+m[2] - 1]} ${m[1]}` : p; };
-const json = adresse => fetch(adresse).then(r => { if (!r.ok) throw new Error(adresse + ' : HTTP ' + r.status); return r.json(); });
 
 let donnees = null, change, anneeMax = 2026;
 const etat = { matiere: 'Copper', pays: '', debut: ANNEE_MIN, fin: 2026 };
@@ -283,13 +282,31 @@ function afficher() {
 let attente;
 window.addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(() => donnees && afficher(), 150); });
 
-change = undefined;
-json('api/change').catch(() => null).then(ch => { change = ch; if (donnees) afficher(); });
-json('data/mp.json').then(d => {
+function afficherDonnees(d) {
   donnees = d;
+  change = undefined;
+  json('api/change').catch(() => null).then(ch => { change = ch; if (donnees) afficher(); });
   anneeMax = Math.max(ANNEE_MIN, ...Object.values(d.matieres).filter(m => m.prix).map(m => +m.prix.serie[m.prix.serie.length - 1][0].slice(0, 4)));
   lireEtat(); remplirMatieres(); remplirPays(); preparerCurseur(); afficher();
-}).catch(e => {
-  document.getElementById('erreur').hidden = false;
-  console.error('Erreur chargement données :', e);
+}
+
+const chargeur = creerChargeur({
+  obtenir: () => json('data/mp.json').then(d => {
+    if (!d.matieres || !Object.keys(d.matieres).length) throw new AucuneDonnee();
+    return d;
+  }),
+  appliquer: afficherDonnees,
+  etat: (nom, d) => {
+    document.getElementById('chargement').hidden = nom !== 'chargement';
+    if (nom === 'pret') document.getElementById('erreur').hidden = true;
+    if (nom === 'erreur') {
+      document.getElementById('erreur-titre').textContent = d.titre;
+      document.getElementById('erreur-texte').textContent = d.texte +
+        (d.essai && !d.texte.includes('arrêtés') ? ` Nouvel essai automatique dans ${d.attente} secondes.` : '');
+      document.getElementById('erreur').hidden = false;
+    }
+  },
+  signaler: e => { console.error('Erreur d\'affichage :', e); if (window.reportError) reportError(e); }
 });
+document.getElementById('btn-reessayer').addEventListener('click', () => { chargeur.reessayer(); });
+chargeur.charger();

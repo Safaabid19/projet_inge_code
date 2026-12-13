@@ -336,7 +336,7 @@ class TestPageStatique(unittest.TestCase):
             self.assertIn("/" + lien, S.AUTORISES, lien)
         for lien in re.findall(r"fetch\('([^']+)'\)|json\('([^']+)'\)", self.js):
             chemin = "/" + (lien[0] or lien[1])
-            self.assertTrue(chemin in S.AUTORISES or chemin in S.API, chemin)
+            self.assertTrue(chemin in S.AUTORISES or chemin in S.API or chemin == "/pret", chemin)    # /pret : route du serveur
 
     def test_aucun_secret_dans_le_code_de_la_page(self):
         for mot in ("api_key", "apikey", "token", "secret", "password", "ACLED_KEY"):
