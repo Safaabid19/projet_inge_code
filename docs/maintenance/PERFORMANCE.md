@@ -68,15 +68,17 @@ Le fond de carte seul passe de 838 726 à 210 551 octets en gzip (environ 75 % d
 retéléchargées à chaque visite, 874 056 octets (`mp.json` compressé par le proxy, fond de carte non compressé, envoyé en
 `application/octet-stream`). Brotli donnerait 127 597 octets (niveau 11, mesuré sur le Mac) mais demande une dépendance.
 
-## À vérifier après publication (le proxy de Render n'est pas reproduit par Docker)
+## Vérifié en ligne après publication (`a3535ac`, 13/12/2026)
 
-| Point | Ce qui peut différer | Contrôle |
-|---|---|---|
-| protocole | le navigateur parle HTTP/2 au proxy (constaté), pas HTTP/1.1 au conteneur | 2e visite : réponses 304 |
-| `ETag` | le proxy peut le transformer en `W/…` ou le retirer | en-têtes de `/data/mp.json` |
-| compression | le proxy compresse déjà en `br` ; le fond de carte doit arriver compressé une seule fois | `curl` avec `Accept-Encoding` puis décompression |
-| cache du proxy | aujourd'hui `cf-cache-status: DYNAMIC` ; `public, max-age` pourrait être gardé par le proxy | même en-tête sur `/vendor/…?v=` |
-| Safari | moteur différent | Safari sur Mac (inspecteur, onglet Réseau) ou iPhone |
+| Point | Constat (`curl` en HTTP/2, puis le même navigateur) |
+|---|---|
+| `ETag` | conservé tel quel par le proxy (ni `W/` ni suppression) sur les 5 adresses essayées |
+| 304 | pour ces 5 adresses, revalidation en 304 avec 0 octet de corps |
+| compression | pages, scripts et `mp.json` en `br` par le proxy ; fond de carte en `gzip` par le serveur : 210 551 octets, une seule décompression donne les 838 726 octets |
+| cache du proxy | `cf-cache-status: DYNAMIC`, y compris pour Leaflet avec `public, max-age=604800` |
+| 2e visite de la carte | 3 325 octets (`transferSize`, mêmes 11 éléments) : 2 fichiers sans requête, 8 réponses 304, 925 pour `/api/change` |
+
+**Non vérifié** : Safari ; les temps d'affichage (seuls des octets ont été mesurés).
 
 ## Hors du périmètre validé : `nginx.conf`
 
