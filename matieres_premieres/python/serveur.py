@@ -201,6 +201,8 @@ class Gestionnaire(SimpleHTTPRequestHandler):
 
         return self._json({
             "statut": "ok",
+            # commit publié (variable fournie par Render) : permet de savoir quelle version répond
+            "version": os.environ.get("RENDER_GIT_COMMIT") or "local",
             "derniers_telechargements": telechargements,
             "donnees_presentes": fichier_mp.is_file(),
             "fichiers": {

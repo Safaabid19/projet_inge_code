@@ -10,8 +10,8 @@ services:
     plan: free
     branch: ameliorations            # décision du 12/12/2026 : la version hébergée suit cette branche, sans fusion dans main
     healthCheckPath: /sante          # le serveur tourne ; la disponibilité des données se lit sur /pret
-    autoDeployTrigger: commit        # publie à chaque envoi, sans attendre la CI GitHub (minutes du mois épuisées, 12/12/2026) :
-                                     # lancer les tests en local avant chaque envoi
+    autoDeployTrigger: "off"         # un envoi ne publie rien : la publication passe par « ./deploy.sh --publier », après
+                                     # les tests (voir docs/maintenance/DEPLOYMENT.md)
     envVars:
       - key: ACTUALISER_HEURES
         value: "24"

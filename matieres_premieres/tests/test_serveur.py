@@ -3,6 +3,7 @@ import base64
 import hashlib
 import http.client
 import json
+import os
 import re
 import shutil
 import socket
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.request
 from pathlib import Path
 
@@ -110,6 +112,13 @@ class TestServeur(unittest.TestCase):
         self.assertEqual(info["statut"], "ok")
         self.assertTrue(info["donnees_presentes"])
         self.assertEqual(set(info["derniers_telechargements"]), {"usgs_mcs2026.csv", "pays.geojson", "wb_prix_mensuels.xlsx"})
+
+    def test_sante_annonce_le_commit_publie(self):
+        sans = {k: v for k, v in os.environ.items() if k != "RENDER_GIT_COMMIT"}
+        with mock.patch.dict(os.environ, sans, clear=True):
+            self.assertEqual(json.loads(self.requete("/sante")[2])["version"], "local")
+        with mock.patch.dict(os.environ, {"RENDER_GIT_COMMIT": "abc123"}):
+            self.assertEqual(json.loads(self.requete("/sante")[2])["version"], "abc123")
 
     def test_sante_date_du_dernier_telechargement(self):
         dossier = Path(tempfile.mkdtemp())

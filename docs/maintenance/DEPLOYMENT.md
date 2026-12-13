@@ -1,0 +1,62 @@
+# Publier sur Render
+
+Adresse publique : <https://carte-matieres-premieres.onrender.com> (branche `ameliorations`).
+Un `git push` **ne publie plus rien** (`autoDeployTrigger: "off"` dans [`render.yaml`](../../render.yaml)).
+
+**État (13/12/2026)** : commandes testées avec un faux Render ; préproduction essayée avec Docker. **Aucune publication réelle
+n'a encore été faite avec `--publier`.**
+
+## Mise en place (une seule fois)
+
+1. **Avant tout envoi** de ces changements : Render → service → *Settings* → *Auto-Deploy* → **Off**.
+2. *Settings* → *Deploy Hook* : copier l'adresse. C'est un **secret**.
+3. La mettre dans `.env` à la racine (ignoré par Git), puis protéger le fichier :
+
+   ```bash
+   chmod 600 .env
+   ```
+
+   Ligne à ajouter : `RENDER_DEPLOY_HOOK=<adresse copiée>`. Elle n'est jamais affichée par le script.
+
+## À chaque publication
+
+```bash
+git push origin ameliorations
+```
+
+```bash
+./deploy.sh --publier
+```
+
+`--publier` enchaîne, et s'arrête à la première étape en échec :
+
+| Étape | Refus ou échec | Code |
+|---|---|---|
+| branche `ameliorations`, rien à commiter, commit identique à `origin/ameliorations`, hook présent | aucune publication demandée | 1 |
+| suite complète des tests | aucune publication demandée | 4 |
+| préproduction locale (`--preprod`, Docker) | aucune publication demandée | 4 (3 si le port 10000 est pris) |
+| appel du hook avec `ref=<commit>` | Render refuse | 4 |
+| `/sante` annonce ce commit (au plus `ATTENTE_PUBLICATION` = 900 s), puis `/pret`, puis les contrôles | « publication demandée, version non confirmée » : voir [ROLLBACK.md](ROLLBACK.md) | 4 |
+
+Il n'existe pas d'option pour sauter les tests ou la préproduction.
+
+## Préproduction seule
+
+```bash
+./deploy.sh --preprod
+```
+
+Construit l'image, la lance avec `PORT=10000` et les variables de `render.yaml`, fait les contrôles, puis supprime le conteneur.
+Elle télécharge les données comme Render (Internet nécessaire).
+
+## Par GitHub Actions
+
+Le job `publier` ne tourne que sur un envoi de `ameliorations`, après les jobs `tests` et `docker`. Sans le secret
+`RENDER_DEPLOY_HOOK` dans le dépôt, il affiche « publication non tentée ». **Jamais essayé** : quota de minutes épuisé
+jusqu'en janvier. À chaque envoi les tests ne tournent que sous Linux ; les trois systèmes se lancent à la main
+(*Actions* → *Run workflow*).
+
+## Limites
+
+- Le tableau de bord Render permet toujours de publier à la main, sans aucun test.
+- `kill -9` ou une coupure de courant empêche le script de nettoyer : `docker rm -f carte-matieres-premieres-preprod`.

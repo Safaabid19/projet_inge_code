@@ -41,6 +41,6 @@ EXPOSE 8001
 # Santé : le serveur répond sur /sante (python est déjà dans l'image, pas besoin de curl). PORT (hébergeur, ex. Render) passe
 # avant PORT_MP ; l'image ne définit pas PORT : en local le conteneur reste sur 8001.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD python -c "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:%s/sante' % os.environ.get('PORT') or os.environ.get('PORT_MP','8001'), timeout=3).status == 200 else 1)"
+    CMD python -c "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:%s/sante' % (os.environ.get('PORT') or os.environ.get('PORT_MP','8001')), timeout=3).status == 200 else 1)"
 
 ENTRYPOINT ["bash", "docker/entrypoint.sh"]

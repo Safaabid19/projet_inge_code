@@ -35,6 +35,13 @@ class TestDockerfile(unittest.TestCase):
         self.assertTrue(any(l.startswith("HEALTHCHECK") for l in self.lignes))
         self.assertIn("/sante", self.d)
 
+    def test_controle_de_sante_vise_le_bon_port(self):
+        # On évalue l'adresse telle qu'écrite dans le Dockerfile : sans parenthèses, elle devenait « :None » sans PORT
+        adresse = re.search(r"urlopen\((.*), timeout=3\)", self.d).group(1)
+        for variables, port in (({}, "8001"), ({"PORT_MP": "8011"}, "8011"), ({"PORT": "10000", "PORT_MP": "8001"}, "10000")):
+            faux_os = type("os", (), {"environ": variables})
+            self.assertEqual(eval(adresse, {"os": faux_os}), f"http://127.0.0.1:{port}/sante", variables)
+
     def test_entrypoint_et_port(self):
         self.assertTrue(any(l.startswith("ENTRYPOINT") and "docker/entrypoint.sh" in l for l in self.lignes))
         self.assertTrue(any(l == "EXPOSE 8001" for l in self.lignes))
@@ -92,7 +99,7 @@ class TestRender(unittest.TestCase):
 
     def test_service_docker_en_europe_controle_par_sante(self):
         for ligne in ("runtime: docker", "region: frankfurt", "plan: free", "branch: ameliorations", "healthCheckPath: /sante",
-                      "autoDeployTrigger: commit"):
+                      'autoDeployTrigger: "off"'):
             self.assertRegex(self.r, rf"(?m)^\s+{re.escape(ligne)}(\s|$)")
 
     def test_aucun_secret_ni_port_impose(self):
@@ -165,9 +172,20 @@ class TestWorkflow(unittest.TestCase):
                       "docker compose restart", "docker compose stop", "actualisation périodique", "/api/change"):
             self.assertIn(point, self.w, point)
 
+    def test_un_seul_systeme_a_chaque_envoi_les_trois_a_la_main(self):
+        self.assertIn("workflow_dispatch' && '[\"ubuntu-latest\",\"macos-latest\",\"windows-latest\"]' || '[\"ubuntu-latest\"]'", self.w)
+
+    def test_publication_seulement_apres_tests_et_docker(self):
+        job = self.w[self.w.index("\n  publier:"):]
+        for ligne in ("needs: [tests, docker]", "github.ref == 'refs/heads/ameliorations'", "github.event_name == 'push'",
+                      "RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}", "publication non tentée", "./deploy.sh --publier"):
+            self.assertIn(ligne, job)
+        self.assertNotIn("continue-on-error", job)
+        self.assertNotIn("always()", job)
+
     def test_le_telechargement_reseau_ne_bloque_pas_le_reste(self):
-        i = self.w.index("telechargement:")
-        self.assertIn("continue-on-error: true", self.w[i:])
+        bloc = self.w[self.w.index("\n  telechargement:"):self.w.index("\n  sans-python:")]
+        self.assertIn("continue-on-error: true", bloc)
 
 
 if __name__ == "__main__":
