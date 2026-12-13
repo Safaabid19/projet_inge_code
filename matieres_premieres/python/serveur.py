@@ -35,7 +35,6 @@ Sécurité :
   - arrêt propre sur Ctrl+C et sur SIGTERM.
 """
 import argparse
-import ipaddress
 import json
 import os
 import re
@@ -162,8 +161,6 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         if attente:
             return self._json({"erreur": f"Trop de requêtes. Réessayez dans {attente} s."},
                               HTTPStatus.TOO_MANY_REQUESTS, {"Retry-After": str(attente)})
-        if chemin == "/diagnostic-proxy":       # TEMPORAIRE : à retirer après le réglage d'ADRESSE_CLIENT
-            return self._json(diagnostic_proxy(self.headers))
         if chemin == "/sante":
             return self._sante()
         if chemin == "/pret":
@@ -302,22 +299,6 @@ def port_par_defaut(environ=os.environ):
         if valeur:
             return valeur
     return "8001"
-
-
-def diagnostic_proxy(entetes, temoin="203.0.113.7"):
-    """TEMPORAIRE. Comment le proxy transmet l'adresse du visiteur, SANS renvoyer aucune adresse : l'appelant envoie une
-    adresse témoin (réservée à la documentation) et on dit seulement où elle se retrouve."""
-    chaine = [v.strip() for v in (entetes.get("X-Forwarded-For") or "").split(",") if v.strip()]
-    cf = (entetes.get("CF-Connecting-IP") or "").strip()
-
-    def publique(v):
-        try:
-            return ipaddress.ip_address(v).is_global
-        except ValueError:
-            return None
-    return {"xff_entrees": len(chaine), "xff_temoin_positions": [i for i, v in enumerate(chaine) if v == temoin],
-            "xff_publiques": [publique(v) for v in chaine], "cf_present": bool(cf), "cf_est_le_temoin": cf == temoin,
-            "cf_positions_dans_xff": [i for i, v in enumerate(chaine) if cf and v == cf]}
 
 
 def creer_serveur(dossier=DOSSIER, adresse="127.0.0.1", port=8001, taux=None, limite=None):

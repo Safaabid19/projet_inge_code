@@ -91,7 +91,7 @@ class TestLimiteur(unittest.TestCase):
 class TestAdresseDuVisiteur(unittest.TestCase):
     def test_mode(self):
         self.assertEqual(L.mode_adresse({}), "connexion")
-        self.assertEqual(L.mode_adresse({"RENDER_GIT_COMMIT": "x"}), "aucune")
+        self.assertEqual(L.mode_adresse({"RENDER_GIT_COMMIT": "x"}), "cf-connecting-ip")
         self.assertEqual(L.mode_adresse({"ADRESSE_CLIENT": "cf-connecting-ip", "RENDER_GIT_COMMIT": "x"}), "cf-connecting-ip")
         self.assertEqual(L.mode_adresse({"ADRESSE_CLIENT": "faute"}), "aucune")
 
@@ -101,11 +101,6 @@ class TestAdresseDuVisiteur(unittest.TestCase):
         self.assertEqual(L.adresse_client("cf-connecting-ip", entetes, "10.0.0.1"), "3.3.3.3")
         self.assertEqual(L.adresse_client("connexion", entetes, "10.0.0.1"), "10.0.0.1")
         self.assertIsNone(L.adresse_client("aucune", entetes, "10.0.0.1"))
-
-    def test_diagnostic_sans_aucune_adresse(self):
-        r = S.diagnostic_proxy({"X-Forwarded-For": "203.0.113.7, 8.8.8.8, 10.0.0.1", "CF-Connecting-IP": "8.8.8.8"})
-        self.assertEqual((r["xff_entrees"], r["xff_temoin_positions"], r["cf_positions_dans_xff"]), (3, [0], [1]))
-        self.assertNotIn("8.8.8.8", json.dumps(r))
 
 
 class TestServeurLimite(unittest.TestCase):
@@ -145,9 +140,11 @@ class TestServeurLimite(unittest.TestCase):
         self.assertEqual(statut, 200)
         texte = corps.decode("utf-8")
         for attendu in ("Aucun cookie", "stockage local", "Il n'écrit pas votre adresse IP", "Render", "Cloudflare",
-                        "n'a pas fait l'objet d'une vérification juridique", "Contact"):
+                        "n'a pas fait l'objet d'une vérification juridique", "Contact : à compléter"):
             self.assertIn(attendu, texte)
         self.assertNotIn("UptimeRobot", texte)
+        self.assertNotIn("@", texte.split("<h2>Contact</h2>")[1])      # aucune adresse publiée sans décision
+        self.assertEqual(self.requete("/diagnostic-proxy")[0] in (404, 429), True)
         meta = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', texte).group(1)
         self.assertEqual(meta, S.CSP.replace("; frame-ancestors 'none'", ""))
 

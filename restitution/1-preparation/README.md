@@ -248,3 +248,10 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Fait** : page `confidentialite.html` liée depuis la carte et le tableau de bord ; journaux sans adresse IP ; limitation de débit (globale, par route, par adresse) ; correctifs Debian appliqués dans l'image ([détail](../../docs/maintenance/SECURITY.md)).
 - **Vérifié** (13/12/2026, Mac) : 229 tests, 228 réussis et 1 ignoré ; préproduction Docker réussie ; page de confidentialité et liens vus dans un navigateur (bureau et écran mobile simulé) ; 0 mise à jour en attente dans l'image.
 - **Non fait** : publication ; diagnostic de l'adresse du visiteur sur Render (limite par adresse désactivée en ligne) puis retrait de la route `/diagnostic-proxy` ; contact de la page de confidentialité ; analyse des vulnérabilités sans correctif.
+
+### 79. Publication du lot 3 et diagnostic du proxy (13 décembre 2026)
+- **Publié** : `ed4fe22` par `./deploy.sh --publier` (réussite indiquée par l'utilisatrice ; version vérifiée sur `/sante`, page de confidentialité en 200).
+- **Diagnostic** : Cloudflare donne l'adresse réelle dans `CF-Connecting-IP` et refuse un visiteur qui envoie cet en-tête ([détail](../../docs/maintenance/SECURITY.md)).
+- **Fait** : limite par adresse réglée sur cet en-tête ; route temporaire retirée. Le contact de la page de confidentialité reste **à compléter** (choix du 13/12/2026).
+- **Vérifié** : 228 tests, 227 réussis et 1 ignoré ; préproduction réussie.
+- **Non vérifié** : la limite par adresse en ligne (à essayer après la prochaine publication).

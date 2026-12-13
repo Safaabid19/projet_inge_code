@@ -21,11 +21,12 @@ MODES = ("connexion", "aucune", "cf-connecting-ip", "xff-dernier")
 
 def mode_adresse(environ):
     """D'où vient l'adresse du visiteur (variable ADRESSE_CLIENT). Sur Render (RENDER_GIT_COMMIT présent), la connexion vient
-    du proxy : sans réglage explicite, aucune limite par adresse (sinon tous les visiteurs partageraient la même)."""
+    du proxy : on lit CF-Connecting-IP. Diagnostic du 13/12/2026 sur le site en ligne : Cloudflare y met l'adresse réelle et
+    refuse (403) un visiteur qui l'envoie lui-même ; la dernière valeur de X-Forwarded-For est une adresse interne."""
     demande = (environ.get("ADRESSE_CLIENT") or "").strip().lower()
     if demande:
         return demande if demande in MODES else "aucune"
-    return "aucune" if environ.get("RENDER_GIT_COMMIT") else "connexion"
+    return "cf-connecting-ip" if environ.get("RENDER_GIT_COMMIT") else "connexion"
 
 
 def adresse_client(mode, entetes, connexion):

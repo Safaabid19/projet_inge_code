@@ -11,13 +11,18 @@
 Au-delà : réponse 429 avec `Retry-After`. `/sante` et `/pret` ne sont jamais limités. Les compteurs sont en mémoire : ils valent
 pour **une seule instance** et sont oubliés au redémarrage. **Ce n'est pas une protection contre un DDoS.**
 
-**Limite par adresse sur Render : désactivée** (`ADRESSE_CLIENT: "aucune"` dans [`render.yaml`](../../render.yaml)) tant que
-le diagnostic n'a pas désigné l'en-tête fiable. La première valeur de `X-Forwarded-For` n'est jamais utilisée : le visiteur
-peut l'écrire. Diagnostic (route **temporaire**, à retirer ; elle ne renvoie aucune adresse) :
+**Limite par adresse sur Render : lue dans `CF-Connecting-IP`** (`ADRESSE_CLIENT: "cf-connecting-ip"` dans
+[`render.yaml`](../../render.yaml)). Diagnostic du 13/12/2026 sur le site en ligne, avec une route temporaire (retirée ensuite)
+qui ne renvoyait aucune adresse :
 
-```bash
-curl -s -H "X-Forwarded-For: 203.0.113.7" -H "CF-Connecting-IP: 203.0.113.7" https://carte-matieres-premieres.onrender.com/diagnostic-proxy
-```
+| Envoi | Constat |
+|---|---|
+| sans en-tête | `X-Forwarded-For` : 3 valeurs (la première publique égale à `CF-Connecting-IP`, puis une publique, puis une privée) |
+| `X-Forwarded-For` forgé | la valeur forgée reste en tête ; `CF-Connecting-IP` désigne toujours la suivante, pas la forgée |
+| `CF-Connecting-IP` forgé | refusé par Cloudflare (403, « error code: 1000 ») |
+
+La dernière valeur de `X-Forwarded-For` est privée (interne) : elle aurait réuni tous les visiteurs. Ce réglage suppose que
+tout le trafic passe par Cloudflare, ce qui n'est vrai que sur Render.
 
 ## Journaux
 
