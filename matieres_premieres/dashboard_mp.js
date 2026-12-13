@@ -174,7 +174,9 @@ function grapheProducteurs(m, an, unite) {
   const choisi = lignes.find(x => x.k === etat.pays);
   if (choisi && !vus.includes(choisi)) vus = [...vus, choisi];   // le pays choisi reste visible, même hors des 10 premiers
   const max = lignes[0].v;
-  boite.innerHTML = `<div class="barres">${vus.map(l => `<button type="button" class="barre-ligne${l.k === etat.pays ? ' choisi' : ''}" data-pays="${esc(l.k)}">
+  // les barres sont reconstruites : au clavier, on redonne le focus à la même (sinon il repart du début de la page)
+  const actif = boite.contains(document.activeElement) ? document.activeElement.dataset.pays : null;
+  boite.innerHTML = `<div class="barres">${vus.map(l => `<button type="button" aria-pressed="${l.k === etat.pays}" class="barre-ligne${l.k === etat.pays ? ' choisi' : ''}" data-pays="${esc(l.k)}">
       <span class="barre-nom"><span class="rang">${l.rang || '·'}</span>${esc(l.nom)}</span>
       <span class="barre-piste"><span class="barre-remplie" style="width:${Math.max(1, 100 * l.v / max).toFixed(1)}%"></span></span>
       <span class="barre-valeur">${fmt(l.v)}${l.part != null ? ` <small>${fmt(l.part)} %</small>` : ''}</span></button>`).join('')}</div>
@@ -189,6 +191,7 @@ function grapheProducteurs(m, an, unite) {
         (evo != null ? `<br>Évolution 2024 → 2025 : <span class="${classeVar(evo)}">${signe(evo)}</span>` : ''), e.clientX, e.clientY);
     });
     b.addEventListener('pointerleave', cacherBulle);
+    if (b.dataset.pays === actif) b.focus();
   });
 }
 

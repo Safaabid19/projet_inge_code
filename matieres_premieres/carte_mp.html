@@ -11,13 +11,12 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
   <!-- Avant Leaflet et sans « defer » : ses erreurs, et un fichier qui ne se charge pas, sont aussi signalés -->
   <script src="erreurs.js"></script>
-  <script src="vendor/leaflet/leaflet.js?v=db49d009c841f5ca"
+  <script defer src="vendor/leaflet/leaflet.js?v=db49d009c841f5ca"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="carte_mp.css">
 </head>
 <body>
-  <div id="carte"></div>
   <div id="chargement" class="chargement" role="status">Chargement des données…</div>
   <!-- Bannière d'erreur (affichée si les données ne chargent pas) -->
   <div id="erreur" class="banniere-erreur" role="alert" style="display: none;">
@@ -38,7 +37,7 @@
     </div>
   </div>
 
-  <div id="controle" class="panneau">
+  <div id="controle" class="panneau" role="complementary" aria-label="Commandes et fiche de la matière">
     <div class="entete">
       <img class="logo" src="favicon.svg" alt="" width="26" height="26">
       <h1>Cartographie des ressources stratégiques</h1>
@@ -71,6 +70,8 @@
          title="Glisser pour redimensionner le panneau"></div>
   </div>
   <a id="vers-tableau" class="panneau bouton-tableau" href="dashboard_mp.html">Tableau de bord <span aria-hidden="true">↗</span></a>
+  <!-- La carte vient après le panneau et le lien : au clavier, on les atteint avant les 177 pays -->
+  <div id="carte" role="main" aria-label="Carte du monde : flèches pour la déplacer, touches plus et moins pour zoomer"></div>
   <div id="legende" class="panneau"></div>
   <script src="chargement.js" defer></script>
   <script src="carte_mp.js" defer></script>

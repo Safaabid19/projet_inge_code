@@ -151,6 +151,7 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 3. **Validation** des descriptions de prix ([démarche](../demarche_lexique_francais_anglais.md)) ; matières (§47), unités et libellés (§54) sont faits. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56) puis relancer la CI.
 4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.
 5. **Avant juin 2027** : remplacer l'adresse de téléchargement USGS, ScienceBase devant fermer ([détail §75](../1-preparation/README.md)).
+6. **Anomalie ouverte** : pays non dessinés une fois sur le site (cause inconnue, [détail](../../docs/maintenance/ACCESSIBILITY.md)). **Plus tard** : annonces pour lecteurs d'écran.
 
 ## Reprise des anciens suivis (`checklist.md` et `actions_restantes.md`, fusionnés le 11/12/2026)
 

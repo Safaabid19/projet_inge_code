@@ -281,3 +281,11 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Vérifié** (13/12/2026, Mac) : 262 tests, 261 réussis et 1 ignoré ; préproduction réussie et conteneur « healthy » ; deux visites comparées à conditions égales (11 mêmes éléments, voir PERFORMANCE.md) : 2e visite 4 491 octets contre 1 074 085 avant le lot (corrigé : les valeurs 4 191 et 676 408 notées d'abord ne comparaient pas les mêmes conditions).
 - **Publié et vérifié en ligne** (13/12/2026, `a3535ac`) : `ETag` conservé par le proxy, réponses 304, fond de carte compressé une seule fois, 2e visite de 3 325 octets.
 - **Non vérifié** : Safari ; temps d'affichage.
+
+### 84. Accessibilité et réseaux lents (13 décembre 2026, non publié)
+- **Fait** : panneau atteint avant les pays au clavier, pays nommés et toujours utilisables, Échap, focus conservé, contrastes, libellés français, `defer` sur Leaflet ([détail](../../docs/maintenance/ACCESSIBILITY.md)).
+- **Audit avant envoi** : la première version retirait les pays du clavier et faisait perdre leur fenêtre : corrigé. Les mesures 902 et 4 589 ms comparaient deux serveurs différents : remesurées à conditions égales, `domInteractive` 861 ms contre 4 327 ms (médianes de trois passages), chargement complet inchangé (environ 15 s à 50 000 octets par seconde) ; trop peu de passages pour conclure à une amélioration robuste : absence de régression significative observée.
+- **Vérifié** (13/12/2026, Mac) : 269 tests, 268 réussis et 1 ignoré ; préproduction réussie ; clavier et réseau lent dans le navigateur.
+- **Anomalie ouverte** (site publié, indépendante de ce lot) : pays non dessinés une fois, rétablis au rechargement ; non reproduite, cause inconnue : **non résolue**, à suivre.
+- **À prévoir** (lot ultérieur) : annoncer la fenêtre d'un pays et les changements de la fiche aux lecteurs d'écran.
+- **Non fait** : Lighthouse, VoiceOver, Safari, Android, Windows ; publication.
