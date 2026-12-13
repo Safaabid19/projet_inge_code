@@ -274,3 +274,9 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **iPhone** : essai indiqué « ok » par l'utilisatrice (version d'iOS et détail des contrôles non relevés).
 - **Non vérifié** : qu'un second visiteur, sur un autre réseau, n'est pas bloqué pendant que le premier l'est ; durée de conservation des journaux.
 - **Constaté** : la suite de tests affiche des lignes `[erreur-js]` de ses propres essais (sans effet ; à faire taire).
+
+### 83. Cache et performances (13 décembre 2026, non publié)
+- **Fait** : empreintes (`ETag`) et réponses 304, fond de carte compressé, cache d'une semaine pour Leaflet à adresse versionnée, HTTP/1.1 ([détail](../../docs/maintenance/PERFORMANCE.md)).
+- **Trouvé pendant la vérification** : en HTTP/1.0, Chromium n'envoie pas `If-None-Match` (l'`ETag` n'y est pas un validateur), alors que la première version du lot ne s'appuyait plus que sur lui ; prouvé par un essai isolé, les tests Python ne le voyaient pas. Retour arrière A → B → A vérifié dans le navigateur.
+- **Vérifié** (13/12/2026, Mac) : 262 tests, 261 réussis et 1 ignoré ; préproduction réussie et conteneur « healthy » ; deux visites comparées à conditions égales (11 mêmes éléments, voir PERFORMANCE.md) : 2e visite 4 491 octets contre 1 074 085 avant le lot (corrigé : les valeurs 4 191 et 676 408 notées d'abord ne comparaient pas les mêmes conditions).
+- **Non vérifié** : en ligne ; Safari.

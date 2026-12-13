@@ -7,11 +7,11 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- Leaflet 1.9.4 servi par la carte (vendor/leaflet, licence BSD-2) : la carte s'affiche sans Internet.
        Empreintes identiques aux fichiers publiés sur unpkg : un fichier modifié est refusé par le navigateur. -->
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=a783710282418482"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
   <!-- Avant Leaflet et sans « defer » : ses erreurs, et un fichier qui ne se charge pas, sont aussi signalés -->
   <script src="erreurs.js"></script>
-  <script src="vendor/leaflet/leaflet.js"
+  <script src="vendor/leaflet/leaflet.js?v=db49d009c841f5ca"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="carte_mp.css">

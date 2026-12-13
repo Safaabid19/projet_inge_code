@@ -82,6 +82,12 @@ class TestPagesErreur(Base):
 
 
 class TestSignalement(Base):
+    def setUp(self):
+        super().setUp()
+        silence = contextlib.redirect_stderr(io.StringIO())      # sinon les faux signalements s'affichent pendant les tests
+        silence.__enter__()
+        self.addCleanup(silence.__exit__, None, None, None)
+
     def envoyer(self, corps, **options):
         brut = corps if isinstance(corps, (bytes, str)) else json.dumps(corps)
         return self.requete("/api/erreur", "POST", brut, options.get("entetes", {"Content-Type": "application/json"}))

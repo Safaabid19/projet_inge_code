@@ -96,8 +96,10 @@ class TestServeur(unittest.TestCase):
             S.Gestionnaire.timeout = ancien
         self.assertEqual(ancien, 60)
 
-    def test_donnees_jamais_en_cache(self):
-        for chemin in ("/data/mp.json", "/api/change", "/sante"):
+    def test_donnees_toujours_reverifiees(self):
+        # fichier de données : gardé par le navigateur mais revérifié à chaque fois ; réponses calculées : jamais gardées
+        self.assertEqual(self.requete("/data/mp.json")[1].get("Cache-Control"), "no-cache")
+        for chemin in ("/api/change", "/sante"):
             self.assertEqual(self.requete(chemin)[1].get("Cache-Control"), "no-store", chemin)
 
     def test_page_revalidee_a_chaque_chargement(self):
@@ -321,7 +323,9 @@ class TestPageStatique(unittest.TestCase):
         balises = re.findall(r"<(?:script|link)\b[^>]*vendor/leaflet/[^>]*>", self.html, re.S)
         self.assertEqual(len(balises), 2)
         for balise in balises:
-            chemin = re.search(r'(?:src|href)="([^"]+)"', balise).group(1)
+            chemin, version = re.search(r'(?:src|href)="([^"?]+)\?v=([0-9a-f]+)"', balise).groups()
+            # l'adresse porte l'empreinte du fichier : sans la mettre à jour, le cache d'une semaine garderait l'ancien
+            self.assertEqual(version, hashlib.sha256((DOSSIER_MP / chemin).read_bytes()).hexdigest()[:16], chemin)
             attendu = re.search(r'integrity="sha256-([A-Za-z0-9+/=]+)"', balise).group(1)
             calcule = base64.b64encode(hashlib.sha256((DOSSIER_MP / chemin).read_bytes()).digest()).decode()
             self.assertEqual(calcule, attendu, chemin)
@@ -332,7 +336,7 @@ class TestPageStatique(unittest.TestCase):
         self.assertEqual(meta, S.CSP.replace("; frame-ancestors 'none'", ""))   # frame-ancestors n'existe pas en <meta>
 
     def test_toutes_les_ressources_locales_sont_servies(self):
-        for lien in re.findall(r'(?:src|href)="([^":]+)"', self.html):
+        for lien in re.findall(r'(?:src|href)="([^":?]+)(?:\?v=[0-9a-f]+)?"', self.html):
             self.assertIn("/" + lien, S.AUTORISES, lien)
         for lien in re.findall(r"fetch\('([^']+)'\)|json\('([^']+)'\)", self.js):
             chemin = "/" + (lien[0] or lien[1])

@@ -35,6 +35,8 @@ Sécurité :
   - arrêt propre sur Ctrl+C et sur SIGTERM.
 """
 import argparse
+import gzip
+import hashlib
 import json
 import os
 import re
@@ -50,6 +52,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import api_change
 import limiteur
@@ -148,6 +151,47 @@ class Taux:
         self.etat = etat
 
 
+A_COMPRESSER = {".geojson"}              # les autres textes sont compressés par le proxy de l'hébergeur (mesuré le 13/12)
+TYPES = {".geojson": "application/geo+json"}
+UNE_SEMAINE = "public, max-age=604800"
+
+
+class Contenus:
+    """Contenu, empreinte et version compressée des fichiers servis, relus seulement quand le fichier change."""
+
+    def __init__(self):
+        self.verrou = threading.Lock()
+        self.cache = {}
+
+    def lire(self, fichier):
+        etat = fichier.stat()
+        cle = (etat.st_mtime_ns, etat.st_size)
+        with self.verrou:
+            connu = self.cache.get(fichier)
+        if connu and connu[0] == cle:
+            return connu[1]
+        corps = fichier.read_bytes()
+        contenu = {"corps": corps, "empreinte": hashlib.sha256(corps).hexdigest()[:16],
+                   "gzip": gzip.compress(corps, 6, mtime=0) if fichier.suffix in A_COMPRESSER else None}
+        with self.verrou:
+            self.cache[fichier] = (cle, contenu)
+        return contenu
+
+
+def accepte_gzip(entete):
+    for partie in (entete or "").lower().split(","):
+        nom, _, parametre = partie.strip().partition(";")
+        if nom.strip() == "gzip":
+            return not re.fullmatch(r"\s*q\s*=\s*0(\.0*)?\s*", parametre)
+    return False
+
+
+def etag_connu(entete, etag):
+    """If-None-Match : comparaison « faible » (un proxy qui recompresse ajoute « W/ » devant l'empreinte)."""
+    valeurs = [v.strip() for v in (entete or "").split(",")]
+    return "*" in valeurs or etag in [v[2:] if v.startswith("W/") else v for v in valeurs]
+
+
 ERREUR_MAX = 2048                     # taille maximale d'un signalement d'erreur JavaScript, en octets
 MESSAGES_ERREUR = {
     404: ("Page introuvable", "Cette adresse n'existe pas."),
@@ -188,16 +232,20 @@ class Gestionnaire(SimpleHTTPRequestHandler):
     server_version = "carte-matieres-premieres"
     sys_version = ""
     timeout = 60                                          # ferme une connexion muette (comme nginx par défaut)
+    cache_fichier = None                                  # réglé par _fichier() pour la réponse en cours
+    # HTTP/1.1 : en 1.0, Chrome ignore les ETag et retélécharge tout (constaté le 13/12/2026). Une seule requête par
+    # connexion (« Connection: close » dans end_headers), comme avant.
+    protocol_version = "HTTP/1.1"
 
     # ---- erreurs : une page en français, jamais de détail technique -----------------------------------------------
     def send_error(self, code, message=None, explain=None):
         titre, texte = MESSAGES_ERREUR.get(code, ("Demande refusée", "Cette demande ne peut pas être traitée."))
         corps = PAGE_ERREUR.format(titre=titre, texte=texte).encode("utf-8")
+        self.cache_fichier = None
         self.close_connection = True
         self.send_response(code)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(corps)))
-        self.send_header("Connection", "close")
         self.end_headers()
         if getattr(self, "command", None) != "HEAD":
             self.wfile.write(corps)
@@ -209,6 +257,7 @@ class Gestionnaire(SimpleHTTPRequestHandler):
     def _proteger(self, traiter):
         """Une erreur imprévue : trace dans les journaux et page 500 au visiteur, sauf si la réponse est déjà partie."""
         self.entetes_envoyes = False
+        self.cache_fichier = None
         try:
             traiter()
         except (BrokenPipeError, ConnectionError, TimeoutError):
@@ -285,11 +334,40 @@ class Gestionnaire(SimpleHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND, "Introuvable")
             return None
         fichier = Path(self.directory) / chemin.lstrip("/")
-        if not fichier.is_file():
+        try:
+            if not fichier.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND, "Introuvable")
+                return None
+            contenu = self.server.contenus.lire(fichier)
+        except OSError:
             self.send_error(HTTPStatus.NOT_FOUND, "Introuvable")
             return None
-        self.path = chemin
-        return super().send_head()
+        return self._fichier(chemin, fichier, contenu)
+
+    def _fichier(self, chemin, fichier, contenu):
+        """Réponse d'un fichier, identifié par l'empreinte de son contenu et jamais par sa date : après un retour à une
+        version plus ancienne, un fichier à la date plus vieille est bien renvoyé."""
+        compresse = contenu["gzip"] is not None and accepte_gzip(self.headers.get("Accept-Encoding"))
+        etag = f'"{contenu["empreinte"]}{"-gz" if compresse else ""}"'
+        # une semaine SEULEMENT si l'adresse contient l'empreinte exacte du contenu (bibliothèques de vendor/)
+        demande = parse_qs(urlsplit(self.path).query).get("v", [""])[0]
+        if chemin.startswith("/vendor/") and demande == contenu["empreinte"]:
+            self.cache_fichier = UNE_SEMAINE
+        else:
+            self.cache_fichier = "no-cache"
+        inchange = etag_connu(",".join(self.headers.get_all("If-None-Match") or []), etag)   # la liste peut être répétée
+        corps = contenu["gzip"] if compresse else contenu["corps"]
+        self.send_response(HTTPStatus.NOT_MODIFIED if inchange else HTTPStatus.OK)
+        self.send_header("ETag", etag)
+        if contenu["gzip"] is not None:
+            self.send_header("Vary", "Accept-Encoding")
+        if not inchange:
+            self.send_header("Content-Type", TYPES.get(fichier.suffix) or self.guess_type(str(fichier)))
+            self.send_header("Content-Length", str(len(corps)))
+            if compresse:
+                self.send_header("Content-Encoding", "gzip")
+        self.end_headers()
+        return None if inchange else BytesIO(corps)
 
     def list_directory(self, path):
         self.send_error(HTTPStatus.NOT_FOUND, "Introuvable")
@@ -352,13 +430,16 @@ class Gestionnaire(SimpleHTTPRequestHandler):
         return BytesIO(corps)
 
     def end_headers(self):
+        self.send_header("Connection", "close")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Content-Security-Policy", CSP)
-        if self._chemin_url() in DONNEES or self._chemin_url() in ("/sante", "/pret"):
+        if self.cache_fichier:          # fichier servi : « no-cache » (revérifié par empreinte) ou une semaine (adresse versionnée)
+            self.send_header("Cache-Control", self.cache_fichier)
+        elif self._chemin_url() in DONNEES or self._chemin_url() in ("/sante", "/pret"):
             self.send_header("Cache-Control", "no-store")
-        else:   # page, styles, scripts : le navigateur revérifie à chaque chargement (sinon il garde une ancienne version après un redéploiement)
+        else:                           # erreurs et autres réponses
             self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
@@ -422,6 +503,7 @@ def creer_serveur(dossier=DOSSIER, adresse="127.0.0.1", port=8001, taux=None, li
     serveur = Serveur((adresse, port), partial(Gestionnaire, directory=str(dossier)))
     serveur.taux = taux or Taux(Path(dossier) / "data" / "change.json")
     serveur.limiteur = limite or limiteur.Limiteur()
+    serveur.contenus = Contenus()
     serveur.mode_adresse = limiteur.mode_adresse(os.environ)
     return serveur
 
