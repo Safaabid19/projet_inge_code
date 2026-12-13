@@ -229,9 +229,10 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **À faire** : avant juin 2027, relever la nouvelle adresse et la mettre à la ligne 19 de `../../matieres_premieres/telecharger.sh`.
 - **Non vérifié** : la FAQ ne dit rien des adresses `/catalog/file/get/` ; leur arrêt est une déduction. La cause de l'échec du 12/12 n'est pas établie.
 
-### 76. Publication sur Render conditionnée aux tests (13 décembre 2026, non poussé)
+### 76. Publication sur Render conditionnée aux tests (13 décembre 2026)
 - **Fait** : `render.yaml` ne publie plus à l'envoi ; `/sante` annonce le commit (`version`) ; `./deploy.sh --preprod` et `--publier` ; job `publier` dans le workflow, tests réduits à Linux à chaque envoi ; [publication](../../docs/maintenance/DEPLOYMENT.md) et [retour arrière](../../docs/maintenance/ROLLBACK.md).
 - **Pourquoi** : Render publiait chaque envoi sans test, la CI étant bloquée (quota du mois).
 - **Écart au plan** : en CI, `publier` relance tous les contrôles au lieu d'en sauter, pour qu'aucune option ne permette de les éviter.
 - **Vérifié** (13/12/2026, Mac) : 216 tests, 215 réussis et 1 ignoré (`--docker` sans Docker, non jouable quand Docker est installé ; réussi quand Docker est absent du `PATH`) ; `./deploy.sh --preprod` avec Docker réussi, aucun conteneur restant ; contrôle de santé de l'image « healthy » avec et sans `PORT` (corrigé : sans `PORT`, il visait le port `None`).
-- **Non vérifié** : aucune publication réelle avec `--publier` ; retour arrière Render ; job `publier` et workflow sur GitHub ; prise en compte de `autoDeployTrigger: "off"` par Render.
+- **Publication réelle** (13/12/2026) : commit `6af629e` poussé ; cinq minutes après, Render n'avait rien publié seul ; puis `./deploy.sh --publier` (hook lu dans le Trousseau de macOS) : tests, préproduction, version `6af629e` annoncée par `/sante`, 14 contrôles en ligne, `publication RÉUSSIE` (sortie collée par l'utilisatrice ; version revérifiée).
+- **Non vérifié** : retour arrière Render ; job `publier` sur GitHub (le workflow n'a pas démarré : quota de paiement).

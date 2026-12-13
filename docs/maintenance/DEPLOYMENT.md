@@ -3,20 +3,21 @@
 Adresse publique : <https://carte-matieres-premieres.onrender.com> (branche `ameliorations`).
 Un `git push` **ne publie plus rien** (`autoDeployTrigger: "off"` dans [`render.yaml`](../../render.yaml)).
 
-**État (13/12/2026)** : commandes testées avec un faux Render ; préproduction essayée avec Docker. **Aucune publication réelle
-n'a encore été faite avec `--publier`.**
+**État (13/12/2026)** : première publication réelle réussie avec `--publier` (commit `6af629e`). Le job GitHub `publier` n'a jamais tourné.
 
 ## Mise en place (une seule fois)
 
 1. **Avant tout envoi** de ces changements : Render → service → *Settings* → *Auto-Deploy* → **Off**.
 2. *Settings* → *Deploy Hook* : copier l'adresse. C'est un **secret**.
-3. La mettre dans `.env` à la racine (ignoré par Git), puis protéger le fichier :
+3. La ranger dans le **Trousseau de macOS** (recommandé : chiffrée, hors du dossier du projet). La commande demande l'adresse
+   à l'invite, sans l'afficher :
 
    ```bash
-   chmod 600 .env
+   security add-generic-password -U -a "$USER" -s render-deploy-hook -w
    ```
 
-   Ligne à ajouter : `RENDER_DEPLOY_HOOK=<adresse copiée>`. Elle n'est jamais affichée par le script.
+   Autre possibilité (Linux) : la ligne `RENDER_DEPLOY_HOOK=<adresse>` dans `.env` (ignoré par Git), puis `chmod 600 .env`.
+   Si l'adresse fuit : *Regenerate hook* dans Render.
 
 ## À chaque publication
 
@@ -25,8 +26,10 @@ git push origin ameliorations
 ```
 
 ```bash
-./deploy.sh --publier
+RENDER_DEPLOY_HOOK="$(security find-generic-password -s render-deploy-hook -w)" ./deploy.sh --publier
 ```
+
+Avec le hook dans `.env`, `./deploy.sh --publier` suffit.
 
 `--publier` enchaîne, et s'arrête à la première étape en échec :
 
