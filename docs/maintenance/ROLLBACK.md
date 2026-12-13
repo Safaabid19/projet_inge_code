@@ -1,7 +1,8 @@
 # Revenir en arrière après une mauvaise publication
 
-**État (13/12/2026)** : procédure **non testée**. Les menus viennent de la documentation Render
-([rollbacks](https://render.com/docs/rollbacks), lue le 13/12/2026). L'essai réel chronométré reste à faire.
+**Retour par Render : testé le 13/12/2026**, de `b34165b` vers `6af629e`. Clic à 08:27:45 ; à 08:28:38, `/sante` annonçait
+`6af629e` et les contrôles en ligne réussissaient : **moins d'une minute**. Le retour par Git n'a pas été essayé.
+Source des menus : documentation Render ([rollbacks](https://render.com/docs/rollbacks), lue le 13/12/2026).
 
 ## Quand revenir en arrière
 
@@ -11,8 +12,11 @@
 
 ## Retour par Render (le plus rapide)
 
+**Avant de compter dessus**, vérifier dans *Deploys* que la version voulue propose bien *Rollback*.
+
 1. Noter la version en cause (champ `version` de `/sante`).
-2. Render → service → *Deploys* → bouton *Rollback* sur le dernier déploiement sain, puis confirmer.
+2. Render → service → *Deploys* → *Rollback* sur le dernier déploiement sain, puis **`Rollback to this deploy`** sur la page
+   de confirmation (deux clics : sans le second, rien ne change).
 3. Vérifier que `/sante` annonce **le commit restauré** :
 
    ```bash

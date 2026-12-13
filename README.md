@@ -2,6 +2,8 @@
 
 Projet d'ingénierie DevOps : application web de visualisation de la répartition des matières premières stratégiques dans le monde, qui se déploie en une commande.
 
+**Version en ligne** : <https://carte-matieres-premieres.onrender.com> (hébergement gratuit : après un temps sans visite, la première ouverture peut prendre environ une minute).
+
 ## Démarrage rapide
 
 ```bash
