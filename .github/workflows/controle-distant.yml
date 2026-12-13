@@ -1,0 +1,30 @@
+# Contrôle de la carte hébergée (Render), lancé À LA MAIN après la fin d'un déploiement. Fichier séparé : il ne doit ni
+# relancer les autres jobs, ni compter parmi les vérifications d'un commit attendues par Render (autoDeployTrigger: checksPass).
+name: controle-distant
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Adresse de la carte, ex. https://<nom>.onrender.com"
+        required: true
+      attente:
+        description: "Secondes d'attente maximum pour /pret"
+        required: false
+        default: "180"
+
+permissions:
+  contents: read
+
+jobs:
+  distant:
+    name: carte hébergée (contrôles HTTPS)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Contrôler la carte
+        env:                                   # les saisies passent par l'environnement, jamais dans le texte du script
+          URL_CARTE: ${{ inputs.url }}
+          ATTENTE_PRET: ${{ inputs.attente }}
+        run: ./deploy.sh --smoke --url "$URL_CARTE"

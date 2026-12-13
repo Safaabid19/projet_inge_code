@@ -3,10 +3,23 @@
 <head>
   <meta charset="utf-8">
   <title>Tableau de bord des ressources stratégiques</title>
+  <meta name="description" content="Tableau de bord des matières premières : producteurs, parts mondiales et évolution des prix en euros (sources USGS et Banque mondiale).">
+  <link rel="canonical" href="https://carte-matieres-premieres.onrender.com/dashboard_mp.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Tableau de bord des ressources stratégiques">
+  <meta property="og:description" content="Tableau de bord des matières premières : producteurs, parts mondiales et évolution des prix en euros (sources USGS et Banque mondiale).">
+  <meta property="og:url" content="https://carte-matieres-premieres.onrender.com/dashboard_mp.html">
+  <meta property="og:image" content="https://carte-matieres-premieres.onrender.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Carte du monde de la production de cuivre par pays">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="dashboard_mp.css">
+  <script src="erreurs.js"></script>
 </head>
 <body>
   <header class="barre">
@@ -37,8 +50,10 @@
       </div>
     </section>
 
-    <div id="erreur" class="carte erreur" hidden>
-      Données indisponibles. Lancer <code>./deploy.sh restart</code> puis recharger la page.
+    <div id="chargement" class="carte" role="status">Chargement des données…</div>
+    <div id="erreur" class="carte erreur" role="alert" hidden>
+      <strong id="erreur-titre"></strong> : <span id="erreur-texte"></span>
+      <button id="btn-reessayer" type="button">Réessayer</button>
     </div>
 
     <section id="titre" class="titre-matiere"></section>
@@ -69,8 +84,10 @@
       <div class="carte-entete"><h3>Sources et méthode</h3></div>
       <div id="sources" class="sources"></div>
     </section>
+    <footer class="pied"><a href="confidentialite.html">Confidentialité</a></footer>
   </main>
   <div id="bulle" class="bulle" role="status" hidden></div>
+  <script src="chargement.js" defer></script>
   <script src="dashboard_mp.js" defer></script>
 </body>
 </html>

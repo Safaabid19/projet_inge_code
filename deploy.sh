@@ -12,6 +12,14 @@
 #   --smoke                      test de déploiement : démarre, vérifie les réponses (code de sortie 0 si tout va bien), arrête
 #   --sans-donnees               ne rien télécharger (démonstration hors ligne, tests)
 #   --installer-python           sans Python ni Docker : installer Python portable sans poser la question (scripts, CI)
+#   --smoke --url URL            contrôle une carte déjà hébergée (ex. https://<nom>.onrender.com) sans rien démarrer ni
+#                                arrêter : attend que /pret réponde 200 (ATTENTE_PRET secondes, 180 par défaut), puis
+#                                fait les mêmes contrôles. URL en https:// (http:// seulement pour localhost, 127.0.0.1)
+#   --preprod                    préproduction locale : l'image du Dockerfile, lancée comme sur Render (PORT=10000 et les
+#                                variables de render.yaml), contrôlée puis supprimée. Demande Docker.
+#   --publier                    publie sur Render : branche ameliorations propre et envoyée, tests, préproduction, puis
+#                                seulement le « deploy hook » ; réussite quand /sante montre le commit demandé.
+#                                Demande RENDER_DEPLOY_HOOK dans .env (secret, jamais affiché).
 #   --aide                       cette aide
 #
 # Sans Python ni Docker : en mode local, le script propose (question « oui/non ») de télécharger un Python portable vérifié
@@ -21,7 +29,7 @@
 #   PORT_MP (8001)   HOTE ou ADRESSE (127.0.0.1 : cet ordinateur seulement ; 0.0.0.0 : tout le réseau)   API_CHANGE (1)
 #
 # Codes de sortie : 0 succès · 1 prérequis manquant (dont Python refusé) · 2 mauvaise utilisation · 3 port occupé
-#                  · 4 échec du démarrage, d'un contrôle ou de l'installation de Python portable
+#                  · 4 échec du démarrage, d'un contrôle, d'une publication ou de l'installation de Python portable
 set -euo pipefail
 
 RACINE="$(cd "$(dirname "$0")" && pwd)"
@@ -29,12 +37,30 @@ cd "$RACINE"
 # shellcheck source=outils.sh
 . ./outils.sh
 charger_env "$RACINE"
+# Le « deploy hook » est un secret : gardé dans une variable NON exportée, pour qu'aucun programme lancé ensuite (tests,
+# Docker, serveur) ne le reçoive.
+HOOK_RENDER=${RENDER_DEPLOY_HOOK:-}
+unset RENDER_DEPLOY_HOOK
 
 COMMANDE=start
 MODE=auto
 SMOKE=0
 INSTALLER_PYTHON=0
+URL_DISTANTE=""
+URL_DONNEE=0
+SANS_DONNEES_DEMANDE=0      # --sans-donnees sur la ligne de commande (un SANS_DONNEES du .env ne vaut pas pour une carte distante)
 SANS_DONNEES=${SANS_DONNEES:-0}
+NB_ARGUMENTS=$#
+BRANCHE_PUBLIEE=ameliorations              # la branche de render.yaml
+RENDER_URL=${RENDER_URL:-https://carte-matieres-premieres.onrender.com}
+ATTENTE_PUBLICATION=${ATTENTE_PUBLICATION:-900}
+PREPROD_PORT=${PREPROD_PORT:-10000}        # le port de Render ; modifiable pour les tests
+PREPROD_NOM=carte-matieres-premieres-preprod
+PREPROD_IMAGE=carte-matieres-premieres:preprod
+PREPROD_LANCE=0
+TESTS_OK=0                                 # mis à 1 seulement après les tests ET la préproduction : sans lui, pas de hook
+HOOK_APPELE=0
+PUBLICATION_CONFIRMEE=0
 PORT=${PORT_MP:-8001}
 ADRESSE_LOCALE=${ADRESSE:-${HOTE:-127.0.0.1}}
 DOSSIER_RUN="${DEPLOY_RUN:-$RACINE/.run}"   # fichier du processus et journal du mode local (ignoré par git ; DEPLOY_RUN : pour les tests)
@@ -50,20 +76,45 @@ echec() { local code=$1; shift; echo "[deploy] ERREUR : $*" >&2; exit "$code"; }
 aide() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 # ---------------------------------------------------------------------------------------------- arguments
-for arg in "$@"; do
+while [ $# -gt 0 ]; do
+  arg=$1
+  shift
   case "$arg" in
     start|stop|restart|status|logs) COMMANDE=$arg ;;
     --docker) MODE=docker ;;
     --local) MODE=local ;;
     --smoke) SMOKE=1 ;;
-    --sans-donnees) SANS_DONNEES=1 ;;
+    --sans-donnees) SANS_DONNEES=1; SANS_DONNEES_DEMANDE=1 ;;
+    --url) [ $# -ge 1 ] || { echo "[deploy] --url demande une adresse" >&2; exit 2; }; URL_DISTANTE=$1; URL_DONNEE=1; shift ;;
+    --url=*) URL_DISTANTE=${arg#--url=}; URL_DONNEE=1 ;;
     --installer-python) INSTALLER_PYTHON=1 ;;
+    --preprod|--publier)
+      [ "$NB_ARGUMENTS" = 1 ] || { echo "[deploy] $arg s'utilise seul, sans autre option" >&2; exit 2; }
+      COMMANDE=${arg#--} ;;
     -h|--aide|--help) aide; exit 0 ;;
     *) echo "[deploy] option inconnue : $arg" >&2; aide >&2; exit 2 ;;
   esac
 done
 case "$PORT" in ''|*[!0-9]*) echec 2 "PORT_MP doit être un nombre (reçu : « $PORT »)" ;; esac
 export SANS_DONNEES PORT_MP="$PORT" HOTE="${HOTE:-$ADRESSE_LOCALE}"
+
+# https pour tout hôte ; http seulement pour cette machine (essais). Rien d'autre : ni chemin, ni identifiants dans l'adresse.
+url_acceptable() {
+  local https='^https://[A-Za-z0-9.-]+(:[0-9]+)?$' locale='^http://(localhost|127\.0\.0\.1)(:[0-9]+)?$'
+  [[ "$1" =~ $https || "$1" =~ $locale ]]
+}
+
+BASE_URL="http://127.0.0.1:$PORT"       # adresse contrôlée par --smoke ; remplacée par --url
+ATTENTE_PRET=${ATTENTE_PRET:-180}
+if [ "$URL_DONNEE" = 1 ]; then
+  [ "$SMOKE" = 1 ] && [ "$COMMANDE" = start ] || echec 2 "--url ne s'utilise qu'avec --smoke (contrôle d'une carte déjà hébergée)"
+  URL_DISTANTE=${URL_DISTANTE%/}
+  url_acceptable "$URL_DISTANTE" \
+    || echec 2 "adresse refusée : « $URL_DISTANTE » (attendu : https://hôte, ou http://localhost ou http://127.0.0.1 pour un essai)"
+  case "$ATTENTE_PRET" in ''|*[!0-9]*) echec 2 "ATTENTE_PRET doit être un nombre de secondes (reçu : « $ATTENTE_PRET »)" ;; esac
+  BASE_URL=$URL_DISTANTE
+  SANS_DONNEES=$SANS_DONNEES_DEMANDE
+fi
 
 # ---------------------------------------------------------------------------------------------- outils
 docker_disponible() {
@@ -193,7 +244,8 @@ local_demarrer() {
   preparer_donnees
   mkdir -p "$DOSSIER_RUN"; chmod 700 "$DOSSIER_RUN" 2>/dev/null || true     # le journal reste privé
   info "démarrage du serveur sur ${ADRESSE_LOCALE}:$PORT"
-  ADRESSE="$ADRESSE_LOCALE" PORT_MP="$PORT" nohup "$PYTHON" "$MP/python/serveur.py" > "$LOG_FILE" 2>&1 &
+  # --port explicite : une variable PORT du terminal ne doit pas changer le port local (serveur.py la lit pour les hébergeurs)
+  ADRESSE="$ADRESSE_LOCALE" PORT_MP="$PORT" nohup "$PYTHON" "$MP/python/serveur.py" --port "$PORT" > "$LOG_FILE" 2>&1 &
   echo $! > "$PID_FILE"
   if ! attendre_sante 20; then
     tail -n 15 "$LOG_FILE" >&2 || true
@@ -282,7 +334,7 @@ journal() {
   esac
 }
 
-code_http() { curl -s -o /dev/null -w "%{http_code}" --max-time 10 "http://127.0.0.1:$PORT$1" || true; }
+code_http() { curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$BASE_URL$1" || true; }
 
 controler() {   # test de déploiement : chaque ligne doit répondre comme prévu
   local mauvais=0 chemin attendu reel
@@ -321,8 +373,177 @@ smoke() {
   echec 4 "test de déploiement : ÉCHEC"
 }
 
+# Carte hébergée : le premier appel peut réveiller le service (environ 1 min), puis les données sont préparées. On attend
+# /pret (données prêtes) et non /sante (serveur en marche), et le message final dit lequel des deux a manqué.
+attendre_pret() {
+  local limite=$((SECONDS + ATTENTE_PRET)) joignable=0 statut=000 raison="" reponse
+  info "attente de $BASE_URL (au plus $ATTENTE_PRET s)"
+  while :; do
+    if [ "$joignable" = 0 ] && [ "$(code_http /sante)" = 200 ]; then joignable=1; info "serveur joignable (/sante 200)"; fi
+    if [ "$joignable" = 1 ]; then
+      if [ "$SANS_DONNEES" = 1 ]; then return 0; fi
+      reponse=$(curl -s --max-time 10 -w '\n%{http_code}' "$BASE_URL/pret" || true)
+      statut=${reponse##*$'\n'}
+      if [ "$statut" = 200 ]; then info "application prête (/pret 200)"; return 0; fi
+      raison=$(printf '%s' "$reponse" | sed -n 's/.*"raison": *"\([^"]*\)".*/\1/p')
+    fi
+    [ "$SECONDS" -lt "$limite" ] || break
+    sleep 2
+  done
+  [ "$joignable" = 1 ] || echec 4 "serveur injoignable après $ATTENTE_PRET s : $BASE_URL/sante ne répond pas 200"
+  echec 4 "serveur joignable mais données non prêtes après $ATTENTE_PRET s : /pret -> $statut ${raison:-(pas de raison donnée)}"
+}
+
+smoke_distant() {   # ne démarre et n'arrête rien
+  verifier_prerequis curl
+  attendre_pret
+  if controler; then info "test de déploiement : RÉUSSI ($BASE_URL)"; return 0; fi
+  echec 4 "test de déploiement : ÉCHEC ($BASE_URL)"
+}
+
+# ---------------------------------------------------------------------------------------------- préproduction et publication
+verifier_nombre() { case "$2" in ''|*[!0-9]*) echec 2 "$1 doit être un nombre de secondes (reçu : « $2 »)" ;; esac; }
+
+# Variables données à Render (render.yaml), une par ligne « NOM=valeur » : la préproduction reçoit exactement les mêmes.
+variables_render() {
+  tr -d '\r' < render.yaml | awk '
+    /^[[:space:]]*- key:/ { cle = $3; next }
+    cle != "" && /^[[:space:]]*value:/ {
+      v = $0; sub(/^[[:space:]]*value:[[:space:]]*/, "", v); sub(/[[:space:]]+#.*$/, "", v); gsub(/^"|"[[:space:]]*$/, "", v)
+      print cle "=" v; cle = "" }'
+}
+
+version_distante() {   # « version » annoncée par /sante, vide si le serveur ne répond pas ou ne la donne pas
+  { curl -s --max-time 10 "$BASE_URL/sante" || true; } | sed -n 's/.*"version": *"\([^"]*\)".*/\1/p'
+}
+
+retirer_preprod() {
+  [ "$PREPROD_LANCE" = 1 ] || return 0
+  docker rm -f "$PREPROD_NOM" >/dev/null 2>&1 || alerte "conteneur de préproduction à retirer à la main : docker rm -f $PREPROD_NOM"
+  PREPROD_LANCE=0
+}
+
+fin_publication() {   # toujours exécutée en sortie : retire la préproduction et dit la vérité sur une publication en cours
+  local code=$?
+  trap - EXIT
+  if [ "$PREPROD_LANCE" = 1 ]; then
+    [ "$code" = 0 ] || docker logs --tail 20 "$PREPROD_NOM" >&2 || true
+    retirer_preprod
+  fi
+  if [ "$HOOK_APPELE" = 1 ] && [ "$PUBLICATION_CONFIRMEE" != 1 ]; then
+    alerte "publication demandée, version non confirmée : vérifiez Render avant de réessayer (docs/maintenance/ROLLBACK.md)"
+    [ "$code" != 0 ] || code=4
+  fi
+  exit "$code"
+}
+
+interrompre() {
+  if [ "$HOOK_APPELE" = 1 ]; then alerte "interrompu après la demande de publication"; else alerte "interrompu : aucune publication demandée"; fi
+  exit 4
+}
+
+surveiller_la_fin() { trap fin_publication EXIT; trap interrompre INT TERM HUP; }
+
+# Chaque étape est vérifiée explicitement (« || echec ») : rien ne repose sur le seul « set -e ».
+preprod() {
+  verifier_prerequis curl
+  docker_disponible || echec 1 "Docker n'est pas disponible : la préproduction a besoin de Docker (installé et démarré)"
+  verifier_nombre ATTENTE_PRET "$ATTENTE_PRET"
+  port_occupe "$PREPROD_PORT" && echec 3 "le port $PREPROD_PORT (préproduction) est déjà utilisé : libérez-le"
+  local sha ligne
+  sha=$(git rev-parse HEAD 2>/dev/null) || sha=preprod
+  local options=(-e "PORT=$PREPROD_PORT" -e "RENDER_GIT_COMMIT=$sha")
+  while IFS= read -r ligne; do options+=(-e "$ligne"); done < <(variables_render)
+
+  info "préproduction : construction de l'image"
+  docker build -q -t "$PREPROD_IMAGE" . >/dev/null || echec 4 "préproduction : la construction de l'image a échoué"
+  docker rm -f "$PREPROD_NOM" >/dev/null 2>&1 || true      # reste d'un essai tué sans avoir pu nettoyer
+  PREPROD_LANCE=1
+  docker run -d --name "$PREPROD_NOM" -p "127.0.0.1:$PREPROD_PORT:$PREPROD_PORT" "${options[@]}" "$PREPROD_IMAGE" >/dev/null \
+    || echec 4 "préproduction : le conteneur ne démarre pas"
+
+  BASE_URL="http://127.0.0.1:$PREPROD_PORT"
+  SANS_DONNEES=0                                           # un SANS_DONNEES du .env ne doit pas alléger les contrôles
+  attendre_pret
+  controler || echec 4 "préproduction : un contrôle a échoué"
+  [ "$(version_distante)" = "$sha" ] || echec 4 "préproduction : /sante n'annonce pas la version $sha"
+  retirer_preprod
+  info "préproduction : RÉUSSIE"
+}
+
+hook_valide() {
+  local https='^https://[^[:space:]"\\]+$' locale='^http://(localhost|127\.0\.0\.1)(:[0-9]+)?/[^[:space:]"\\]*$'
+  [[ "$HOOK_RENDER" =~ $https || "$HOOK_RENDER" =~ $locale ]]
+}
+
+verifier_depot() {   # $1 = commit que doit désigner la branche distante
+  [ -z "$(git status --porcelain)" ] || echec 1 "publication refusée : changements non commités (git status)"
+  [ "$(git rev-parse HEAD)" = "$1" ] || echec 1 "publication refusée : HEAD n'est pas origin/$BRANCHE_PUBLIEE (poussez ou tirez d'abord)"
+}
+
+# SEUL endroit qui appelle le hook. L'adresse passe par l'entrée de curl (-K -) : ni affichée, ni visible dans « ps ».
+appeler_hook() {   # $1 = commit à publier
+  [ "$TESTS_OK" = 1 ] || echec 4 "hook refusé : les tests et la préproduction n'ont pas réussi"
+  local separateur='?' code
+  case "$HOOK_RENDER" in *\?*) separateur='&' ;; esac      # Render met déjà « ?key=... » : on ajoute, on ne remplace pas
+  info "demande de publication à Render pour $1"
+  HOOK_APPELE=1
+  code=$(printf 'url = "%s"\n' "$HOOK_RENDER${separateur}ref=$1" \
+         | curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST -K - || true)
+  case "$code" in
+    2??) info "Render a accepté la demande (HTTP $code)" ;;
+    *) echec 4 "Render n'a pas accepté la demande (HTTP ${code:-000})" ;;
+  esac
+}
+
+attendre_version() {   # $1 = commit attendu. /pret seul ne suffit pas : l'ancienne version répond pendant la construction
+  local limite=$((SECONDS + ATTENTE_PUBLICATION)) vue=""
+  info "attente de la version $1 sur $BASE_URL (au plus $ATTENTE_PUBLICATION s)"
+  while :; do
+    vue=$(version_distante)
+    if [ "$vue" = "$1" ]; then info "version en ligne : $1"; return 0; fi
+    [ "$SECONDS" -lt "$limite" ] || break
+    sleep 2
+  done
+  echec 4 "version $1 pas en ligne après $ATTENTE_PUBLICATION s (dernière version vue : ${vue:-aucune})"
+}
+
+publier() {
+  verifier_prerequis git curl
+  verifier_permissions
+  local branche sha
+  branche=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || echec 1 "publication refusée : pas un dépôt Git"
+  [ "$branche" = "$BRANCHE_PUBLIEE" ] || echec 1 "publication refusée : branche courante « $branche », attendue « $BRANCHE_PUBLIEE »"
+  hook_valide || echec 1 "RENDER_DEPLOY_HOOK absent ou invalide : à mettre dans .env (voir .env.example) ; sa valeur n'est jamais affichée"
+  RENDER_URL=${RENDER_URL%/}
+  url_acceptable "$RENDER_URL" || echec 2 "RENDER_URL refusée : « $RENDER_URL » (attendu : https://hôte)"
+  verifier_nombre ATTENTE_PUBLICATION "$ATTENTE_PUBLICATION"
+  verifier_nombre ATTENTE_PRET "$ATTENTE_PRET"
+  git fetch --quiet origin "$BRANCHE_PUBLIEE" || echec 4 "git fetch impossible : publication annulée"
+  sha=$(git rev-parse FETCH_HEAD)
+  verifier_depot "$sha"
+  assurer_python
+
+  info "tests (suite complète)"
+  ( unset PORT_MP HOTE ADRESSE SANS_DONNEES API_CHANGE ATTENTE_PRET ATTENTE_PUBLICATION RENDER_URL PREPROD_PORT
+    cd "$MP" && "$PYTHON" -m unittest discover -s tests ) || echec 4 "tests en échec : aucune publication demandée"
+  preprod
+  verifier_depot "$sha"                                    # rien n'a changé pendant les tests
+  TESTS_OK=1
+
+  appeler_hook "$sha"
+  BASE_URL=$RENDER_URL
+  attendre_version "$sha"
+  attendre_pret
+  controler || echec 4 "version $sha en ligne mais un contrôle échoue (docs/maintenance/ROLLBACK.md)"
+  PUBLICATION_CONFIRMEE=1
+  info "publication RÉUSSIE : $sha sur $BASE_URL"
+}
+
 case "$COMMANDE" in
-  start)   if [ "$SMOKE" = 1 ]; then smoke; else demarrer; fi ;;
+  preprod) surveiller_la_fin; preprod ;;
+  publier) surveiller_la_fin; publier ;;
+  start)   if [ "$URL_DONNEE" = 1 ]; then smoke_distant; elif [ "$SMOKE" = 1 ]; then smoke; else demarrer; fi ;;
   stop)    arreter ;;
   restart) arreter; demarrer ;;
   status)  etat ;;

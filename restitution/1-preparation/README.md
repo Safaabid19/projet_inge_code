@@ -219,3 +219,84 @@ Section 1 de la consigne : CSS et JS séparés, dépendances, appel d'API, gesti
 - **Constaté** : en mode Docker, le nom de conteneur (`carte-matieres-premieres`) et le port 8001 sont fixes : un clone ne peut pas démarrer pendant qu'une autre copie tourne (erreur `container name already in use`, constatée le 11/12/2026). Documenté dans le README (section Déploiement et tableau des erreurs).
 - **Vérifié** (11/12/2026) : liens du README (fichiers et ancres) tous valides ; sections Objectif, Technologies, deploy.sh et Arrêt identiques au brouillon ; rendu du schéma contrôlé.
 - **Non vérifié** : le mode Docker sur un clone propre (à rejouer après avoir arrêté l'autre copie) ; la CI sur `readme-final` ; le schéma est une **reconstitution en SVG** de l'image fournie (le fichier image n'était pas accessible depuis la session) : à remplacer par l'original si besoin.
+
+### 74. Clone propre de `main` en mode Docker (12 décembre 2026)
+- `bash deploy.sh --smoke` sur `main` (`c46adc6`) : 12 contrôles, `RÉUSSI` (sortie collée par l'utilisatrice) ; non couvert : premier téléchargement depuis un volume vide et affichage dans le navigateur.
+
+### 75. Fermeture prévue de l'ancien ScienceBase (13 décembre 2026)
+- **Constaté** : un téléchargement USGS a échoué sur Render le 12/12/2026 à 21:13 d'après la capture des journaux (copie du dépôt utilisée) ; relancé le 13/12/2026 depuis le Mac, il répond 200 (3 189 010 octets), fichier identique octet pour octet à `secours/usgs_mcs2026.csv`.
+- **Échéance** : d'après la [FAQ « ScienceBase Modernization » de l'USGS](https://www.usgs.gov/sciencebase-instructions-and-documentation/sciencebase-modernization-faqs) (consultée le 13/12/2026), lecture seule en avril 2027, fermeture en juin 2027.
+- **À faire** : avant juin 2027, relever la nouvelle adresse et la mettre à la ligne 19 de `../../matieres_premieres/telecharger.sh`.
+- **Non vérifié** : la FAQ ne dit rien des adresses `/catalog/file/get/` ; leur arrêt est une déduction. La cause de l'échec du 12/12 n'est pas établie.
+
+### 76. Publication sur Render conditionnée aux tests (13 décembre 2026)
+- **Fait** : `render.yaml` ne publie plus à l'envoi ; `/sante` annonce le commit (`version`) ; `./deploy.sh --preprod` et `--publier` ; job `publier` dans le workflow, tests réduits à Linux à chaque envoi ; [publication](../../docs/maintenance/DEPLOYMENT.md) et [retour arrière](../../docs/maintenance/ROLLBACK.md).
+- **Pourquoi** : Render publiait chaque envoi sans test, la CI étant bloquée (quota du mois).
+- **Écart au plan** : en CI, `publier` relance tous les contrôles au lieu d'en sauter, pour qu'aucune option ne permette de les éviter.
+- **Vérifié** (13/12/2026, Mac) : 216 tests, 215 réussis et 1 ignoré (`--docker` sans Docker, non jouable quand Docker est installé ; réussi quand Docker est absent du `PATH`) ; `./deploy.sh --preprod` avec Docker réussi, aucun conteneur restant ; contrôle de santé de l'image « healthy » avec et sans `PORT` (corrigé : sans `PORT`, il visait le port `None`).
+- **Publication réelle** (13/12/2026) : commit `6af629e` poussé ; cinq minutes après, Render n'avait rien publié seul ; puis `./deploy.sh --publier` (hook lu dans le Trousseau de macOS) : tests, préproduction, version `6af629e` annoncée par `/sante`, 14 contrôles en ligne, `publication RÉUSSIE` (sortie collée par l'utilisatrice ; version revérifiée).
+- **Retour arrière testé** (13/12/2026) : publication d'une version B (`b34165b`), puis *Rollback* dans Render vers `6af629e`. Clic à 08:27:45 (relevé par l'utilisatrice), version `6af629e` et contrôles en ligne réussis à 08:28:38 : moins d'une minute.
+- **Reporté** (décision du 13/12/2026) : l'essai du workflow GitHub par Safaa ; passage direct au lot 2.
+- **Non vérifié** : retour arrière par Git ; job `publier` sur GitHub (le workflow n'a pas démarré : quota de paiement).
+
+### 77. Surveillance du site en ligne : étudiée, non retenue (13 décembre 2026)
+- **Étudié** : UptimeRobot (5 minutes, carte éveillée en continu) et une requête horaire ([détail](../../docs/maintenance/MONITORING.md)).
+- **Décision** : ne rien mettre en place, faute de temps avant le rendu et de service gratuit adapté ; contrôle manuel avec `./deploy.sh --smoke --url`.
+- **Non fait** : aucune alerte n'existe ni n'a été testée ; budgets GitHub et compteur d'heures Render non vérifiés.
+
+### 78. Confidentialité, limitation de débit et audit (13 décembre 2026, non publié)
+- **Fait** : page `confidentialite.html` liée depuis la carte et le tableau de bord ; journaux sans adresse IP ; limitation de débit (globale, par route, par adresse) ; correctifs Debian appliqués dans l'image ([détail](../../docs/maintenance/SECURITY.md)).
+- **Vérifié** (13/12/2026, Mac) : 229 tests, 228 réussis et 1 ignoré ; préproduction Docker réussie ; page de confidentialité et liens vus dans un navigateur (bureau et écran mobile simulé) ; 0 mise à jour en attente dans l'image.
+- **Non fait** : publication ; diagnostic de l'adresse du visiteur sur Render (limite par adresse désactivée en ligne) puis retrait de la route `/diagnostic-proxy` ; contact de la page de confidentialité ; analyse des vulnérabilités sans correctif.
+
+### 79. Publication du lot 3 et diagnostic du proxy (13 décembre 2026)
+- **Publié** : `ed4fe22` par `./deploy.sh --publier` (réussite indiquée par l'utilisatrice ; version vérifiée sur `/sante`, page de confidentialité en 200).
+- **Diagnostic** : Cloudflare donne l'adresse réelle dans `CF-Connecting-IP` et refuse un visiteur qui envoie cet en-tête ([détail](../../docs/maintenance/SECURITY.md)).
+- **Fait** : limite par adresse réglée sur cet en-tête ; route temporaire retirée. Le contact de la page de confidentialité reste **à compléter** (choix du 13/12/2026).
+- **Vérifié** : 228 tests, 227 réussis et 1 ignoré ; préproduction réussie.
+- **Non vérifié** : la limite par adresse en ligne (à essayer après la prochaine publication).
+
+### 80. Erreurs et états des pages (13 décembre 2026, non publié)
+- **Fait** : pages 404 et 500 en français ; message de chargement, « Données en préparation », nouvel essai toutes les 10 s et bouton Réessayer sur la carte et le tableau de bord ; remontée des erreurs JavaScript dans les journaux ([détail](../../docs/maintenance/SECURITY.md)).
+- **Vérifié** (13/12/2026, Mac) : 241 tests, 240 réussis et 1 ignoré ; préproduction réussie ; dans un conteneur sans données, la carte affiche l'attente puis se charge seule quand les données arrivent ; une erreur provoquée apparaît dans le journal, sans ses paramètres.
+- **Non vérifié** : en ligne ; consultation et durée de conservation dans Render.
+- **Audit avant envoi** (13/12/2026) : corrigés : erreur 500 sur `Content-Length` non numérique et sur un `change.json` abîmé ; signalement accepté depuis un autre site ; ligne de journal pouvant être forgée ; chargements simultanés après plusieurs clics ; nouveaux essais sans fin. Vérifiés dans Docker (`PORT=10000`) : codes 404 et 500, limite par adresse (en-tête simulé), signalements, journaux sans adresse.
+
+### 81. États de chargement, erreurs précoces et adresse du visiteur (13 décembre 2026, non publié)
+- **Fait** : un message par situation (préparation, aucune donnée, réseau, 429, erreur HTTP, affichage) par [`chargement.js`](../../matieres_premieres/chargement.js) ; `erreurs.js` chargé en premier et signalant les fichiers non chargés ; message si Leaflet manque ; validation stricte des signalements ; IPv6 limitée par bloc `/64` ; `/sante` indique `adresse_client`.
+- **Vérifié** (13/12/2026, Mac) : 252 tests, 251 réussis et 1 ignoré ; préproduction réussie ; dans Docker et un navigateur : messages, attente du 429, reprise automatique, Leaflet corrompu signalé. En ligne (version `ed4fe22`) : en-têtes du proxy relevés.
+- **Non vérifié** : la limite par adresse et les nouveaux états en ligne ; Safari, téléphone ; les tests de `chargement.js` sont ignorés sans `node` ni `jsc`.
+- **Relecture finale** (13/12/2026) : corrigés : bannière d'erreur débordant sur un écran de 320 px, bouton Réessayer du tableau de bord trop petit, tests JavaScript ignorés en silence en intégration continue. Constatés, non corrigés : deux adresses suffisent à atteindre la limite globale, quatre celle de `/api/change` ; `/pret` n'est pas limité ; après un retour à une version plus ancienne, un navigateur peut garder des fichiers plus récents (réponse 304 sur la date ; à traiter au lot 5). Safari non testé (Xcode absent).
+
+### 82. Publication du lot 4 et vérifications en ligne (13 décembre 2026)
+- **Publié** : `c894801` par `./deploy.sh --publier` (réussi).
+- **Vérifié en ligne** : `/sante` annonce `c894801` et `adresse_client: cf-connecting-ip` ; 35 appels à `/api/change` : 30 réponses 200 puis 5 réponses 429, toujours 429 avec un `X-Forwarded-For` forgé ; page inconnue en 404 français ; un signalement d'essai apparaît dans les *Logs* de Render, sans adresse IP (relevé collé par l'utilisatrice).
+- **iPhone** : essai indiqué « ok » par l'utilisatrice (version d'iOS et détail des contrôles non relevés).
+- **Non vérifié** : qu'un second visiteur, sur un autre réseau, n'est pas bloqué pendant que le premier l'est ; durée de conservation des journaux.
+- **Constaté** : la suite de tests affiche des lignes `[erreur-js]` de ses propres essais (sans effet ; à faire taire).
+
+### 83. Cache et performances (13 décembre 2026)
+- **Fait** : empreintes (`ETag`) et réponses 304, fond de carte compressé, cache d'une semaine pour Leaflet à adresse versionnée, HTTP/1.1 ([détail](../../docs/maintenance/PERFORMANCE.md)).
+- **Trouvé pendant la vérification** : en HTTP/1.0, Chromium n'envoie pas `If-None-Match` (l'`ETag` n'y est pas un validateur), alors que la première version du lot ne s'appuyait plus que sur lui ; prouvé par un essai isolé, les tests Python ne le voyaient pas. Retour arrière A → B → A vérifié dans le navigateur.
+- **Vérifié** (13/12/2026, Mac) : 262 tests, 261 réussis et 1 ignoré ; préproduction réussie et conteneur « healthy » ; deux visites comparées à conditions égales (11 mêmes éléments, voir PERFORMANCE.md) : 2e visite 4 491 octets contre 1 074 085 avant le lot (corrigé : les valeurs 4 191 et 676 408 notées d'abord ne comparaient pas les mêmes conditions).
+- **Publié et vérifié en ligne** (13/12/2026, `a3535ac`) : `ETag` conservé par le proxy, réponses 304, fond de carte compressé une seule fois, 2e visite de 3 325 octets.
+- **Non vérifié** : Safari ; temps d'affichage.
+
+### 84. Accessibilité et réseaux lents (13 décembre 2026, non publié)
+- **Fait** : panneau atteint avant les pays au clavier, pays nommés et toujours utilisables, Échap, focus conservé, contrastes, libellés français, `defer` sur Leaflet ([détail](../../docs/maintenance/ACCESSIBILITY.md)).
+- **Audit avant envoi** : la première version retirait les pays du clavier et faisait perdre leur fenêtre : corrigé. Les mesures 902 et 4 589 ms comparaient deux serveurs différents : remesurées à conditions égales, `domInteractive` 861 ms contre 4 327 ms (médianes de trois passages), chargement complet inchangé (environ 15 s à 50 000 octets par seconde) ; trop peu de passages pour conclure à une amélioration robuste : absence de régression significative observée.
+- **Vérifié** (13/12/2026, Mac) : 269 tests, 268 réussis et 1 ignoré ; préproduction réussie ; clavier et réseau lent dans le navigateur.
+- **Anomalie ouverte** (site publié, indépendante de ce lot) : pays non dessinés une fois, rétablis au rechargement ; non reproduite, cause inconnue : **non résolue**, à suivre.
+- **À prévoir** (lot ultérieur) : annoncer la fenêtre d'un pays et les changements de la fiche aux lecteurs d'écran.
+- **Non fait** : Lighthouse, VoiceOver, Safari, Android, Windows ; publication.
+
+### 85. Référencement, partage et comptage des pages (13 décembre 2026, non publié)
+- **Fait** : `robots.txt`, plan du site, balises et données structurées, image de partage, ligne `[page-vue]` sans adresse et [`outils/statistiques.py`](../../outils/statistiques.py), page de confidentialité mise à jour ([détail](../../docs/maintenance/SEO.md)).
+- **Vérifié** (13/12/2026, Mac) : 276 tests, 275 réussis et 1 ignoré ; préproduction réussie ; fichiers servis et plan du site bien formé ; comptage à partir des journaux du conteneur.
+- **Non vérifié** : en ligne ; indexation par un moteur ; aperçu de partage ; export des journaux Render.
+- **Contrôles avant envoi** (13/12/2026) : comptage en trois types (navigateur estimé, robot, autre) et totaux gardés en CSV ; page de confidentialité précisée (l'hébergeur traite l'adresse IP) ; 286 tests, 285 réussis et 1 ignoré (cas « Docker absent », réussi quand Docker est retiré du `PATH`) ; préchargements et robots sans le mot « bot » reclassés ; `statistiques.csv` ignoré par Git (il aurait bloqué `--publier`) ; contact de la page de confidentialité laissé « à ajouter plus tard » (décision de l'utilisatrice : aucune adresse personnelle sur le site) ; suivi après publication dans SEO.md ; journaux Docker sans agent, référent, cookie, paramètre ni adresse ; couleurs de l'image conformes aux données. **Constaté en ligne** : service en veille, Render répond à `/robots.txt` en interdisant tout : référencement non fiable.
+
+### 86. Publication des lots 6 et 7 (13 décembre 2026)
+- **Fait** : publication de `7a1bf86` par l'utilisatrice avec `./deploy.sh --publier`.
+- **Vérifié** (13/12/2026) : 286 tests, 1 ignoré ; préproduction et contrôles distants du script réussis ; en ligne, `/sante` annonce `7a1bf86` ; `robots.txt` (indexation autorisée), plan du site, `og.png`, pages de confidentialité et tableau de bord en 200 ; page inconnue en 404 ; fond de carte compressé, revalidé en 304 ; aucune adresse e-mail sur les trois pages ; contact « à ajouter plus tard ».
+- **Non vérifié** : clavier en ligne ; lecteurs d'écran ; Safari, Android, Windows ; aperçus de partage ; export des journaux Render ; indexation.

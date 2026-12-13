@@ -10,7 +10,6 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const periodeAff = p => p.replace(/^(\d{4})M(\d{2})$/, '$2-$1');   // « 2026M10 » s'écrit « 10-2026 »
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const periodeLongue = p => { const m = p.match(/^(\d{4})M(\d{2})$/); return m ? `${MOIS[+m[2] - 1]} ${m[1]}` : p; };
-const json = adresse => fetch(adresse).then(r => { if (!r.ok) throw new Error(adresse + ' : HTTP ' + r.status); return r.json(); });
 
 let donnees = null, change, anneeMax = 2026;
 const etat = { matiere: 'Copper', pays: '', debut: ANNEE_MIN, fin: 2026 };
@@ -175,7 +174,9 @@ function grapheProducteurs(m, an, unite) {
   const choisi = lignes.find(x => x.k === etat.pays);
   if (choisi && !vus.includes(choisi)) vus = [...vus, choisi];   // le pays choisi reste visible, même hors des 10 premiers
   const max = lignes[0].v;
-  boite.innerHTML = `<div class="barres">${vus.map(l => `<button type="button" class="barre-ligne${l.k === etat.pays ? ' choisi' : ''}" data-pays="${esc(l.k)}">
+  // les barres sont reconstruites : au clavier, on redonne le focus à la même (sinon il repart du début de la page)
+  const actif = boite.contains(document.activeElement) ? document.activeElement.dataset.pays : null;
+  boite.innerHTML = `<div class="barres">${vus.map(l => `<button type="button" aria-pressed="${l.k === etat.pays}" class="barre-ligne${l.k === etat.pays ? ' choisi' : ''}" data-pays="${esc(l.k)}">
       <span class="barre-nom"><span class="rang">${l.rang || '·'}</span>${esc(l.nom)}</span>
       <span class="barre-piste"><span class="barre-remplie" style="width:${Math.max(1, 100 * l.v / max).toFixed(1)}%"></span></span>
       <span class="barre-valeur">${fmt(l.v)}${l.part != null ? ` <small>${fmt(l.part)} %</small>` : ''}</span></button>`).join('')}</div>
@@ -190,6 +191,7 @@ function grapheProducteurs(m, an, unite) {
         (evo != null ? `<br>Évolution 2024 → 2025 : <span class="${classeVar(evo)}">${signe(evo)}</span>` : ''), e.clientX, e.clientY);
     });
     b.addEventListener('pointerleave', cacherBulle);
+    if (b.dataset.pays === actif) b.focus();
   });
 }
 
@@ -283,13 +285,31 @@ function afficher() {
 let attente;
 window.addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(() => donnees && afficher(), 150); });
 
-change = undefined;
-json('api/change').catch(() => null).then(ch => { change = ch; if (donnees) afficher(); });
-json('data/mp.json').then(d => {
+function afficherDonnees(d) {
   donnees = d;
+  change = undefined;
+  json('api/change').catch(() => null).then(ch => { change = ch; if (donnees) afficher(); });
   anneeMax = Math.max(ANNEE_MIN, ...Object.values(d.matieres).filter(m => m.prix).map(m => +m.prix.serie[m.prix.serie.length - 1][0].slice(0, 4)));
   lireEtat(); remplirMatieres(); remplirPays(); preparerCurseur(); afficher();
-}).catch(e => {
-  document.getElementById('erreur').hidden = false;
-  console.error('Erreur chargement données :', e);
+}
+
+const chargeur = creerChargeur({
+  obtenir: () => json('data/mp.json').then(d => {
+    if (!d.matieres || !Object.keys(d.matieres).length) throw new AucuneDonnee();
+    return d;
+  }),
+  appliquer: afficherDonnees,
+  etat: (nom, d) => {
+    document.getElementById('chargement').hidden = nom !== 'chargement';
+    if (nom === 'pret') document.getElementById('erreur').hidden = true;
+    if (nom === 'erreur') {
+      document.getElementById('erreur-titre').textContent = d.titre;
+      document.getElementById('erreur-texte').textContent = d.texte +
+        (d.essai && !d.texte.includes('arrêtés') ? ` Nouvel essai automatique dans ${d.attente} secondes.` : '');
+      document.getElementById('erreur').hidden = false;
+    }
+  },
+  signaler: e => { console.error('Erreur d\'affichage :', e); if (window.reportError) reportError(e); }
 });
+document.getElementById('btn-reessayer').addEventListener('click', () => { chargeur.reessayer(); });
+chargeur.charger();

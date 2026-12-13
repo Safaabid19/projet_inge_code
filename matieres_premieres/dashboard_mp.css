@@ -5,7 +5,7 @@
   --bordure: rgba(255, 255, 255, .08);
   --texte: #e8ecf3;
   --texte-2: #9aa5b8;
-  --texte-3: #6f7b90;
+  --texte-3: #8290a6;
   --accent: #f2a65a;
   --champ: #0f1726;
   --hausse: #f08a7a;
@@ -123,3 +123,7 @@ select { width: 100%; font: inherit; margin-top: 6px; padding: 8px 10px; border-
   .barre h1 { font-size: 15px; }
   main { padding: 14px; }
 }
+.pied { text-align: center; padding: 6px 0 14px; font-size: 12px; }
+.pied a { color: inherit; opacity: .75; }
+#chargement[hidden], #erreur[hidden] { display: none; }
+#btn-reessayer { min-height: 44px; padding: 8px 16px; margin-left: 8px; cursor: pointer; }   /* cible tactile */

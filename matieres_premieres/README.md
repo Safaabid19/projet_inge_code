@@ -36,7 +36,7 @@ La carte s'ouvre sur <http://localhost:8001/carte_mp.html>. `Ctrl+C` l'arrête.
 |---|---|
 | `lancer_mp.sh` | Lancement local : téléchargement, préparation, serveur, ouverture de la carte. Il demande Python 3.8 ou plus récent ; sans Python, utiliser `bash deploy.sh` (à la racine), qui propose de l'installer |
 | `telecharger.sh` | Télécharge les trois sources dans `data/brut/` (`--force` pour tout retélécharger) |
-| `secours/` | Copies du fichier USGS et des prix mensuels de la Banque mondiale (CC BY 4.0), téléchargés le 18/11/2026, utilisées seulement si le téléchargement échoue (ou si le lien est introuvable) et qu'aucun fichier n'est présent |
+| `secours/` | Copies du fichier USGS et des prix mensuels de la Banque mondiale (CC BY 4.0), téléchargés le 18/11/2026, et des frontières des pays Natural Earth (`pays.geojson`, domaine public, téléchargé le 12/12/2026), utilisées seulement si le téléchargement échoue (ou si le lien est introuvable) et qu'aucun fichier n'est présent |
 | `python/preparer.py` | Lit l'USGS et la Banque mondiale, choisit la bonne ligne de production, relie les noms de pays, calcule parts et rangs, puis écrit `data/mp.json` |
 | `python/lire_xlsx.py` | Lit un fichier Excel sans dépendance (bibliothèque standard) |
 | `python/api_change.py` | Appelle l'API REST Frankfurter (taux de change BCE) et écrit `data/change.json` ; échec sans gravité |

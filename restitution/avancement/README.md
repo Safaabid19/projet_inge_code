@@ -119,7 +119,7 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 
 - [x] Fonctionnalités principales (F1 à F8) et journal Docker sans erreur (76 lignes, 0 erreur, « healthy ») sur un Mac le 18/11/2026, selon le compte rendu de l'utilisatrice ([test](../test_fonctionnalites.md))
 - [~] Accès depuis un autre appareil : téléphone sur le même réseau, carte et prix en euros affichés le 14/11/2026 ([test](../test_deploiement_autre_ordinateur.md)) ; pas de second ordinateur
-- [~] Clonage propre sans `-b`, comme le professeur : fait le 11/12/2026 après la fusion dans `main` (commit `c46adc6`) ; `bash deploy.sh --local --smoke --sans-donnees` : 10 contrôles et `RÉUSSI` ([§73](../1-preparation/README.md)) ; **mode Docker sur un clone propre non rejoué**
+- [~] Clonage propre sans `-b`, comme le professeur : fait le 11/12/2026 après la fusion dans `main` (commit `c46adc6`) ; `bash deploy.sh --local --smoke --sans-donnees` : 10 contrôles et `RÉUSSI` ([§73](../1-preparation/README.md)) ; **mode Docker sur un clone propre : `bash deploy.sh --smoke` RÉUSSI le 12/12/2026** (12 contrôles, [§74](../1-preparation/README.md))
 - [ ] Test par une personne extérieure
 - [ ] Démonstration préparée
 
@@ -155,6 +155,9 @@ README à la racine réécrit le 5 décembre 2026 ([détail §43](../7-documenta
 0. **Fusionner `visuel`** dans `main` (pull request) ; vérifier la CI du commit `3bb75eb`.
 3. ~~Validation des descriptions de prix~~ : fait le 12/12/2026 ([détail](../interface-tableau-de-bord/lexique.md)) ; matières (§47), unités et libellés (§54) sont faits. **Commiter** les changements des 6, 8 et 9 décembre (§47 à §56) puis relancer la CI.
 4. Points jamais vérifiés : `nginx.conf` (`nginx -t`), règle `DOCKER-USER`, port occupé en mode Docker.
+5. **Avant juin 2027** : remplacer l'adresse de téléchargement USGS, ScienceBase devant fermer ([détail §75](../1-preparation/README.md)).
+6. **Anomalie ouverte** : pays non dessinés une fois sur le site (cause inconnue, [détail](../../docs/maintenance/ACCESSIBILITY.md)). **Plus tard** : annonces pour lecteurs d'écran.
+7. **Lot 7 publié le 13/12/2026**, codes et cache contrôlés en ligne ; reste : veille de Render, aperçus de partage, export des journaux ([suivi](../../docs/maintenance/SEO.md)). **Contact** de la page de confidentialité à ajouter.
 
 ## Reprise des anciens suivis (`checklist.md` et `actions_restantes.md`, fusionnés le 11/12/2026)
 

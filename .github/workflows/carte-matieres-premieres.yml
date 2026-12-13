@@ -1,8 +1,9 @@
 # Vérifie la carte des matières premières à chaque envoi sur GitHub :
-#   1. les tests, sous Linux, macOS et Windows ;
+#   1. les tests, sous Linux à chaque envoi ; sous Linux, macOS et Windows au lancement à la main (économie de minutes) ;
 #   2. l'image Docker : construction, lancement, santé, utilisateur, lecture seule, volume, redémarrage, arrêt ;
 #   3. le téléchargement des données depuis le conteneur et l'actualisation périodique (réseau réel : peut échouer
-#      si une source est indisponible, il ne bloque donc pas le reste).
+#      si une source est indisponible, il ne bloque donc pas le reste) ;
+#   4. sur la branche ameliorations, la publication sur Render, seulement si les jobs « tests » et « docker » réussissent.
 # Docker n'est pas installé sur la machine de développement : ce fichier est la façon de le tester sans l'installer.
 name: carte-matieres-premieres
 
@@ -28,7 +29,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # à la main (workflow_dispatch) : les trois systèmes ; à chaque envoi : Linux seulement
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest","macos-latest","windows-latest"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -206,6 +208,7 @@ jobs:
     name: sans Python (${{ matrix.os }}), Python portable
     runs-on: ${{ matrix.os }}
     continue-on-error: true      # dépend de GitHub (python-build-standalone)
+    if: github.event_name == 'workflow_dispatch'     # à la main seulement : économie de minutes
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -253,3 +256,24 @@ jobs:
             if command -v python3 || command -v python; then echo "ERREUR : Python présent dans le conteneur"; exit 1; fi
             mkdir /app && cd /src && tar --exclude=./.git --exclude=./.python -cf - . | tar -xf - -C /app && cd /app
             bash deploy.sh --local --installer-python --smoke --sans-donnees'
+
+  publier:
+    # Publication sur Render, seulement si les tests et le conteneur passent. Sans le secret RENDER_DEPLOY_HOOK (copie du
+    # dépôt, essai), rien n'est publié. « deploy.sh --publier » refait ses propres contrôles : il n'a pas d'option pour les sauter.
+    name: publier sur Render
+    runs-on: ubuntu-latest
+    needs: [tests, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/ameliorations'
+    timeout-minutes: 30
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}    # un secret ne peut pas être testé directement dans un « if »
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Publier (ou expliquer pourquoi rien n'est publié)
+        shell: bash
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then echo "pas de hook : publication non tentée"; exit 0; fi
+          ./deploy.sh --publier

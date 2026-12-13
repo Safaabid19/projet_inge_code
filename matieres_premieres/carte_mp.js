@@ -2,9 +2,15 @@
 // Le navigateur ne parle qu'au serveur de la carte : c'est lui qui appelle l'API de change externe (voir python/serveur.py).
 // Un seul monde, sans répétition au dézoom : déplacement limité aux bords du monde,
 // et zoom minimal tel que le monde entier soit visible dans la fenêtre. Aucun fond de carte externe : tout vient du serveur de la carte.
+// Leaflet absent ou refusé (empreinte) : le dire, au lieu d'afficher « Chargement… » sans fin.
+if (typeof L === 'undefined') {
+  document.getElementById('chargement').textContent = 'La carte n\'a pas pu se charger. Rechargez la page.';
+  throw new Error('Leaflet absent');
+}
 const MONDE = L.latLngBounds([[-85, -180], [85, 180]]);
 const VUE_INITIALE = { centre: [20, 10], zoom: 2 };
-const carte = L.map('carte', { maxBounds: MONDE, maxBoundsViscosity: 1.0, maxZoom: 10, zoomSnap: 0.25 });   // pas de 0,25 : le monde remplit la fenêtre au plus juste
+const carte = L.map('carte', { zoomControl: false, maxBounds: MONDE, maxBoundsViscosity: 1.0, maxZoom: 10, zoomSnap: 0.25 });   // pas de 0,25 : le monde remplit la fenêtre au plus juste
+L.control.zoom({ zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);   // libellés en français
 // Zoom minimal : le monde entier (largeur ET hauteur, de -85° à 85° de latitude) tient dans la fenêtre. On repart de 0 avant de
 // mesurer : getBoundsZoom ne descend jamais sous le zoom minimal déjà réglé, donc une fenêtre qui rétrécit serait mal calculée.
 function zoomMinimal() { carte.setMinZoom(0); return carte.getBoundsZoom(MONDE, false); }
@@ -426,7 +432,7 @@ function blocClassement(m, mesure, unite) {
   const conc = [['3', c.top3], ['5', c.top5]].filter(x => x[1] != null)
     .map(([n, v]) => `${n} premiers : <b>${fmt(v)} %</b>`).join(' · ');
   return titre + (conc ? `<div class="source">Concentration, ${conc}</div>` : '') +
-    `<div class="classement">${vus.map((l, i) => `<button type="button" class="ligne-classement${l.cle === paysSelectionne ? ' choisi' : ''}" data-pays="${esc(l.cle)}"${l.sur_carte ? '' : ' disabled title="Pays absent de la carte"'}>
+    `<div class="classement">${vus.map((l, i) => `<button type="button" aria-pressed="${l.cle === paysSelectionne}" class="ligne-classement${l.cle === paysSelectionne ? ' choisi' : ''}" data-pays="${esc(l.cle)}"${l.sur_carte ? '' : ' disabled title="Pays absent de la carte"'}>
       <span class="rang">${i + 1}</span><span class="nom">${esc(l.nom)}</span>
       <span class="valeur">${fmt(l.valeur)}${l.part != null ? ` <small>${fmt(l.part)} %</small>` : ''}</span>
       <span class="barre"><span style="width:${(100 * l.valeur / max).toFixed(1)}%"></span></span></button>`).join('')}</div>` +
@@ -443,14 +449,22 @@ function surbrillance(cle) {   // pays du classement mis en évidence sur la car
 // Lever la sélection du classement : clic sur la carte (hors fenêtre d'un pays) ou touche Échap
 function deselectionner() { if (paysSelectionne) { surbrillance(paysSelectionne); majClassement(); } }
 carte.on('click', deselectionner);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') deselectionner(); });
+// Leaflet ne ferme sa fenêtre par Échap que si la carte elle-même a le focus, pas un pays : on la ferme ici
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { carte.closePopup(); deselectionner(); } });
 function majClassement() {
   const bloc = document.getElementById('bloc-classement');
   if (!bloc || !ctxClassement) return;
+  // la liste est reconstruite : au clavier, on redonne le focus au même bouton (sinon il repart du début de la page)
+  const actif = bloc.contains(document.activeElement) ? document.activeElement : null;
   bloc.innerHTML = blocClassement(...ctxClassement);
   const plus = document.getElementById('classement-plus');
   if (plus) plus.addEventListener('click', () => { classementComplet = !classementComplet; majClassement(); });
   bloc.querySelectorAll('.ligne-classement').forEach(b => b.addEventListener('click', () => { surbrillance(b.dataset.pays); majClassement(); }));
+  if (actif) {
+    const meme = actif.id ? document.getElementById(actif.id)
+      : Array.from(bloc.querySelectorAll('.ligne-classement')).find(b => b.dataset.pays === actif.dataset.pays);
+    if (meme) meme.focus();
+  }
 }
 
 function majPrix() {
@@ -486,6 +500,13 @@ function afficher() {
           (mesure === 'production' && p.part != null ? `<br>${fmt(p.part)} % du monde · rang ${p.rang}` : '')
         : 'Absence de données';
       l.bindTooltip(`<b>${esc(nom)}</b><br>${valeur}`, { sticky: true, direction: 'top', className: 'infobulle' });
+      // Au clavier et au lecteur d'écran : chaque pays est un bouton nommé ; Entrée ouvre sa fenêtre, comme un clic
+      l.on('add', () => {
+        const forme = l.getElement();
+        if (!forme) return;
+        forme.setAttribute('role', 'button');
+        forme.setAttribute('aria-label', `${nom} : ${valeur.replace(/<br>/g, ', ').replace(/<[^>]+>/g, '')}`);
+      });
       // Une seule infobulle à la fois : tant qu'un pays est sélectionné (fenêtre ouverte, ou pays choisi dans le classement),
       // le survol des autres pays n'affiche ni infobulle ni contour
       const selectionne = () => couchePopup || couchesPays[paysSelectionne];
@@ -515,9 +536,12 @@ function afficher() {
   majLiensPeriode(cle);
 }
 
-const json = adresse => fetch(adresse).then(r => { if (!r.ok) throw new Error(adresse + ' : HTTP ' + r.status); return r.json(); });
 
-function afficherErreur() {
+function montrerErreur(d) {
+  document.querySelector('#erreur .message').textContent = d.titre;
+  document.querySelector('#erreur .detail').textContent = d.texte +
+    (d.essai && !d.texte.includes('arrêtés') ? ` Nouvel essai automatique dans ${d.attente} secondes.` : '');
+  document.getElementById('consignes-locales').hidden = !['localhost', '127.0.0.1'].includes(location.hostname);
   document.getElementById('erreur').style.display = 'block';
   document.getElementById('controle').style.display = 'none';
   document.getElementById('legende').style.display = 'none';
@@ -529,33 +553,39 @@ function cacherErreur() {
   document.getElementById('legende').style.display = '';   // vide : la feuille de style décide (bloc, ou flex sur mobile)
 }
 
-function chargerDonnees() {
+function afficherDonnees([d, g]) {
+  donnees = d; frontieres = g;
   // Taux de change : facultatif, et la carte ne l'attend pas. Tant qu'il n'est pas là (ou s'il manque), les prix sont
   // affichés en dollars avec un avertissement ; la fiche est mise à jour à son arrivée.
   change = undefined;
   json('api/change').catch(() => null).then(c => { change = c; if (donnees) majPrix(); });
-  return Promise.all([json('data/mp.json'), json('data/brut/pays.geojson')])
-    .then(([d, g]) => {
-      donnees = d; frontieres = g;
-      cacherErreur();
-      nomsPays = {};   // nom français de chaque pays : lexique (nom_fr), le même pour toutes les matières
-      Object.values(d.matieres).forEach(m => Object.entries(m.pays).forEach(([n, p]) => { if (p.nom_fr) nomsPays[n] = p.nom_fr; }));
-      construireEtiquettes();
-      // Dernière année de prix connue : borne droite du curseur
-      anneeMax = Math.max(ANNEE_MIN, ...Object.values(d.matieres).filter(m => m.prix).map(m => +m.prix.serie[m.prix.serie.length - 1][0].slice(0, 4)));
-      periode = lirePeriode(); preparerCurseur();
-      const voulue = new URLSearchParams(location.search).get('matiere');
-      const depart = voulue && d.matieres[voulue] ? voulue : 'Copper';
-      const choix = Object.entries(d.matieres).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
-      document.getElementById('matiere').innerHTML = choix.map(([k, m]) =>
-        `<option value="${esc(k)}" ${k === depart ? 'selected' : ''}>${esc(m.nom)}${m.critique ? ' ★' : ''}${m.prix && m.prix.source.startsWith('Banque') ? ' · prix mensuel' : ''}</option>`).join('');
-      afficher();
-    })
-    .catch(e => {
-      afficherErreur();
-      console.error('Erreur chargement données :', e);
-    });
+  nomsPays = {};   // nom français de chaque pays : lexique (nom_fr), le même pour toutes les matières
+  Object.values(d.matieres).forEach(m => Object.entries(m.pays).forEach(([n, p]) => { if (p.nom_fr) nomsPays[n] = p.nom_fr; }));
+  construireEtiquettes();
+  // Dernière année de prix connue : borne droite du curseur
+  anneeMax = Math.max(ANNEE_MIN, ...Object.values(d.matieres).filter(m => m.prix).map(m => +m.prix.serie[m.prix.serie.length - 1][0].slice(0, 4)));
+  periode = lirePeriode(); preparerCurseur();
+  const voulue = new URLSearchParams(location.search).get('matiere');
+  const depart = voulue && d.matieres[voulue] ? voulue : 'Copper';
+  const choix = Object.entries(d.matieres).sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
+  document.getElementById('matiere').innerHTML = choix.map(([k, m]) =>
+    `<option value="${esc(k)}" ${k === depart ? 'selected' : ''}>${esc(m.nom)}${m.critique ? ' ★' : ''}${m.prix && m.prix.source.startsWith('Banque') ? ' · prix mensuel' : ''}</option>`).join('');
+  afficher();
 }
+
+const chargeur = creerChargeur({
+  obtenir: () => Promise.all([json('data/mp.json'), json('data/brut/pays.geojson')]).then(([d, g]) => {
+    if (!d.matieres || !Object.keys(d.matieres).length) throw new AucuneDonnee();
+    return [d, g];
+  }),
+  appliquer: afficherDonnees,
+  etat: (nom, d) => {
+    document.getElementById('chargement').hidden = nom !== 'chargement';
+    if (nom === 'pret') cacherErreur();
+    if (nom === 'erreur') montrerErreur(d);
+  },
+  signaler: e => { console.error('Erreur d\'affichage :', e); if (window.reportError) reportError(e); }
+});
 
 // Curseur de période : deux poignées sur une même piste (début et fin, années entières)
 const curseurDebut = document.getElementById('periode-debut'), curseurFin = document.getElementById('periode-fin');
@@ -600,12 +630,10 @@ document.getElementById('matiere').addEventListener('change', afficher);
 document.querySelectorAll('input[name=mesure]').forEach(r => r.addEventListener('change', afficher));
 
 // Charger les données au démarrage
-chargerDonnees();
+chargeur.charger();
 
 // Bouton "Réessayer"
-document.getElementById('btn-reessayer').addEventListener('click', () => {
-  chargerDonnees();
-});
+document.getElementById('btn-reessayer').addEventListener('click', () => { chargeur.reessayer(); });
 
 // Panneau des prix repliable, pour mieux voir la carte
 const boutonReplier = document.getElementById('replier');

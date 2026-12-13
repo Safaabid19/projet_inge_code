@@ -2,6 +2,8 @@
 
 Projet d'ingénierie DevOps : application web de visualisation de la répartition des matières premières stratégiques dans le monde, qui se déploie en une commande.
 
+**Version en ligne** : <https://carte-matieres-premieres.onrender.com> (hébergement gratuit : après un temps sans visite, la première ouverture peut prendre environ une minute).
+
 ## Démarrage rapide
 
 ```bash
@@ -242,6 +244,8 @@ En Docker, le réglage `restart: unless-stopped` de `compose.yaml` demande à Do
 
 **Mettre à jour les données (mode local)** : `bash matieres_premieres/telecharger.sh --force`, puis `./deploy.sh restart --local`. Le script s'arrête au premier fichier en échec : si l'USGS refuse le téléchargement, les autres fichiers ne sont pas actualisés (même limite pour l'actualisation automatique en Docker). `--restaurer` remet la version précédente des fichiers.
 
+**Changement prévu chez l'USGS (2027)** : ScienceBase, d'où vient le fichier de production et de réserves, passe en lecture seule en avril 2027 et ferme en juin 2027 ([FAQ de l'USGS](https://www.usgs.gov/sciencebase-instructions-and-documentation/sciencebase-modernization-faqs), consultée le 13/12/2026). L'adresse à la ligne 19 de `matieres_premieres/telecharger.sh` cessera probablement de fonctionner (la FAQ ne le précise pas) : la carte utiliserait alors la copie du dépôt, jusqu'à la mise à jour de l'adresse.
+
 ## Résolution des erreurs fréquentes
 
 | Message ou symptôme                                                                                                          | Cause                                                                                   | Solution                                                                                                                 |
@@ -266,6 +270,9 @@ python3 -m unittest discover -s tests
 173 tests au 11/12/2026 (dont 1 ignoré sur une machine qui a Docker) ; la CI GitHub les rejoue sur Linux, macOS et Windows.
 
 ## Pour aller plus loin
+
+- Version publiée sur Render : [publication](docs/maintenance/DEPLOYMENT.md) et [retour arrière](docs/maintenance/ROLLBACK.md).
+- [Référencement, partage et comptage des pages](docs/maintenance/SEO.md) ; [accessibilité et réseaux lents](docs/maintenance/ACCESSIBILITY.md).
 
 - [matieres_premieres/README.md](matieres_premieres/README.md) : données, serveur, sécurité, limites ;
 - [guide réseau](restitution/5-reseau-permissions/guide-reseau.md) : ports, pare-feu, permissions ;

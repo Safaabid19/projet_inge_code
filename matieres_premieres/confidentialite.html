@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Confidentialité - Cartographie des ressources stratégiques</title>
+  <meta name="description" content="Ce que le site de cartographie des ressources stratégiques garde et ne garde pas sur ses visiteurs.">
+  <link rel="canonical" href="https://carte-matieres-premieres.onrender.com/confidentialite.html">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <style>
+    body { margin: 0; background: #0f1522; color: #e8ecf4; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 42rem; margin: 0 auto; padding: 24px 16px 48px; }
+    h1 { font-size: 1.5rem; line-height: 1.3; }
+    h2 { font-size: 1.1rem; margin-top: 1.6rem; }
+    a { color: #f2a65a; }
+    .note { color: #a9b3c7; font-size: .9rem; border-top: 1px solid #2a344a; padding-top: 12px; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="carte_mp.html">← Carte</a> · <a href="dashboard_mp.html">Tableau de bord</a></p>
+    <h1>Confidentialité</h1>
+
+    <h2>À quoi sert ce site</h2>
+    <p>Projet étudiant d'ingénierie DevOps : une carte de la production et des réserves de matières premières, avec leurs prix.
+      Il se consulte sans compte et ne demande aucune information.</p>
+
+    <h2>Ce que le site garde dans votre navigateur</h2>
+    <p>L'application ne dépose pas de cookie et n'intègre aucun outil de suivi d'un tiers. Seule la période choisie (année de
+      début et de fin) est enregistrée dans le stockage local de votre navigateur, pour la retrouver à la visite suivante ;
+      elle n'est pas envoyée au serveur.</p>
+
+    <h2>Ce que l'application écrit dans ses journaux</h2>
+    <p>Pour chaque requête : la date, l'adresse demandée sans ses paramètres et le code de réponse. L'application n'y écrit
+      pas votre adresse IP. Pour limiter les abus, cette adresse est gardée en mémoire, sans être écrite : elle est
+      oubliée après environ une minute sans requête de votre part, au passage d'une requête suivante sur le serveur, ou à son arrêt.</p>
+    <p>Pour chaque page demandée, elle note aussi l'heure, le nom de la page et la catégorie du demandeur (navigateur, robot
+      ou autre), déduite de l'identification envoyée par votre logiciel, qui n'est pas conservée. <strong>Finalité</strong> :
+      connaître le nombre de chargements de pages de ce projet étudiant. Ce n'est pas un nombre de personnes. Des totaux par
+      jour, sans donnée sur les visiteurs, peuvent être gardés plus longtemps que les journaux.</p>
+
+    <h2>Ce que traite l'hébergeur</h2>
+    <p>Ne rien écrire nous-mêmes ne signifie pas que rien n'est traité. L'hébergeur, Render, reçoit votre adresse IP pour
+      acheminer les pages ; sa documentation indique qu'il journalise les requêtes HTTP, avec l'adresse IP du demandeur. Ces
+      journaux-là, et ceux de ses intermédiaires réseau, ne sont pas maîtrisés par ce projet, et leur durée de conservation
+      n'est pas connue. Voir la <a href="https://render.com/privacy" rel="noopener">politique de confidentialité de Render</a>.</p>
+    <p>Les journaux de l'application, sur l'offre gratuite, restent consultables 7 jours ; la documentation ne précise pas à
+      quelle date ils sont effacés.</p>
+
+    <h2>Comment exercer vos droits</h2>
+    <p>Pour toute question ou demande sur vos données (accès, effacement, opposition), un contact sera indiqué ci-dessous ; il n'est pas encore disponible. Vous
+      pouvez vous adresser à la <a href="https://www.cnil.fr" rel="noopener">CNIL</a>.</p>
+
+    <h2>Signalement des erreurs</h2>
+    <p>Si une page rencontre une erreur, votre navigateur envoie au serveur le message d'erreur, le fichier, la ligne et le nom
+      de la page, sans ses paramètres. Ces informations sont écrites dans les journaux pour corriger le problème.</p>
+
+    <h2>Prestataires</h2>
+    <ul>
+      <li><strong>Render</strong> : hébergement (région de Francfort).</li>
+      <li><strong>Cloudflare</strong> : intermédiaire réseau par lequel passent les pages chez cet hébergeur.</li>
+    </ul>
+    <p>Les taux de change sont demandés par le serveur à Frankfurter, avec la Banque centrale européenne en secours : votre
+      navigateur ne les contacte pas et aucune donnée sur vous ne leur est transmise.</p>
+
+    <h2>Sources des données affichées</h2>
+    <p>USGS (production et réserves), Banque mondiale (prix), Natural Earth (contours des pays), Banque centrale européenne via
+      Frankfurter (taux de change).</p>
+
+    <h2>Contact</h2>
+    <p>Contact : à ajouter plus tard.</p>
+
+    <p class="note">Cette page informe sur le fonctionnement du site. Elle n'a pas fait l'objet d'une vérification juridique.
+      Mise à jour : 13 décembre 2026.</p>
+  </main>
+</body>
+</html>

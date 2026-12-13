@@ -44,7 +44,7 @@
 
 ## 6. Serveur et tests
 
-- [X] Cache : `Cache-Control: no-cache` sur les fichiers statiques (le navigateur gardait l'ancien JS), `no-store` conservé pour les données
+- [X] Cache : `Cache-Control: no-cache` sur les fichiers statiques (le navigateur gardait l'ancien JS), `no-store` conservé pour les données (remplacé le 13/12/2026 par `no-cache` et `ETag`, voir maintenance/PERFORMANCE.md)
 - [X] 117 tests, 1 ignoré (test Docker absent, normal ici)
 - [X] Restitution : §47 à §49 rédigés
 
