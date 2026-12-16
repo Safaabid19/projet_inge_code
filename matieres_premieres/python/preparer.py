@@ -307,10 +307,8 @@ def main():
         "frontieres": "Natural Earth 1:110m (domaine public)",
         "liens": LIENS_SOURCES}, "matieres": matieres}, ensure_ascii=False), encoding="utf-8")
     tmp.replace(sortie)                          # remplacement d'un bloc : le serveur ne lit jamais un fichier à moitié écrit
-    hors = sorted({p for x in matieres.values() for p, v in x["pays"].items() if not v["sur_carte"]})
     print(f"{len(matieres)} matières, dont {sum(1 for x in matieres.values() if x['prix'])} avec un prix "
           f"({sum(1 for x in matieres.values() if x['prix'] and 'Banque' in x['prix']['source'])} mensuels) -> {sortie}")
-    print("Pays sans forme sur la carte (trop petits à cette échelle ou nom différent) :", ", ".join(hors))
     if matieres_sans_fr:  # nouvelle publication USGS : matières à ajouter au lexique (affichées en anglais en attendant)
         print("ATTENTION : matières sans traduction validée dans lexique_fr.csv :", ", ".join(sorted(matieres_sans_fr)))
     if pays_sans_fr:      # nouvelle publication USGS : pays à ajouter au lexique (affichés en anglais en attendant)

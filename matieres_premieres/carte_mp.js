@@ -8,6 +8,7 @@ if (typeof L === 'undefined') {
   throw new Error('Leaflet absent');
 }
 const MONDE = L.latLngBounds([[-85, -180], [85, 180]]);
+const MONDE_FICHE = MONDE.pad(0.5);   // limite élargie pendant qu'une fiche de pays est ouverte
 const VUE_INITIALE = { centre: [20, 10], zoom: 2 };
 const carte = L.map('carte', { zoomControl: false, maxBounds: MONDE, maxBoundsViscosity: 1.0, maxZoom: 10, zoomSnap: 0.25 });   // pas de 0,25 : le monde remplit la fenêtre au plus juste
 L.control.zoom({ zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);   // libellés en français
@@ -493,7 +494,7 @@ function afficher() {
       const nom = nomsPays[f.properties.NAME] || f.properties.NAME_FR || f.properties.NAME;
       // Encart (au clic) : chiffres du pays, prix de la matière sur la période, source, lien vers le tableau de bord
       l.bindPopup(() => encartPays(nom, p && p.production != null ? p : null, m, cle, f.properties.NAME, uniteProd, uniteRes),
-                  { maxWidth: 320, minWidth: 260, className: 'popup-sombre' });
+                  { maxWidth: 320, minWidth: 260, className: 'popup-sombre', autoPanPadding: [16, 16] });
       // Infobulle au survol : l'essentiel sans clic ; le clic garde la fiche complète
       const valeur = p && p[mesure] != null
         ? `${mesure === 'production' ? 'Production ' + anneeProd(m) : 'Réserves'} : <b>${fmt(p[mesure])}</b> ${esc(unite)}` +
@@ -510,8 +511,19 @@ function afficher() {
       // Une seule infobulle à la fois : tant qu'un pays est sélectionné (fenêtre ouverte, ou pays choisi dans le classement),
       // le survol des autres pays n'affiche ni infobulle ni contour
       const selectionne = () => couchePopup || couchesPays[paysSelectionne];
-      l.on('popupopen', () => { couchePopup = l; });
-      l.on('popupclose', () => { if (couchePopup === l) couchePopup = null; if (l !== couchesPays[paysSelectionne]) couche.resetStyle(l); });
+      l.on('popupopen', e => {
+        couchePopup = l;
+        // Fiche coupée en haut (pays du nord, petite fenêtre) : on lève la limite de la carte tant que la fiche est ouverte,
+        // pour que la carte puisse défiler jusqu'à la montrer en entier, et on borne sa hauteur (défilement dans la fiche).
+        carte.setMaxBounds(MONDE_FICHE);
+        e.popup.options.maxHeight = Math.max(160, carte.getSize().y - 90);
+        e.popup.update();
+      });
+      l.on('popupclose', () => {
+        if (couchePopup === l) couchePopup = null;
+        if (l !== couchesPays[paysSelectionne]) couche.resetStyle(l);
+        setTimeout(() => { if (!couchePopup) carte.setMaxBounds(MONDE); }, 0);   // rétablie, sauf si une autre fiche s'ouvre aussitôt
+      });
       l.on('tooltipopen', () => { const s = selectionne(); if (s && s !== l) l.closeTooltip(); });
       l.on('mouseover', () => { const s = selectionne(); if (!s || s === l) l.setStyle({ weight: 2, color: '#e8ecf3' }); });
       l.on('mouseout', () => { if (l !== couchePopup && l !== couchesPays[paysSelectionne]) couche.resetStyle(l); });
