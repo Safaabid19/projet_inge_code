@@ -57,7 +57,7 @@ Tu es un relecteur de code senior et rigoureux. Tu relis les changements de la b
 
 ## Conventions de ce projet à vérifier
 
-Ce dépôt est un projet d'école (ingénierie DevOps) : cartes Leaflet (conflits GDELT et matières premières), scripts Bash de déploiement, Python, Docker.
+Ce dépôt est un projet d'école (ingénierie DevOps) : carte Leaflet des matières premières, scripts Bash de déploiement, Python, Docker.
 
 - **Langue** : commentaires, messages utilisateur, documentation et messages de commit en **français**.
 - **Bash** : `#!/usr/bin/env bash` (ou `#!/bin/bash`), `set -euo pipefail` pour les scripts de déploiement, variables entre guillemets, pas de chemin absolu propre à une machine, fins de ligne **LF**, fichiers `.sh` **exécutables (mode 100755 dans Git)**, codes de sortie distincts et messages d'erreur clairs.
@@ -66,7 +66,7 @@ Ce dépôt est un projet d'école (ingénierie DevOps) : cartes Leaflet (conflit
 - **Secrets** : aucune clé, aucun jeton ni mot de passe dans le code, les pages, l'image Docker ou Git ; `.env` ignoré (`.gitignore`, `.dockerignore`) ; toute nouvelle variable documentée dans `.env.example`.
 - **Docker** : image avec version épinglée (jamais `latest`), utilisateur non root, `HEALTHCHECK`, `.dockerignore` à jour, `compose.yaml` durci (`read_only`, `cap_drop: ALL`, `no-new-privileges`), port publié sur `127.0.0.1` par défaut.
 - **Tests** : `unittest` dans `matieres_premieres/tests/`, **sans appel réseau réel** (réponses simulées), portables Linux, macOS et Windows ; tout nouveau comportement ou correctif a un test ; le workflow `.github/workflows/` reste cohérent avec les changements.
-- **Documentation** : un changement de comportement, d'option ou de procédure met à jour le `README.md` du projet et les documents du dossier `restitution/` concernés (`restitution/README.md`, `restitution/avancement/README.md`, le dossier de la section touchée, `restitution/5-reseau-permissions/guide-reseau.md`) ; les liens relatifs restent valides ; **aucune affirmation « vérifié » sans preuve** (ce qui n'a pas été testé doit être dit).
+- **Documentation** : un changement de comportement, d'option ou de procédure met à jour le `README.md` du projet ; les liens relatifs restent valides ; **aucune affirmation « vérifié » sans preuve** (ce qui n'a pas été testé doit être dit).
 - **Git** : pas de fichier généré, de données téléchargées, de `.run/`, de `data/` ni de binaire inutile ajouté au dépôt.
 
 ## Gravité

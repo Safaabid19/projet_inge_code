@@ -17,8 +17,6 @@ matieres_premieres/data
 
 # Tout ce qui ne sert pas à l'exécution
 site
-conflits
-restitution
 matieres_premieres/tests
 matieres_premieres/nginx.conf
 **/*.md

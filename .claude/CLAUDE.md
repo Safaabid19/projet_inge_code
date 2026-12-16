@@ -48,7 +48,5 @@ Si une case ne peut pas être cochée, dis-le clairement au lieu d'annoncer un s
 ## 6. Traçabilité des actions réalisées par Claude
 - **Git** : un commit par action cohérente. Le message dit quoi et pourquoi, et se
   termine par le trailer `Co-Authored-By: Claude …` pour identifier ce que Claude a produit.
-- **Restitution** : après chaque lot de travail, mettre à jour `restitution/` (skill
-  `/restitution`) : ce qui est fait, ce qui ne l'est pas, résultats des tests et de la CI.
 - **Contrôle humain** : relecture avant toute fusion (sous-agent `code-reviewer`, pull
   request) ; exporter la conversation pour les actions importantes.

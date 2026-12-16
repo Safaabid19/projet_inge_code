@@ -1,6 +1,6 @@
 # Carte des matières premières
 
-Mini-projet : une carte du monde qui montre, pour chaque matière première, **la production et les réserves de chaque pays**, avec **son prix** et l'évolution de ce prix. Il reprend la méthode de la carte des conflits : un script bash télécharge, un script Python prépare, une page Leaflet affiche, le tout servi en local.
+Mini-projet : une carte du monde qui montre, pour chaque matière première, **la production et les réserves de chaque pays**, avec **son prix** et l'évolution de ce prix. Un script bash télécharge, un script Python prépare, une page Leaflet affiche, le tout servi en local.
 
 ## Lancer
 
@@ -77,7 +77,7 @@ Réglages : fichier `.env` (copier `.env.example`) ou variables, par exemple `PO
 
 ## Réseau et permissions
 
-Par défaut la carte n'est visible que depuis l'ordinateur qui la lance (`127.0.0.1`). Pour l'ouvrir à un réseau précis, `HOTE=0.0.0.0 ./deploy.sh restart` puis `pare_feu.sh --reseau <réseau>` ; `deploy.sh` affiche l'adresse à utiliser depuis un autre poste. Ports, pare-feu, droits des fichiers, procédure de vérification : [guide réseau](../restitution/5-reseau-permissions/guide-reseau.md).
+Par défaut la carte n'est visible que depuis l'ordinateur qui la lance (`127.0.0.1`). Pour l'ouvrir à un réseau précis, `HOTE=0.0.0.0 ./deploy.sh restart` puis `pare_feu.sh --reseau <réseau>` ; `deploy.sh` affiche l'adresse à utiliser depuis un autre poste.
 
 ## Docker
 

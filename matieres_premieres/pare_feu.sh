@@ -13,7 +13,7 @@
 #   3. autorise le port de la carte, SEULEMENT depuis le réseau donné ;
 #   4. active ufw.
 # Limites : ne configure que le pare-feu de cette machine. Un pare-feu du fournisseur (groupe de sécurité du cloud) ou du
-# routeur se règle ailleurs. Avec Docker, les ports publiés contournent ufw : voir restitution/5-reseau-permissions/guide-reseau.md.
+# routeur se règle ailleurs. Avec Docker, les ports publiés contournent ufw.
 # Codes de sortie : 0 succès · 1 ufw absent ou droits insuffisants · 2 mauvaise utilisation
 set -euo pipefail
 

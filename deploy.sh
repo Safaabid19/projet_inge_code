@@ -23,7 +23,7 @@
 #   --aide                       cette aide
 #
 # Sans Python ni Docker : en mode local, le script propose (question « oui/non ») de télécharger un Python portable vérifié
-# dans .python/ (rien n'est installé ailleurs ; pour l'enlever, supprimer ce dossier). Voir config_user_no_python.md.
+# dans .python/ (rien n'est installé ailleurs ; pour l'enlever, supprimer ce dossier).
 #
 # Réglages (fichier .env, voir .env.example, ou variables du terminal) :
 #   PORT_MP (8001)   HOTE ou ADRESSE (127.0.0.1 : cet ordinateur seulement ; 0.0.0.0 : tout le réseau)   API_CHANGE (1)
@@ -161,7 +161,7 @@ annoncer_reseau() {   # dit clairement qui peut atteindre la carte
   case "$adresse" in
     127.*|localhost) info "accessible depuis cet ordinateur seulement (adresse d'écoute $adresse) ; pour l'ouvrir au réseau : HOTE=0.0.0.0 ./deploy.sh restart (si ADRESSE est définie, la changer aussi)" ;;
     *)
-      alerte "la carte est visible depuis le réseau (adresse d'écoute $adresse) : n'ouvrez le port $PORT qu'aux postes autorisés (voir restitution/5-reseau-permissions/guide-reseau.md et matieres_premieres/pare_feu.sh)"
+      alerte "la carte est visible depuis le réseau (adresse d'écoute $adresse) : n'ouvrez le port $PORT qu'aux postes autorisés (voir matieres_premieres/pare_feu.sh)"
       local ip
       for ip in $(adresses_reseau); do info "depuis un autre poste du réseau : http://$ip:$PORT/"; done ;;
   esac
@@ -436,7 +436,7 @@ fin_publication() {   # toujours exécutée en sortie : retire la préproduction
     retirer_preprod
   fi
   if [ "$HOOK_APPELE" = 1 ] && [ "$PUBLICATION_CONFIRMEE" != 1 ]; then
-    alerte "publication demandée, version non confirmée : vérifiez Render avant de réessayer (docs/maintenance/ROLLBACK.md)"
+    alerte "publication demandée, version non confirmée : vérifiez Render avant de réessayer"
     [ "$code" != 0 ] || code=4
   fi
   exit "$code"
@@ -540,7 +540,7 @@ publier() {
   BASE_URL=$RENDER_URL
   attendre_version "$sha"
   attendre_pret
-  controler || echec 4 "version $sha en ligne mais un contrôle échoue (docs/maintenance/ROLLBACK.md)"
+  controler || echec 4 "version $sha en ligne mais un contrôle échoue"
   PUBLICATION_CONFIRMEE=1
   info "publication RÉUSSIE : $sha sur $BASE_URL"
 }

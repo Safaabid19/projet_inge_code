@@ -1,9 +1,5 @@
-# Données générées par maj.sh
+# Données générées
 donnees/
-conflits.csv
-conflits.tmp
-events.zip
-*.export.CSV
 
 # Pipeline (couche 1)
 data/
@@ -11,7 +7,7 @@ data/
 __pycache__/
 *.pyc
 
-# Clés d'API (ACLED…)
+# Secrets et réglages locaux
 .env
 
 # Réglages locaux de Claude Code
@@ -22,16 +18,13 @@ __pycache__/
 *.inetloc
 Risk Sentiment Letter.pdf
 
-# Export pour carte_filtree.html (régénérable)
-conflits_filtres.json
-
 # Matières premières : données téléchargées et préparées (régénérables)
 matieres_premieres/data/
 
 # Processus et journal du déploiement local (deploy.sh)
 .run/
 
-# Python portable installé par deploy.sh (voir config_user_no_python.md)
+# Python portable installé par deploy.sh
 .python/
 .python.tmp/
 .python.tar.gz.part

@@ -109,7 +109,6 @@ jobs:
       - name: Aucun secret ni donnée dans l'image
         run: |
           if docker compose run --rm --no-deps --entrypoint sh carte -c 'ls -a /app | grep -E "^\.env"'; then echo "ERREUR : .env dans l'image"; exit 1; fi
-          if docker compose run --rm --no-deps --entrypoint sh carte -c 'ls /app/conflits'; then echo "ERREUR : l autre projet est dans l image"; exit 1; fi
           echo "image propre"
 
       - name: Redémarrage du conteneur
