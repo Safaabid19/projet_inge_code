@@ -11,13 +11,13 @@ services:
     branch: ameliorations            # décision du 12/12/2026 : la version hébergée suit cette branche, sans fusion dans main
     healthCheckPath: /sante          # le serveur tourne ; la disponibilité des données se lit sur /pret
     autoDeployTrigger: "off"         # un envoi ne publie rien : la publication passe par « ./deploy.sh --publier », après
-                                     # les tests (voir docs/maintenance/DEPLOYMENT.md)
+                                     # les tests
     envVars:
       - key: ACTUALISER_HEURES
         value: "24"
       - key: API_CHANGE
         value: "1"
       - key: ADRESSE_CLIENT          # d'où lire l'adresse du visiteur pour la limitation de débit (python/limiteur.py) :
-        value: "cf-connecting-ip"    # diagnostic du 13/12/2026 (docs/maintenance/SECURITY.md)
+        value: "cf-connecting-ip"    # diagnostic du 13/12/2026
       - key: SANS_DONNEES
         value: "0"

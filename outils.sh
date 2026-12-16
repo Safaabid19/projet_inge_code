@@ -29,7 +29,7 @@ verifier_prerequis() {
 # ------------------------------------------------------------------------------------------------ Python
 # Python portable : quand la machine n'a pas Python, une version fixée (python_portable.csv : adresse officielle
 # python-build-standalone et empreinte SHA-256) peut être installée dans .python/, à la racine du dépôt, et nulle part ailleurs.
-# Rien n'est extrait avant la vérification de l'empreinte. Voir config_user_no_python.md.
+# Rien n'est extrait avant la vérification de l'empreinte.
 # Variables réservées aux tests : PYTHON_PORTABLE_DIR, PYTHON_PORTABLE_CSV, PYTHON_PORTABLE_PROTO, PP_UNAME_S, PP_UNAME_M.
 RACINE_OUTILS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"    # dossier de outils.sh, quel que soit le dossier courant
 PYTHON_PORTABLE_DIR="${PYTHON_PORTABLE_DIR:-$RACINE_OUTILS/.python}"

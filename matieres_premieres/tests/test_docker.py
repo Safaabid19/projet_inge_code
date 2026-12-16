@@ -148,7 +148,7 @@ class TestEntrypointEtContexte(unittest.TestCase):
 
     def test_dockerignore_exclut_secrets_donnees_et_autres_projets(self):
         lignes = {l.strip() for l in lire(".dockerignore").splitlines() if l.strip() and not l.startswith("#")}
-        for attendu in (".env", ".git", "data", "matieres_premieres/data", "conflits", "matieres_premieres/tests"):
+        for attendu in (".env", ".git", "data", "matieres_premieres/data", "matieres_premieres/tests"):
             self.assertIn(attendu, lignes)
 
     def test_gitattributes_force_lf_pour_les_scripts_et_conteneur(self):
