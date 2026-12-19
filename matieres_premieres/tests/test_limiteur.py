@@ -178,7 +178,7 @@ class TestServeurLimite(unittest.TestCase):
         texte = corps.decode("utf-8")
         for attendu in ("ne dépose pas de cookie", "stockage local", "pas votre adresse IP",
                         "ne signifie pas que rien n'est traité", "il journalise les requêtes HTTP", "Finalité", "7 jours", "Render", "Cloudflare",
-                        "n'a pas fait l'objet d'une vérification juridique", "Contact : à ajouter plus tard"):
+                        "ne fait pas l'objet d'une vérification juridique", "Contact : par souci de confidentialité"):
             self.assertIn(attendu, texte)
         self.assertNotIn("UptimeRobot", texte)
         self.assertNotIn("@", texte.split("<h2>Contact</h2>")[1])      # aucune adresse publiée sans décision
