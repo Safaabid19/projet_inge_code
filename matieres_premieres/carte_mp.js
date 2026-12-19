@@ -8,7 +8,6 @@ if (typeof L === 'undefined') {
   throw new Error('Leaflet absent');
 }
 const MONDE = L.latLngBounds([[-85, -180], [85, 180]]);
-const MONDE_FICHE = MONDE.pad(0.5);   // limite élargie pendant qu'une fiche de pays est ouverte
 const VUE_INITIALE = { centre: [20, 10], zoom: 2 };
 const carte = L.map('carte', { zoomControl: false, maxBounds: MONDE, maxBoundsViscosity: 1.0, maxZoom: 10, zoomSnap: 0.25 });   // pas de 0,25 : le monde remplit la fenêtre au plus juste
 L.control.zoom({ zoomInTitle: 'Zoomer', zoomOutTitle: 'Dézoomer' }).addTo(carte);   // libellés en français
@@ -473,6 +472,27 @@ function majPrix() {
   if (bloc && m) { bloc.innerHTML = blocPrix(prixPeriode(m.prix)); brancherCourbe(); }
 }
 
+// La carte ne bouge pas : la fiche s'ouvre au-dessus du point cliqué, en dessous si elle serait coupée en haut
+function placerFiche(popup) {
+  const point = carte.latLngToContainerPoint(popup.getLatLng()), taille = carte.getSize();
+  const ECART = 20, MARGE = 12;   // ECART : hauteur de la pointe
+  popup.options.maxHeight = null;
+  popup.options.offset = L.point(0, 0);
+  popup.update();
+  const boite = popup.getElement(), dessous = taille.y - point.y - ECART - MARGE, dessus = point.y - ECART - MARGE;
+  const enBas = boite.offsetHeight > dessus && dessous > dessus;   // au-dessus par défaut, en dessous si la fiche y serait coupée
+  boite.classList.toggle('popup-bas', enBas);
+  popup.options.maxHeight = Math.max(120, (enBas ? dessous : dessus) - 30);
+  popup.update();
+  // décalage horizontal : la fiche reste dans la fenêtre et à droite du panneau ; la pointe reste sur le pays
+  const l = boite.offsetWidth, gauche = taille.x >= 600 ? document.getElementById('controle').getBoundingClientRect().right + MARGE : MARGE;
+  const x = Math.max(gauche, Math.min(point.x - l / 2, taille.x - MARGE - l)), dx = Math.round(x - (point.x - l / 2));
+  popup.options.offset = L.point(dx, enBas ? boite.offsetHeight + 2 * ECART : 0);
+  popup.update();
+  const pointe = boite.querySelector('.leaflet-popup-tip-container');
+  pointe.style.marginLeft = `${-20 - Math.max(30 - l / 2, Math.min(l / 2 - 30, dx))}px`;
+}
+
 function afficher() {
   const cle = document.getElementById('matiere').value;
   const mesure = document.querySelector('input[name=mesure]:checked').value;
@@ -494,7 +514,7 @@ function afficher() {
       const nom = nomsPays[f.properties.NAME] || f.properties.NAME_FR || f.properties.NAME;
       // Encart (au clic) : chiffres du pays, prix de la matière sur la période, source, lien vers le tableau de bord
       l.bindPopup(() => encartPays(nom, p && p.production != null ? p : null, m, cle, f.properties.NAME, uniteProd, uniteRes),
-                  { maxWidth: 320, minWidth: 260, className: 'popup-sombre', autoPanPadding: [16, 16] });
+                  { maxWidth: 320, minWidth: 260, className: 'popup-sombre', autoPan: false });
       // Infobulle au survol : l'essentiel sans clic ; le clic garde la fiche complète
       const valeur = p && p[mesure] != null
         ? `${mesure === 'production' ? 'Production ' + anneeProd(m) : 'Réserves'} : <b>${fmt(p[mesure])}</b> ${esc(unite)}` +
@@ -513,16 +533,11 @@ function afficher() {
       const selectionne = () => couchePopup || couchesPays[paysSelectionne];
       l.on('popupopen', e => {
         couchePopup = l;
-        // Fiche coupée en haut (pays du nord, petite fenêtre) : on lève la limite de la carte tant que la fiche est ouverte,
-        // pour que la carte puisse défiler jusqu'à la montrer en entier, et on borne sa hauteur (défilement dans la fiche).
-        carte.setMaxBounds(MONDE_FICHE);
-        e.popup.options.maxHeight = Math.max(160, carte.getSize().y - 90);
-        e.popup.update();
+        placerFiche(e.popup);
       });
       l.on('popupclose', () => {
         if (couchePopup === l) couchePopup = null;
         if (l !== couchesPays[paysSelectionne]) couche.resetStyle(l);
-        setTimeout(() => { if (!couchePopup) carte.setMaxBounds(MONDE); }, 0);   // rétablie, sauf si une autre fiche s'ouvre aussitôt
       });
       l.on('tooltipopen', () => { const s = selectionne(); if (s && s !== l) l.closeTooltip(); });
       l.on('mouseover', () => { const s = selectionne(); if (!s || s === l) l.setStyle({ weight: 2, color: '#e8ecf3' }); });
