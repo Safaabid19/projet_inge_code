@@ -533,13 +533,14 @@ function afficher() {
       const selectionne = () => couchePopup || couchesPays[paysSelectionne];
       l.on('popupopen', e => {
         couchePopup = l;
+        l.closeTooltip();   // la fiche dit déjà tout : pas d'infobulle en doublon
         placerFiche(e.popup);
       });
       l.on('popupclose', () => {
         if (couchePopup === l) couchePopup = null;
         if (l !== couchesPays[paysSelectionne]) couche.resetStyle(l);
       });
-      l.on('tooltipopen', () => { const s = selectionne(); if (s && s !== l) l.closeTooltip(); });
+      l.on('tooltipopen', () => { const s = selectionne(); if (s && (s !== l || couchePopup === l)) l.closeTooltip(); });
       l.on('mouseover', () => { const s = selectionne(); if (!s || s === l) l.setStyle({ weight: 2, color: '#e8ecf3' }); });
       l.on('mouseout', () => { if (l !== couchePopup && l !== couchesPays[paysSelectionne]) couche.resetStyle(l); });
     }
