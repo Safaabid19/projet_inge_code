@@ -472,26 +472,58 @@ function majPrix() {
   if (bloc && m) { bloc.innerHTML = blocPrix(prixPeriode(m.prix)); brancherCourbe(); }
 }
 
-// La carte ne bouge pas : la fiche s'ouvre au-dessus du point cliqué, en dessous si elle serait coupée en haut
+// La carte ne bouge pas : la fiche s'ouvre près du pays cliqué sans recouvrir le panneau, le bouton « Tableau de bord »,
+// la légende ni les boutons de zoom. Emplacements essayés : au-dessus du pays (par défaut), en dessous, décalée à côté d'un élément gênant,
+// puis en haut ou en bas de la carte. Le premier qui ne recouvre rien est retenu (sinon celui qui recouvre le moins) ;
+// la pointe vise le pays quand la fiche est juste au-dessus ou au-dessous, elle est masquée sinon.
+function obstaclesFiche(marge) {
+  const z = carte.getContainer().getBoundingClientRect();
+  const recentrage = document.querySelector('.bouton-recentrer');
+  return [...['controle', 'vers-tableau', 'legende'].map(id => document.getElementById(id)),
+          document.querySelector('.leaflet-control-zoom'), recentrage && recentrage.parentElement]   // + boutons de zoom et de recentrage
+    .filter(el => el && el.offsetParent).map(el => el.getBoundingClientRect()).filter(r => r.width && r.height)
+    .map(r => ({ g: r.left - z.left - marge, h: r.top - z.top - marge, d: r.right - z.left + marge, b: r.bottom - z.top + marge }));
+}
 function placerFiche(popup) {
+  if (!popup.getElement()) return;
   const point = carte.latLngToContainerPoint(popup.getLatLng()), taille = carte.getSize();
   const ECART = 20, MARGE = 12;   // ECART : hauteur de la pointe
-  popup.options.maxHeight = null;
-  popup.options.offset = L.point(0, 0);
-  popup.update();
-  const boite = popup.getElement(), dessous = taille.y - point.y - ECART - MARGE, dessus = point.y - ECART - MARGE;
-  const enBas = boite.offsetHeight > dessus && dessous > dessus;   // au-dessus par défaut, en dessous si la fiche y serait coupée
-  boite.classList.toggle('popup-bas', enBas);
-  popup.options.maxHeight = Math.max(120, (enBas ? dessous : dessus) - 30);
-  popup.update();
-  // décalage horizontal : la fiche reste dans la fenêtre et à droite du panneau ; la pointe reste sur le pays
-  const l = boite.offsetWidth, gauche = taille.x >= 600 ? document.getElementById('controle').getBoundingClientRect().right + MARGE : MARGE;
-  const x = Math.max(gauche, Math.min(point.x - l / 2, taille.x - MARGE - l)), dx = Math.round(x - (point.x - l / 2));
-  popup.options.offset = L.point(dx, enBas ? boite.offsetHeight + 2 * ECART : 0);
+  const dessous = taille.y - point.y - ECART - MARGE, dessus = point.y - ECART - MARGE;
+  const obs = obstaclesFiche(MARGE);
+  const recouvre = (x, y, l, h) => obs.reduce((s, o) => s + Math.max(0, Math.min(x + l, o.d) - Math.max(x, o.g)) * Math.max(0, Math.min(y + h, o.b) - Math.max(y, o.h)), 0);
+  // Hauteur maximale réduite par paliers (la fiche défile) tant qu'aucun emplacement libre n'existe : petits écrans surtout
+  const hauteurs = [1, 0.8, 0.65, 0.5, 0.4, 0.3].map(f => Math.max(120, Math.round(f * (Math.max(dessus, dessous, taille.y - 2 * MARGE - 40) - 30))));
+  let choix, l, h;
+  for (const hauteurMax of hauteurs) {
+    popup.options.offset = L.point(0, 0);
+    popup.options.maxHeight = hauteurMax;
+    popup.update();
+    const b = popup.getElement(); l = b.offsetWidth; h = b.offsetHeight;
+    const borneX = x => Math.max(MARGE, Math.min(x, taille.x - MARGE - l));
+    const xs = [borneX(point.x - l / 2), ...obs.flatMap(o => [borneX(o.g - l), borneX(o.d)])];
+    const essais = [];
+    const auDessus = h <= dessus || dessus >= dessous;   // au-dessus par défaut, en dessous si la fiche y serait coupée
+    for (const bas of auDessus ? [false, true] : [true, false])
+      for (const x of xs) essais.push({ x, y: bas ? point.y + ECART : point.y - ECART - h, bas, pointe: Math.abs(x + l / 2 - point.x) <= l / 2 - 30 });
+    for (const y of [MARGE, taille.y - MARGE - h]) for (const x of xs) essais.push({ x, y, bas: false, pointe: false });
+    // coût : recouvrement d'abord, puis sortie de la carte, puis pointe perdue, puis éloignement du pays
+    const cout = e => recouvre(e.x, e.y, l, h) * 1000 + (e.y < 0 || e.y + h > taille.y ? 1e6 : 0) + (e.pointe ? 0 : 2000)
+                      + Math.hypot(e.x + l / 2 - point.x, e.y + h / 2 - point.y);
+    choix = essais.reduce((a, e) => (cout(e) < cout(a) ? e : a));
+    if (recouvre(choix.x, choix.y, l, h) === 0 && choix.y >= 0 && choix.y + h <= taille.y) break;
+  }
+  const boite = popup.getElement();
+  // à offset nul, la fiche est centrée au-dessus du point : on la décale vers l'emplacement retenu
+  const dx = Math.round(choix.x - (point.x - l / 2)), dy = Math.round(choix.y - (point.y - ECART - h));
+  boite.classList.toggle('popup-bas', choix.pointe && choix.bas);
+  boite.classList.toggle('fiche-decalee', !choix.pointe);
+  popup.options.offset = L.point(dx, dy);
   popup.update();
   const pointe = boite.querySelector('.leaflet-popup-tip-container');
-  pointe.style.marginLeft = `${-20 - Math.max(30 - l / 2, Math.min(l / 2 - 30, dx))}px`;
+  if (pointe) pointe.style.marginLeft = `${-20 - Math.max(30 - l / 2, Math.min(l / 2 - 30, dx))}px`;
 }
+// Fiche ouverte : replacée quand la carte bouge ou change de taille, et quand le panneau est déplié, replié ou élargi
+function replacerFiche() { if (couchePopup && couchePopup.getPopup() && couchePopup.isPopupOpen()) placerFiche(couchePopup.getPopup()); }
 
 function afficher() {
   const cle = document.getElementById('matiere').value;
@@ -533,6 +565,8 @@ function afficher() {
       const selectionne = () => couchePopup || couchesPays[paysSelectionne];
       l.on('popupopen', e => {
         couchePopup = l;
+        // Écran étroit : le panneau déplié couvre presque toute la carte, il se replie quand une fiche s'ouvre
+        if (ecranEtroit.matches && !document.getElementById('controle').classList.contains('replie')) document.getElementById('replier').click();
         l.closeTooltip();   // la fiche dit déjà tout : pas d'infobulle en doublon
         placerFiche(e.popup);
       });
@@ -674,7 +708,14 @@ boutonReplier.addEventListener('click', () => {
 });
 
 // Sur petit écran (moins de 600 px), le panneau démarre replié pour laisser voir la carte
-if (window.matchMedia('(max-width: 599px)').matches) boutonReplier.click();
+const ecranEtroit = window.matchMedia('(max-width: 599px)');
+if (ecranEtroit.matches) boutonReplier.click();
+// Écran étroit : déplier le panneau ferme la fiche ouverte (aucune place ne convient aux deux)
+boutonReplier.addEventListener('click', () => {
+  if (ecranEtroit.matches && !document.getElementById('controle').classList.contains('replie')) carte.closePopup();
+});
+carte.on('zoomend moveend resize', replacerFiche);
+if (window.ResizeObserver) new ResizeObserver(replacerFiche).observe(document.getElementById('controle'));
 
 // Panneau redimensionnable : glisser la poignée du bord droit, ou flèches gauche/droite quand elle a le focus
 const panneau = document.getElementById('controle'), poignee = document.getElementById('poignee');

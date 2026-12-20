@@ -205,3 +205,5 @@ select:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible
 #carte:focus-visible { outline-offset: -3px; }
 
 .popup-bas .leaflet-popup-tip-container { top: -20px; margin-top: 1px; transform: rotate(180deg); }
+/* Fiche décalée pour éviter le panneau, le bouton ou la légende : la pointe ne viserait plus le pays, elle est masquée */
+.fiche-decalee .leaflet-popup-tip-container { display: none; }
