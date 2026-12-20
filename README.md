@@ -33,76 +33,103 @@ Pouvoir visualiser, pour chaque matière première stratégique, sa production, 
 Flowchart de l'application :
 
 ```mermaid
+---
+config:
+  layout: elk
+---
 flowchart LR
-    subgraph SRC["1. Sources"]
-        U["USGS MCS 2026<br/>production, réserves, prix annuels (CSV)"]
-        W["Banque mondiale, Pink Sheet<br/>prix mensuels (XLSX)"]
-        N["Natural Earth 1:110m<br/>frontières (GeoJSON)"]
-        F["API Frankfurter<br/>taux EUR/USD (BCE)"]
-        B["API officielle BCE<br/>secours de Frankfurter"]
+    subgraph BACK["BACK-END : collecte et préparation des données (Bash, Python)"]
+        direction TB
+        subgraph FOND["Frontières : dessiner la carte"]
+            direction LR
+            D1["Natural Earth 1:110m<br/>frontières des pays (GeoJSON)"]
+            D2["telecharger.sh<br/>téléchargement (curl)<br/>copie de secours si échec"]
+            D3[("data/brut/pays.geojson")]
+            D1 --> D2 --> D3
+        end
+        subgraph PROD["Production et réserves : qui produit, qui détient ?"]
+            direction LR
+            A1["USGS, Mineral Commodity Summaries 2026<br/>fichier CSV (portail ScienceBase)"]
+            A2["telecharger.sh<br/>téléchargement (curl)<br/>copie de secours si échec"]
+            A3["preparer.py<br/>production 2024 et 2025, parts mondiales,<br/>rangs, réserves, traduction en français"]
+            A4[("data/mp.json<br/>production et réserves")]
+            A1 --> A2 --> A3 --> A4
+        end
+        subgraph PRIX["Prix : combien coûte la matière ?"]
+            direction LR
+            B1["Banque mondiale, Pink Sheet<br/>prix mensuels (fichier Excel)"]
+            B2["USGS, prix annuels<br/>dans le même fichier CSV,<br/>déjà téléchargé"]
+            B3["telecharger.sh<br/>lien Excel trouvé sur la page<br/>de la Banque mondiale<br/>copie de secours si échec"]
+            B4["preparer.py<br/>prix mensuel s'il existe, sinon annuel ;<br/>unités ramenées à la tonne"]
+            B5[("data/mp.json<br/>prix en dollars")]
+            B1 --> B3 --> B4
+            B2 --> B4
+            B4 --> B5
+        end
+        subgraph CHANGE["Taux de change : convertir les prix en euros"]
+            direction LR
+            C1["API Frankfurter<br/>taux EUR/USD de la BCE"]
+            C2["API officielle de la BCE<br/>secours"]
+            C3["api_change.py<br/>moyennes par mois et par année"]
+            C4[("data/change.json<br/>dernière bonne réponse")]
+            C1 --> C3
+            C2 -.->|"si Frankfurter échoue"| C3
+            C3 --> C4
+        end
     end
 
-    subgraph EXT["2. Extraction (Bash + curl)"]
-        T["telecharger.sh<br/>3 sources, 3 versions gardées par fichier"]
-        S[("secours/<br/>copies versionnées")]
+    subgraph LIEN["LIEN : serveur.py (HTTP, liste fermée de chemins, tout le reste en 404)"]
+        direction TB
+        L0["GET pages et fichiers statiques<br/>carte_mp.html, dashboard_mp.html,<br/>CSS, JavaScript, Leaflet"]
+        L1["GET /data/mp.json<br/>production, réserves, prix"]
+        L2["GET /data/brut/pays.geojson<br/>frontières"]
+        L3["GET /api/change<br/>taux EUR/USD ; appel à l'API<br/>au plus 1 fois par heure"]
     end
 
-    BR[("3. data/brut/<br/>csv · xlsx · geojson")]
-
-    subgraph TRA["4. Transformation (Python)"]
-        X["lire_xlsx.py<br/>lecture Excel"]
-        P["preparer.py<br/>pays, unités en $/t, parts, rangs, lexique FR"]
-        C["api_change.py<br/>moyennes EUR/USD par mois et par année"]
+    subgraph FRONT["FRONT-END : navigateur (HTML, CSS, JavaScript, Leaflet)"]
+        direction TB
+        F1["carte_mp.js<br/>dessine la carte, convertit<br/>prix × unité × taux en euros"]
+        F2["dashboard_mp.js<br/>calcule les chiffres clés, convertit<br/>prix × unité × taux en euros"]
+        E1["Carte<br/>pays colorés, onglets Production / Réserves"]
+        E2["Encart pays et panneau<br/>production, part, rang, réserves, prix"]
+        E3["Tableau de bord<br/>courbe des prix, dix premiers producteurs"]
+        F1 --> E1
+        F1 --> E2
+        F2 --> E3
     end
 
-    MP[("data/mp.json")]
-    CH[("data/change.json")]
+    D3 --> L2
+    A4 --> L1
+    B5 --> L1
+    C4 --> L3
+    C3 -.->|"appelé par le serveur"| L3
+    L0 --> F1
+    L0 --> F2
+    L1 --> F1
+    L1 --> F2
+    L2 --> F1
+    L3 --> F1
+    L3 --> F2
 
-    subgraph SRV["5. Serveur (serveur.py, 127.0.0.1:8001)"]
-        L["Liste fermée de chemins<br/>en-têtes de sécurité, GET/HEAD"]
-        A["/api/change<br/>au plus 1 appel par heure"]
-    end
-
-    subgraph FRO["6. Navigateur (Leaflet, JavaScript)"]
-        K["Carte des pays"]
-        D["Tableau de bord"]
-    end
-
-    U --> T
-    W --> T
-    N --> T
-    S -.->|"si échec et aucun fichier"| T
-    T --> BR
-    BR --> P
-    X --> P
-    P --> MP
-    F --> C
-    B -.->|"si Frankfurter échoue"| C
-    C --> CH
-    MP --> L
-    BR -->|"pays.geojson"| L
-    CH --> A
-    F -.->|"appel serveur, jamais le navigateur"| A
-    L --> K
-    L --> D
-    A --> K
-    A --> D
-
-    classDef src fill:#dbe8fb,stroke:#8fa9d6,color:#243b6b
-    classDef ext fill:#d9ecf6,stroke:#8fbad0,color:#1d4a63
-    classDef tra fill:#d8f0ea,stroke:#8cc7b9,color:#1a5a4c
-    classDef srv fill:#d9f0df,stroke:#8cc79d,color:#1b5a34
-    classDef fro fill:#e3f2d6,stroke:#aacd88,color:#3c5a1b
-    class U,W,N,F,B src
-    class T,S,BR ext
-    class X,P,C,MP,CH tra
-    class L,A srv
-    class K,D fro
-    style SRC fill:none,stroke:none,color:#243b6b
-    style EXT fill:none,stroke:none,color:#1d4a63
-    style TRA fill:none,stroke:none,color:#1a5a4c
-    style SRV fill:none,stroke:none,color:#1b5a34
-    style FRO fill:none,stroke:none,color:#3c5a1b
+    classDef prod fill:#dbe8fb,stroke:#7f9fd3,color:#1f3766
+    classDef prix fill:#fde7d6,stroke:#e3a06e,color:#6b3410
+    classDef change fill:#d8f0ea,stroke:#7fbfae,color:#1a5a4c
+    classDef fond fill:#ece6f7,stroke:#a896d1,color:#3d2c6b
+    classDef lien fill:#fff4c2,stroke:#d4a72c,color:#5c4500
+    classDef front fill:#f2f2f2,stroke:#9a9a9a,color:#222222
+    class A1,A2,A3,A4 prod
+    class B1,B2,B3,B4,B5 prix
+    class C1,C2,C3,C4 change
+    class D1,D2,D3 fond
+    class L0,L1,L2,L3 lien
+    class F1,F2,E1,E2,E3 front
+    style BACK fill:#ffffff,stroke:#333333,stroke-width:2px,color:#111111
+    style LIEN fill:#fffbea,stroke:#d4a72c,stroke-width:2px,color:#5c4500
+    style FRONT fill:#fafafa,stroke:#333333,stroke-width:2px,color:#111111
+    style PROD fill:#f4f8fe,stroke:#7f9fd3,color:#1f3766
+    style PRIX fill:#fff7f1,stroke:#e3a06e,color:#6b3410
+    style CHANGE fill:#f2faf7,stroke:#7fbfae,color:#1a5a4c
+    style FOND fill:#f8f5fd,stroke:#a896d1,color:#3d2c6b
 ```
 
 ### Données utilisées
