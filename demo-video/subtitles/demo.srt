@@ -1,0 +1,111 @@
+1
+00:00:00,268 --> 00:00:05,089
+Matières premières stratégiques : des risques difficiles à mesurer
+
+2
+00:00:07,946 --> 00:00:12,411
+Cas d'usage : l'analyste risques d'un fabricant de batteries
+
+3
+00:00:12,545 --> 00:00:16,413
+Sa question : d'où vient l'offre, et à quel prix ?
+
+4
+00:00:16,860 --> 00:00:20,788
+Étape 1 : la carte mondiale. Choisissons le lithium
+
+5
+00:00:20,922 --> 00:00:24,612
+La couleur de chaque pays indique sa production
+
+6
+00:00:24,746 --> 00:00:27,961
+Survolons les premiers producteurs
+
+7
+00:00:28,095 --> 00:00:32,559
+Australie, Chine, Chili : 72,4 % de la production mondiale
+
+8
+00:00:33,005 --> 00:00:36,696
+Étape 2 : les réserves, pour regarder plus loin
+
+9
+00:00:36,829 --> 00:00:40,996
+Le Chili détient près d'un quart des réserves mondiales
+
+10
+00:00:41,130 --> 00:00:44,762
+Étape 3 : la fiche pays. Cliquons sur le Chili
+
+11
+00:00:44,896 --> 00:00:49,479
+Production, part mondiale, rang, réserves et prix : en un clic
+
+12
+00:00:49,925 --> 00:00:52,425
+Étape 4 : passons au cobalt
+
+13
+00:00:52,559 --> 00:00:56,547
+Un pays domine : la République démocratique du Congo
+
+14
+00:00:56,681 --> 00:01:01,026
+73,1 % de la production mondiale : une dépendance critique
+
+15
+00:01:02,068 --> 00:01:06,413
+Étape 5 : depuis la fiche pays, ouvrons le tableau de bord
+
+16
+00:01:06,547 --> 00:01:10,476
+Indicateurs du cobalt, avec la fiche de la RD Congo
+
+17
+00:01:10,610 --> 00:01:13,467
+Changeons de matière : le lithium
+
+18
+00:01:13,601 --> 00:01:17,946
+Le prix du lithium : 60,63 k€/t en 2022, 7,98 k€/t en 2025
+
+19
+00:01:18,079 --> 00:01:22,008
+Divisé par 7,6 en trois ans : une forte volatilité
+
+20
+00:01:23,139 --> 00:01:26,651
+Étape 6 : réduisons la période à 2023 – 2025
+
+21
+00:01:26,785 --> 00:01:30,356
+Les indicateurs se recalculent instantanément
+
+22
+00:01:30,490 --> 00:01:34,597
+Étape 7 : cliquons sur l'Australie, premier producteur
+
+23
+00:01:34,731 --> 00:01:38,898
+Australie : 92 000 t, 31,7 % du monde, +11,2 % en un an
+
+24
+00:01:39,032 --> 00:01:42,068
+Les données du graphique, en tableau
+
+25
+00:01:42,202 --> 00:01:46,309
+Chaque chiffre est sourcé : USGS, Banque mondiale, BCE
+
+26
+00:01:49,568 --> 00:01:54,568
+En quelques minutes : dépendances identifiées, prix remis en contexte
+
+27
+00:01:54,702 --> 00:01:58,809
+Pistes : diversifier les origines, surveiller les prix
+
+28
+00:01:59,255 --> 00:02:04,196
+75 matières premières · sources publiques · prix en euros · en ligne

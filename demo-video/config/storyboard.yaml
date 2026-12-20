@@ -1,0 +1,220 @@
+# Storyboard de la vidéo de démonstration (1920 × 1080, 30 i/s, sans voix, environ 2 min 30).
+#
+# Cas d'usage suivi de bout en bout : l'analyste risques d'un fabricant de batteries prépare les achats de lithium et
+# de cobalt. Elle cherche d'où vient l'offre, quelles réserves existent et comment les prix ont évolué. Chaque étape
+# montre une fonctionnalité de l'application, au moment où elle sert à répondre à la question.
+#
+# Principe : chaque geste suit le texte affiché. Une légende s'affiche en bas de l'écran, puis le curseur exécute
+# l'action qu'elle annonce (au moins 0,5 s plus tard).
+#
+# Chaque scène porte :
+#   - duree_cible : durée minimale (secondes) ; la scène s'allonge si ses légendes l'exigent ;
+#   - legendes    : textes affichés, l'un après l'autre ; durée = temps de lecture, ou « duree » si l'action annoncée
+#                   prend plus de temps ;
+#   - actions     : gestes exécutés par Playwright ; « a » = instant de l'action, en secondes depuis le début de la
+#                   scène, ou « pN+x » = x secondes après l'apparition de la légende N ;
+#   - titres      : textes des scènes de titre ou bandeaux (debut/fin en secondes, « pN+x » ou « fin-x ») ;
+#   - zooms       : zooms progressifs au montage sur une zone de l'écran (x, y, l, h en pixels 1920 × 1080) ;
+#   - compteurs   : chiffre clé animé (0 → valeur).
+# Les chiffres affichés viennent des données chargées par l'application (data/mp.json) ; voir README.md.
+
+parametres:
+  url: "http://127.0.0.1:8001"
+  transition: 0.4           # fondu enchaîné entre deux scènes (secondes)
+  marge_fin_scene: 0.6      # temps minimal après la dernière légende d'une scène
+  pause_entre_legendes: 0.15
+  lecture:                  # durée d'affichage d'une légende : base + caractères / vitesse, au moins « minimum »
+    base: 1.0
+    caracteres_par_seconde: 15
+    minimum: 2.2
+  duree_visee: 128          # contrôlée par validate.py (± 20 %), après accélération
+  vitesse: 1.12             # accélération globale au montage (curseur, légendes, fondus compris)
+  musique_style: C_data_minimal   # style de musique : voir scripts/musique.py et assets/music/propositions/
+
+scenes:
+  # ---------------------------------------------------------------- 1. Le problème
+  - id: s1_contexte
+    titre: "Le problème"
+    duree_cible: 9
+    type: titre
+    legendes:
+      - texte: "Matières premières stratégiques : des risques difficiles à mesurer"
+        duree: 5.2
+    titres:
+      - { texte: "Concentration géographique", debut: 0.6, fin: 99, rang: 1 }
+      - { texte: "Volatilité des prix", debut: 1.5, fin: 99, rang: 2 }
+      - { texte: "Risques d'approvisionnement", debut: 2.4, fin: 99, rang: 3 }
+    logo: { debut: "fin-3.0" }
+
+  # ---------------------------------------------------------------- 2. Le cas d'usage
+  - id: s2_cas
+    titre: "Le cas d'usage"
+    duree_cible: 9
+    type: titre
+    legendes:
+      - texte: "Cas d'usage : l'analyste risques d'un fabricant de batteries"
+        duree: 4.0
+      - texte: "Sa question : d'où vient l'offre, et à quel prix ?"
+        duree: 3.8
+    titres:
+      - { texte: "Un fabricant de batteries", debut: 0.5, fin: 99 }
+      - { texte: "prépare ses achats de lithium et de cobalt", debut: 1.4, fin: 99 }
+      - { texte: "Où est l'offre ? Quelles réserves ? Quels prix ?", debut: "p2+0.3", fin: 99 }
+
+  # ---------------------------------------------------------------- 3. La carte : production de lithium
+  - id: s3_lithium
+    titre: "Étape 1 : la carte du lithium"
+    duree_cible: 16
+    page: "/carte_mp.html?matiere=Aluminum&debut=2021&fin=2026"
+    legendes:
+      - texte: "Étape 1 : la carte mondiale. Choisissons le lithium"
+        duree: 3.4
+      - texte: "La couleur de chaque pays indique sa production"
+        duree: 3.0
+      - texte: "Survolons les premiers producteurs"
+        duree: 3.6
+      - texte: "Australie, Chine, Chili : 72,4 % de la production mondiale"
+        duree: 5.0
+    actions:
+      - { a: "p1+0.9", type: choisir, cible: "#matiere", valeur: "Lithium" }
+      - { a: "p2+0.5", type: encadre, cible: "#legende", duree: 2.4 }
+      - { a: "p3+0.6", type: survol_pays, pays: "Australia" }
+      - { a: "p3+1.6", type: survol_pays, pays: "China" }
+      - { a: "p3+2.6", type: survol_pays, pays: "Chile" }
+      - { a: "p4+0.4", type: anneaux_pays, pays: ["Australia", "China", "Chile"], duree: 4.4 }
+      - { a: "p4+0.5", type: encadre, cible: "#bloc-classement .source", duree: 4.2, legende: "3 premiers producteurs" }
+    titres:
+      - { texte: "Lithium · production 2025", debut: "p1+1.1", fin: "p3+0.4", style: bandeau }
+    compteurs:
+      - { debut: "p4+0.5", valeur: 72.4, decimales: 1, suffixe: " %", legende: "de la production mondiale de lithium\nassurée par 3 pays (2025)", x: droite, y: 90, duree: 4.4 }
+
+  # ---------------------------------------------------------------- 4. Réserves et fiche pays
+  - id: s4_reserves
+    titre: "Étapes 2 et 3 : réserves et fiche pays"
+    duree_cible: 17
+    page: "/carte_mp.html?matiere=Lithium&debut=2021&fin=2026"
+    legendes:
+      - texte: "Étape 2 : les réserves, pour regarder plus loin"
+        duree: 2.8
+      - texte: "Le Chili détient près d'un quart des réserves mondiales"
+        duree: 4.0
+      - texte: "Étape 3 : la fiche pays. Cliquons sur le Chili"
+        duree: 2.8
+      - texte: "Production, part mondiale, rang, réserves et prix : en un clic"
+        duree: 5.0
+    actions:
+      - { a: "p1+0.7", type: cliquer, cible: "label:has(input[value=reserves])" }
+      - { a: "p2+0.3", type: anneaux_pays, pays: ["Chile"], duree: 3.4 }
+      - { a: "p2+0.4", type: encadre, cible: "#bloc-classement", duree: 3.4, legende: "Plus grandes réserves" }
+      - { a: "p3+0.7", type: cliquer_pays, pays: "Chile" }
+      - { a: "p4+0.3", type: encadre, cible: ".leaflet-popup-content-wrapper", duree: 4.4 }
+    titres:
+      - { texte: "Lithium · réserves", debut: "p1+0.9", fin: "p3+0.4", style: bandeau }
+
+  # ---------------------------------------------------------------- 5. Le cobalt
+  - id: s5_cobalt
+    titre: "Étape 4 : le cobalt"
+    duree_cible: 14
+    page: "/carte_mp.html?matiere=Lithium&debut=2021&fin=2026"
+    legendes:
+      - texte: "Étape 4 : passons au cobalt"
+        duree: 2.6
+      - texte: "Un pays domine : la République démocratique du Congo"
+        duree: 3.6
+      - texte: "73,1 % de la production mondiale : une dépendance critique"
+        duree: 4.8
+    actions:
+      - { a: "p1+0.7", type: choisir, cible: "#matiere", valeur: "Cobalt" }
+      - { a: "p2+0.6", type: survol_pays, pays: "Dem. Rep. Congo" }
+      - { a: "p3+0.3", type: anneaux_pays, pays: ["Dem. Rep. Congo"], duree: 4.4 }
+    titres:
+      - { texte: "Cobalt · production 2025", debut: "p1+0.9", fin: "p3+0.2", style: bandeau }
+    compteurs:
+      - { debut: "p3+0.4", valeur: 73.1, decimales: 1, suffixe: " %", legende: "de la production mondiale de cobalt\nassurée par la RD Congo (2025)", x: droite, y: 90, duree: 4.4 }
+
+  # ---------------------------------------------------------------- 6. Tableau de bord : prix
+  - id: s6_prix
+    titre: "Étape 5 : les prix"
+    duree_cible: 24
+    page: "/carte_mp.html?matiere=Cobalt&debut=2021&fin=2026"
+    legendes:
+      - texte: "Étape 5 : depuis la fiche pays, ouvrons le tableau de bord"
+        duree: 4.0
+      - texte: "Indicateurs du cobalt, avec la fiche de la RD Congo"
+        duree: 3.6
+      - texte: "Changeons de matière : le lithium"
+        duree: 2.6
+      - texte: "Le prix du lithium : 60,63 k€/t en 2022, 7,98 k€/t en 2025"
+        duree: 4.6
+      - texte: "Divisé par 7,6 en trois ans : une forte volatilité"
+        duree: 4.4
+    actions:
+      - { a: "p1+0.6", type: cliquer_pays, pays: "Dem. Rep. Congo" }
+      - { a: "p1+2.4", type: cliquer, cible: ".leaflet-popup a.pop-lien", navigation: true }
+      - { a: "p2+0.3", type: encadre, cible: "#tuiles", duree: 3.0 }
+      - { a: "p3+0.7", type: choisir, cible: "#matiere", valeur: "Lithium" }
+      - { a: "p4+0.4", type: encadre, cible: "#tuiles .tuile:nth-child(4)", duree: 3.8 }
+      - { a: "p5+0.6", type: survol_courbe, position: 0.25 }
+      - { a: "p5+2.2", type: survol_courbe, position: 0.995 }
+    zooms:
+      - { debut: "p5+0.2", fin: "fin-0.2", x: 60, y: 520, l: 1100, h: 560 }
+
+  # ---------------------------------------------------------------- 7. Période, pays, données, sources
+  - id: s7_detail
+    titre: "Étapes 6 et 7 : période, pays et sources"
+    duree_cible: 30
+    page: "/dashboard_mp.html?matiere=Lithium&debut=2021&fin=2026"
+    legendes:
+      - texte: "Étape 6 : réduisons la période à 2023 – 2025"
+        duree: 3.8
+      - texte: "Les indicateurs se recalculent instantanément"
+        duree: 3.0
+      - texte: "Étape 7 : cliquons sur l'Australie, premier producteur"
+        duree: 3.0
+      - texte: "Australie : 92 000 t, 31,7 % du monde, +11,2 % en un an"
+        duree: 4.6
+      - texte: "Les données du graphique, en tableau"
+        duree: 3.2
+      - texte: "Chaque chiffre est sourcé : USGS, Banque mondiale, BCE"
+        duree: 4.6
+    actions:
+      - { a: "p1+0.7", type: curseur_periode, cible: "#periode-debut", valeur: 2023 }
+      - { a: "p1+2.6", type: curseur_periode, cible: "#periode-fin", valeur: 2025 }
+      - { a: "p2+0.3", type: encadre, cible: "#tuiles", duree: 2.6 }
+      - { a: "p3+0.7", type: cliquer, cible: ".barre-ligne[data-pays='Australia']" }
+      - { a: "p4+0.3", type: encadre, cible: "#tuiles .tuile.pays", duree: 4.0, legende: "Prix : cours mondial, identique pour tous les pays" }
+      - { a: "p5+0.7", type: cliquer, cible: ".tableau-donnees summary" }
+      - { a: "p5+1.3", type: encadre, cible: "#table-prix", duree: 1.8 }
+      - { a: "p6+0.2", type: defiler, cible: "#sources" }
+      - { a: "p6+1.2", type: encadre, cible: "#sources", duree: 3.2 }
+    zooms:
+      - { debut: "p4+0.0", fin: "p5+0.0", x: 860, y: 180, l: 1060, h: 540 }
+
+  # ---------------------------------------------------------------- 8. Ce que l'analyste retient
+  - id: s8_bilan
+    titre: "Ce que l'analyste retient"
+    duree_cible: 11
+    type: titre
+    legendes:
+      - texte: "En quelques minutes : dépendances identifiées, prix remis en contexte"
+        duree: 5.0
+      - texte: "Pistes : diversifier les origines, surveiller les prix"
+        duree: 4.2
+    titres:
+      - { texte: "Lithium : 3 pays assurent 72 % de la production", debut: 0.5, fin: 99, rang: 1 }
+      - { texte: "Cobalt : la RD Congo assure 73 % de la production", debut: 1.5, fin: 99, rang: 2 }
+      - { texte: "Prix du lithium : divisé par 7,6 depuis 2022", debut: 2.5, fin: 99, rang: 3 }
+
+  # ---------------------------------------------------------------- 9. Fin
+  - id: s9_fin
+    titre: "Conclusion"
+    duree_cible: 10
+    type: titre
+    legendes:
+      - texte: "75 matières premières · sources publiques · prix en euros · en ligne"
+        duree: 4.4
+    titres:
+      - { texte: "Centraliser les données", debut: 0.4, fin: 99, rang: 1 }
+      - { texte: "Identifier les dépendances", debut: 1.2, fin: 99, rang: 2 }
+      - { texte: "Éclairer l'analyse des risques", debut: 2.0, fin: 99, rang: 3 }
+    logo: { debut: "fin-4.2" }

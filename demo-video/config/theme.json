@@ -1,0 +1,34 @@
+{
+  "_source": "Valeurs relevées dans matieres_premieres/carte_mp.css, dashboard_mp.css, carte_mp.js et favicon.svg (décembre 2026).",
+  "couleurs": {
+    "fond": "#0d1422",
+    "fond_tableau": "#0b1120",
+    "panneau": "#151e2f",
+    "carte_tableau": "#121a2b",
+    "terre": "#2b3446",
+    "texte": "#e8ecf3",
+    "texte_secondaire": "#9aa5b8",
+    "texte_discret": "#8290a6",
+    "accent": "#f2a65a",
+    "hausse": "#f08a7a",
+    "baisse": "#5cc993",
+    "bordure": "#ffffff17"
+  },
+  "echelle_carte": ["#f6e3b4", "#f3c27a", "#ee9a4f", "#de6b3f", "#b83e3f", "#8a2a4f"],
+  "logo": {
+    "fichier": "matieres_premieres/favicon.svg",
+    "couleurs": ["#de6b3f", "#b83e3f", "#f2a65a", "#de6b3f", "#f6e3b4"]
+  },
+  "typographie": {
+    "css": "\"Avenir Next\", \"Segoe UI\", Arial, sans-serif",
+    "utilisee_sous_windows": "Segoe UI",
+    "fichiers": {
+      "normal": "C:/Windows/Fonts/segoeui.ttf",
+      "semi_gras": "C:/Windows/Fonts/seguisb.ttf",
+      "gras": "C:/Windows/Fonts/segoeuib.ttf"
+    }
+  },
+  "nom_application": "Cartographie des ressources stratégiques",
+  "sous_titre_application": "Production, réserves et prix de 75 matières premières",
+  "video": { "largeur": 1920, "hauteur": 1080, "ips": 30 }
+}
