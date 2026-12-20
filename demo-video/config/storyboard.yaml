@@ -29,7 +29,8 @@ parametres:
     minimum: 2.2
   duree_visee: 128          # contrôlée par validate.py (± 20 %), après accélération
   vitesse: 1.12             # accélération globale au montage (curseur, légendes, fondus compris)
-  musique_style: C_data_minimal   # style de musique : voir scripts/musique.py et assets/music/propositions/
+  musique_fichier: assets/music/alexgrohl-technology-presentation-491834.mp3   # https://pixabay.com/music/corporate-technology-presentation-491834/
+  musique_style: C_data_minimal   # utilisé seulement sans musique_fichier : voir scripts/musique.py
 
 scenes:
   # ---------------------------------------------------------------- 1. Le problème

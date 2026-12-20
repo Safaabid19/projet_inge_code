@@ -3,8 +3,8 @@
 Vidéo de valorisation de l'application (2 min 08 s, 1920 × 1080, 30 i/s, MP4 H.264 + AAC), **sans voix**, construite
 autour d'un **cas d'usage** suivi de bout en bout : l'analyste risques d'un fabricant de batteries prépare les achats de
 lithium et de cobalt. Chaque étape montre une fonctionnalité au moment où elle répond à sa question. Des légendes
-courtes annoncent chaque étape et **chaque geste du curseur suit le texte affiché**. Musique originale (style
-« Électro minimal data », 122 BPM), produite entièrement par des scripts à partir de l'application réelle. La capture
+courtes annoncent chaque étape et **chaque geste du curseur suit le texte affiché**. Musique : [Technology Presentation
+(AlexGrohl, Pixabay)](https://pixabay.com/music/corporate-technology-presentation-491834/) ; images produites par des scripts à partir de l'application réelle. La capture
 est accélérée de 12 % au montage (`vitesse: 1.12`).
 
 **Livrables**
@@ -67,7 +67,7 @@ Elle enchaîne : minutage des légendes → captures Playwright → éléments g
 | `generate_graphics.py` | Pillow : fond des scènes de titre, mots-clés, bandeaux, compteur animé ; légendes stylées (ASS) |
 | `musique.py` | moteur de musique originale : sections (intro, A, B, pause, C, outro) aux accords et motifs différents, mélodie, roulements, montées ; 4 styles |
 | `propositions_musique.py` | extraits d'écoute de chaque style (`assets/music/propositions/`) |
-| `prepare_audio.py` | musique dans le style choisi (`musique_style`), à la durée de la vidéo accélérée |
+| `prepare_audio.py` | musique (`musique_fichier`, sinon style composé `musique_style`), à la durée de la vidéo accélérée |
 | `render.py` | FFmpeg : synchronisation, zooms, superpositions, fondus enchaînés, légendes, volume (-16 LUFS), export |
 | `validate.py` | FFprobe/FFmpeg : résolution, cadence, codecs, durée, écrans noirs, volume, planches de contrôle (`build/`) |
 
@@ -82,9 +82,9 @@ Elle enchaîne : minutage des légendes → captures Playwright → éléments g
 - **Titres, zooms, compteur** : listes `titres`, `zooms` (zone en pixels 1920 × 1080), `compteurs` d'une scène.
 - **Rythme** : `vitesse` (accélération globale au montage), `duree_cible` (durée minimale de chaque scène),
   `transition`, vitesse de lecture des légendes.
-- **Musique** : `musique_style` ; style retenu : C_data_minimal (extrait dans `assets/music/propositions/`). Les autres
-  styles (A_tech_pulse, B_cinematique, D_synthwave) restent disponibles dans `scripts/musique.py` ; leurs extraits se
-  régénèrent avec `python scripts/propositions_musique.py`.
+- **Musique** : `musique_fichier` (fichier audio, coupé ou bouclé à la durée de la vidéo, fondu de sortie de 3 s).
+  Sans ce paramètre, `musique_style` choisit une musique composée par `scripts/musique.py` (A_tech_pulse, B_cinematique,
+  C_data_minimal, D_synthwave ; extraits : `python scripts/propositions_musique.py`).
 - **Couleurs** : `theme.json` (reprendre les valeurs du CSS si l'identité du site change).
 - **Données à jour** : les chiffres affichés viennent de l'application au moment de la capture. Après une mise à jour
   des données, vérifier les chiffres des légendes et du bilan (lithium : 72,4 % pour Australie, Chine, Chili, Chili
@@ -102,7 +102,8 @@ Elle enchaîne : minutage des légendes → captures Playwright → éléments g
 
 ## Licences et sources
 
-- Musique : composition originale générée par `prepare_audio.py` (aucune ressource externe).
+- Musique : « Technology Presentation » d'AlexGrohl, [Pixabay](https://pixabay.com/music/corporate-technology-presentation-491834/), sous licence de contenu Pixabay ; à ne pas
+  redistribuer seule, hors de la vidéo (vérifier les conditions avant de rendre le dépôt public).
 - Police : Segoe UI, police système de Windows, non redistribuée (voir `assets/fonts/LISEZMOI.md`).
 - Images : captures de l'application ; données USGS (domaine public), Banque mondiale (CC BY 4.0), BCE, Natural Earth.
 
