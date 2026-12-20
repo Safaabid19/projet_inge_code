@@ -191,7 +191,7 @@ Choix automatique de ./deploy.sh sans option :
 
 Attendre le message : `[deploy] carte démarrée : http://localhost:8001/`, puis ouvrir `http://localhost:8001/`.
 
-Au premier lancement en mode Docker, l'image est construite puis les données sont préparées en arrière-plan : si la page affiche « Données indisponibles », attendre un peu et cliquer sur « Réessayer ».
+Au premier lancement en mode Docker, l'image est construite puis les données sont préparées en arrière-plan : si la page affiche « Données indisponibles », attendre un peu moins d'une minute avant de cliquer sur « Réessayer ».
 
 Par défaut, la carte n'est accessible que depuis l'ordinateur qui l'héberge (`127.0.0.1`). Pour l'ouvrir au réseau local, voir [Configuration réseau](#configuration-réseau).
 
