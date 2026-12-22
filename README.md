@@ -139,7 +139,7 @@ flowchart LR
 | Production, réserves, prix annuels | [USGS, Mineral Commodity Summaries 2026](https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release) |
 | Prix mensuels                       | [Banque mondiale, Pink Sheet](https://www.worldbank.org/en/research/commodity-markets)                            |
 | Frontières des pays                | [Natural Earth](https://www.naturalearthdata.com/)                                                                |
-| Taux EUR/USD                        | [Frankfurter](https://frankfurter.dev), avec l'API officielle de la BCE en secours |
+| Taux EUR/USD                        | [Frankfurter](https://frankfurter.dev) (API de backup)                                                           |
 
 ### Précisions sur les éléments de l'application
 
@@ -218,7 +218,7 @@ Choix automatique de ./deploy.sh sans option :
 
 Attendre le message : `[deploy] carte démarrée : http://localhost:8001/`, puis ouvrir `http://localhost:8001/`.
 
-Au premier lancement en mode Docker, l'image est construite puis les données sont préparées en arrière-plan : si la page affiche « Données en préparation », patienter : elle réessaie d'elle-même (ou cliquer sur « Réessayer »).
+Au premier lancement en mode Docker, l'image est construite puis les données sont préparées en arrière-plan : si la page affiche « Données indisponibles », attendre un peu moins d'une minute avant de cliquer sur « Réessayer ».
 
 Par défaut, la carte n'est accessible que depuis l'ordinateur qui l'héberge (`127.0.0.1`). Pour l'ouvrir au réseau local, voir [Configuration réseau](#configuration-réseau).
 
