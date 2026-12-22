@@ -17,7 +17,7 @@
 #                                fait les mêmes contrôles. URL en https:// (http:// seulement pour localhost, 127.0.0.1)
 #   --preprod                    préproduction locale : l'image du Dockerfile, lancée comme sur Render (PORT=10000 et les
 #                                variables de render.yaml), contrôlée puis supprimée. Demande Docker.
-#   --publier                    publie sur Render : branche ameliorations propre et envoyée, tests, préproduction, puis
+#   --publier                    publie sur Render : branche main propre et envoyée, tests, préproduction, puis
 #                                seulement le « deploy hook » ; réussite quand /sante montre le commit demandé.
 #                                Demande RENDER_DEPLOY_HOOK dans .env (secret, jamais affiché).
 #   --aide                       cette aide
@@ -51,7 +51,7 @@ URL_DONNEE=0
 SANS_DONNEES_DEMANDE=0      # --sans-donnees sur la ligne de commande (un SANS_DONNEES du .env ne vaut pas pour une carte distante)
 SANS_DONNEES=${SANS_DONNEES:-0}
 NB_ARGUMENTS=$#
-BRANCHE_PUBLIEE=ameliorations              # la branche de render.yaml
+BRANCHE_PUBLIEE=main              # la branche de render.yaml
 RENDER_URL=${RENDER_URL:-https://carte-matieres-premieres.onrender.com}
 ATTENTE_PUBLICATION=${ATTENTE_PUBLICATION:-900}
 PREPROD_PORT=${PREPROD_PORT:-10000}        # le port de Render ; modifiable pour les tests
