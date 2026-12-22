@@ -3,7 +3,7 @@
 #   2. l'image Docker : construction, lancement, santé, utilisateur, lecture seule, volume, redémarrage, arrêt ;
 #   3. le téléchargement des données depuis le conteneur et l'actualisation périodique (réseau réel : peut échouer
 #      si une source est indisponible, il ne bloque donc pas le reste) ;
-#   4. sur la branche ameliorations, la publication sur Render, seulement si les jobs « tests » et « docker » réussissent.
+#   4. sur la branche main, la publication sur Render, seulement si les jobs « tests » et « docker » réussissent.
 # Docker n'est pas installé sur la machine de développement : ce fichier est la façon de le tester sans l'installer.
 name: carte-matieres-premieres
 
@@ -262,7 +262,7 @@ jobs:
     name: publier sur Render
     runs-on: ubuntu-latest
     needs: [tests, docker]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/ameliorations'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     timeout-minutes: 30
     env:
       RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}    # un secret ne peut pas être testé directement dans un « if »

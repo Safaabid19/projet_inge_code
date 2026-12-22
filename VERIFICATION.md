@@ -329,7 +329,7 @@ curl -s https://carte-matieres-premieres.onrender.com/sante
 
 **Attendu** : le script attend que `/pret` réponde `200` (jusqu'à 180 s : le service gratuit peut être endormi), fait les mêmes contrôles que le test local, et n'arrête rien. En HTTPS, le navigateur n'affiche pas d'avertissement de certificat.
 
-Le champ `version` de `/sante` doit correspondre au commit publié (`git rev-parse HEAD` sur la branche `ameliorations`).
+Le champ `version` de `/sante` doit correspondre au commit publié (`git rev-parse HEAD` sur la branche `main`).
 
 - [ ] Section 10 validée
 
@@ -337,11 +337,11 @@ Le champ `version` de `/sante` doit correspondre au commit publié (`git rev-par
 
 ## 11. Intégration continue (GitHub Actions)
 
-Dans l'onglet **Actions** du dépôt, ouvrir l'exécution du dernier push sur `ameliorations` et vérifier :
+Dans l'onglet **Actions** du dépôt, ouvrir l'exécution du dernier push sur `main` et vérifier :
 
 - [ ] job « tests » : vert ;
 - [ ] job « docker » : vert (construction, santé, utilisateur, lecture seule, redémarrage) ;
-- [ ] job de publication sur Render : vert, seulement sur `ameliorations`.
+- [ ] job de publication sur Render : vert, seulement sur `main`.
 
 Pour lancer les tests sur Linux, macOS et Windows : **Run workflow** (lancement à la main) sur le workflow `carte-matieres-premieres`. Le workflow `controle-distant` se lance aussi à la main, après un déploiement, pour contrôler la carte hébergée.
 

@@ -130,11 +130,11 @@ class Boite(unittest.TestCase):
         (self.depot / ".gitignore").write_text("data/\n__pycache__/\n.env\n.run/\n", encoding="utf-8")
         self.cas("ok", commit=False)
         self.git("init", "-q")
-        self.git("checkout", "-q", "-b", "ameliorations")
+        self.git("checkout", "-q", "-b", "main")
         self.commit("depart")
         subprocess.run(["git", "init", "-q", "--bare", str(self.tmp / "origine.git")], check=True)
         self.git("remote", "add", "origin", str(self.tmp / "origine.git"))
-        self.git("push", "-q", "origin", "ameliorations")
+        self.git("push", "-q", "origin", "main")
         self.addCleanup(self.tuer_le_faux_conteneur)
         self.port_preprod = port_libre()
         self.path = f"{binaires}{os.pathsep}{os.environ['PATH']}"
@@ -151,7 +151,7 @@ class Boite(unittest.TestCase):
         (self.depot / "matieres_premieres" / "tests" / "cas.txt").write_text(valeur, encoding="utf-8")
         if commit:
             self.commit(valeur)
-            self.git("push", "-q", "origin", "ameliorations")
+            self.git("push", "-q", "origin", "main")
 
     def tuer_le_faux_conteneur(self):
         f = self.etat / "pid"
@@ -264,7 +264,7 @@ class TestPublier(Boite):
     def test_commit_non_pousse(self):
         (self.depot / "nouveau.txt").write_text("x", encoding="utf-8")
         self.commit("pas pousse")
-        self.refus(1, "HEAD n'est pas origin/ameliorations")
+        self.refus(1, "HEAD n'est pas origin/main")
 
     def test_hook_absent_ou_non_https(self):
         for hook in ("", f"http://example.org/deploy?key={CLE}", f'https://x/"\nurl = "http://example.org'):
@@ -275,7 +275,7 @@ class TestPublier(Boite):
             "import os, unittest\nclass T(unittest.TestCase):\n    def test_env(self):\n"
             "        self.assertNotIn('RENDER_DEPLOY_HOOK', os.environ)\n", encoding="utf-8")
         self.commit("env")
-        self.git("push", "-q", "origin", "ameliorations")
+        self.git("push", "-q", "origin", "main")
         r = self.publier(self.render())
         self.assertEqual(r.returncode, 0, r.tout)
 

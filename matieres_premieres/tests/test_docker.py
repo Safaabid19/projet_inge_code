@@ -98,7 +98,7 @@ class TestRender(unittest.TestCase):
         self.r = lire("render.yaml")
 
     def test_service_docker_en_europe_controle_par_sante(self):
-        for ligne in ("runtime: docker", "region: frankfurt", "plan: free", "branch: ameliorations", "healthCheckPath: /sante",
+        for ligne in ("runtime: docker", "region: frankfurt", "plan: free", "branch: main", "healthCheckPath: /sante",
                       'autoDeployTrigger: "off"'):
             self.assertRegex(self.r, rf"(?m)^\s+{re.escape(ligne)}(\s|$)")
 
@@ -177,7 +177,7 @@ class TestWorkflow(unittest.TestCase):
 
     def test_publication_seulement_apres_tests_et_docker(self):
         job = self.w[self.w.index("\n  publier:"):]
-        for ligne in ("needs: [tests, docker]", "github.ref == 'refs/heads/ameliorations'", "github.event_name == 'push'",
+        for ligne in ("needs: [tests, docker]", "github.ref == 'refs/heads/main'", "github.event_name == 'push'",
                       "RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}", "publication non tentée", "./deploy.sh --publier"):
             self.assertIn(ligne, job)
         self.assertNotIn("continue-on-error", job)

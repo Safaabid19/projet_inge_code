@@ -8,7 +8,7 @@ services:
     runtime: docker
     region: frankfurt
     plan: free
-    branch: ameliorations            # décision du 12/12/2026 : la version hébergée suit cette branche, sans fusion dans main
+    branch: main                     # la version hébergée suit cette branche
     healthCheckPath: /sante          # le serveur tourne ; la disponibilité des données se lit sur /pret
     autoDeployTrigger: "off"         # un envoi ne publie rien : la publication passe par « ./deploy.sh --publier », après
                                      # les tests
