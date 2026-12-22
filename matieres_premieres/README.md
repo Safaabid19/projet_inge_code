@@ -89,7 +89,7 @@ docker compose down                 # arrêter (les données restent dans le vol
 ```
 
 - **Image** : `python:3.11-slim` plus `curl`, utilisateur sans privilèges (`uid 10001`), serveur `python/serveur.py`, contrôle de santé sur `/sante`.
-- **Démarrage** : le serveur démarre tout de suite ; les données sont téléchargées et préparées en arrière-plan (la page affiche « Données indisponibles » en attendant), puis actualisées toutes les 24 h (`ACTUALISER_HEURES`).
+- **Démarrage** : le serveur démarre tout de suite ; les données sont téléchargées et préparées en arrière-plan (la page affiche « Données en préparation » en attendant), puis actualisées toutes les 24 h (`ACTUALISER_HEURES`).
 - **Données** : dans le volume Docker `donnees` (`/app/matieres_premieres/data`), donc conservées entre deux démarrages. L'image ne contient ni données, ni `.env`, ni l'autre projet.
 - **Durcissement** : système de fichiers en lecture seule (sauf `/tmp` et le volume), aucune capacité Linux (`cap_drop: ALL`), `no-new-privileges`, redémarrage automatique (`unless-stopped`).
 - **Réseau** : la carte n'est publiée que sur `127.0.0.1`. Pour l'ouvrir au réseau : `HOTE=0.0.0.0 docker compose up -d`. Autre port : `PORT_MP=8011 docker compose up -d`.

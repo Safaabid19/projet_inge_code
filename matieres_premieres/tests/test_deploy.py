@@ -146,6 +146,7 @@ class TestDeploy(unittest.TestCase):
     def test_test_de_deploiement_local_reussit_et_libere_le_port(self):
         r = self.deploy("--local", "--smoke", "--sans-donnees")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("serveur joignable (/sante 200)", r.stdout)     # --smoke attend /pret avant de contrôler
         self.assertIn("RÉUSSI", r.stdout)
         self.assertFalse(port_repond(self.port), "le serveur tourne encore après le test de déploiement")
 

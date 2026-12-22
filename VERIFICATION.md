@@ -92,7 +92,7 @@ Ouvrir `http://localhost:8001/` et vérifier à l'œil :
 - [X] la carte du monde s'affiche (fonds de pays, légende) ;
 - [X] choisir une matière première colore les pays ;
 - [X] le tableau de bord (`/dashboard_mp.html`) affiche chiffres et évolution des prix ;
-- [X] pas de message « Données indisponibles » (sinon cliquer sur « Réessayer »).
+- [X] pas de message « Données en préparation » (sinon cliquer sur « Réessayer »).
 
 ### 2.6 Journal et arrêt
 
@@ -203,7 +203,7 @@ Prérequis : Docker démarré (`docker info`) et `docker compose version`.
 ./deploy.sh --docker
 ```
 
-**Attendu** : l'image est construite, puis `[deploy] carte démarrée : http://localhost:8001/`. Le conteneur doit devenir « healthy » en 180 secondes au plus. Au premier lancement, les données se préparent en arrière-plan : « Données indisponibles » peut s'afficher un court instant.
+**Attendu** : l'image est construite, puis `[deploy] carte démarrée : http://localhost:8001/`. Le conteneur doit devenir « healthy » en 180 secondes au plus. Au premier lancement, les données se préparent en arrière-plan : « Données en préparation » peut s'afficher un court instant.
 
 ### 5.2 État
 

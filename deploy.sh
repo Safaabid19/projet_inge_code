@@ -373,6 +373,7 @@ SMOKE_FINI=0
 smoke() {
   trap '[ "$SMOKE_FINI" = 1 ] || { alerte "test interrompu, arrêt"; arreter || true; }' EXIT
   demarrer
+  attendre_pret                   # premier lancement Docker : le conteneur est « healthy » avant la fin des téléchargements
   if controler; then info "test de déploiement : RÉUSSI"; SMOKE_FINI=1; arreter; trap - EXIT; return 0; fi
   SMOKE_FINI=1; arreter || true; trap - EXIT
   echec 4 "test de déploiement : ÉCHEC"

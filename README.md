@@ -139,7 +139,7 @@ flowchart LR
 | Production, réserves, prix annuels | [USGS, Mineral Commodity Summaries 2026](https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release) |
 | Prix mensuels                       | [Banque mondiale, Pink Sheet](https://www.worldbank.org/en/research/commodity-markets)                            |
 | Frontières des pays                | [Natural Earth](https://www.naturalearthdata.com/)                                                                |
-| Taux EUR/USD                        | [Frankfurter](https://frankfurter.dev) (API de backup)                                                           |
+| Taux EUR/USD                        | [Frankfurter](https://frankfurter.dev), avec l'API officielle de la BCE en secours |
 
 ### Précisions sur les éléments de l'application
 
@@ -218,7 +218,7 @@ Choix automatique de ./deploy.sh sans option :
 
 Attendre le message : `[deploy] carte démarrée : http://localhost:8001/`, puis ouvrir `http://localhost:8001/`.
 
-Au premier lancement en mode Docker, l'image est construite puis les données sont préparées en arrière-plan : si la page affiche « Données indisponibles », attendre un peu moins d'une minute avant de cliquer sur « Réessayer ».
+Au premier lancement en mode Docker, l'image est construite puis les données sont préparées en arrière-plan : si la page affiche « Données en préparation », patienter : elle réessaie d'elle-même (ou cliquer sur « Réessayer »).
 
 Par défaut, la carte n'est accessible que depuis l'ordinateur qui l'héberge (`127.0.0.1`). Pour l'ouvrir au réseau local, voir [Configuration réseau](#configuration-réseau).
 
@@ -362,7 +362,7 @@ En mode Docker, les données sont actualisées automatiquement toutes les 24 heu
 | `Docker n'est pas disponible`                | Démarrer Docker ou utiliser `./deploy.sh --local`.                                                         |
 | `Python 3.8 ou plus récent est introuvable` | Accepter le téléchargement de Python portable proposé par le script.                                       |
 | `le port 8001 est déjà utilisé`           | Arrêter l'autre application ou choisir un autre port avec `PORT_MP=8011 ./deploy.sh --local`.              |
-| `Données indisponibles`                     | Attendre la préparation des données puis cliquer sur « Réessayer ».                                      |
+| `Données en préparation` | Patienter : la page réessaie d'elle-même (ou cliquer sur « Réessayer »). |
 | `API de change indisponible`                 | Les prix restent disponibles en dollars. La récupération des taux de change sera retentée ultérieurement. |
 | `ÉCHEC : usgs_mcs2026.csv`                  | Une copie de secours du dépôt peut être utilisée automatiquement.                                         |
 
@@ -380,9 +380,12 @@ cd matieres_premieres
 python3 -m unittest discover -s tests
 ```
 
-La CI GitHub rejoue les tests sur Linux, macOS et Windows.
+La CI GitHub rejoue les tests sous Linux à chaque envoi, et sous Linux, macOS et Windows lorsqu'elle est lancée à la main.
 
 
 ## Pour aller plus loin
 
 - **Fonctionnement de l'application :** [matieres_premieres/README.md](matieres_premieres/README.md).
+- **Rapport du projet :** [rapport_ingenierie_code.pdf](matieres_premieres/docu/rapport_ingenierie_code.pdf).
+- **Vidéo de démonstration :** [demo.mp4](demo-video/output/demo.mp4).
+- **Vérification pas à pas :** [VERIFICATION.md](VERIFICATION.md).
