@@ -175,6 +175,7 @@ table { border-collapse: collapse; width: 100%; } td { padding: 1px 4px; } td.n 
   #legende > .legende-titre { flex: 1 0 100%; }
   .bouton-tableau { top: auto; bottom: 120px; right: 10px; }
   .ligne-classement, #replier, .lien { min-height: 32px; }
+  body:has(.leaflet-popup) :is(.bouton-tableau, .leaflet-top.leaflet-left) { display: none; }   /* fiche ouverte : boutons masqués */
   .leaflet-top.leaflet-left { top: auto; bottom: 120px; }   /* zoom et recentrage ne passent pas sous le panneau */
 }
 

@@ -19,7 +19,12 @@ function recentrer() {
   carte.setView(VUE_INITIALE.centre, Math.max(VUE_INITIALE.zoom, carte.getMinZoom()));
 }
 recentrer();
-carte.on('resize', () => carte.setMinZoom(zoomMinimal()));
+// Taille nulle (page masquée ou restaurée par le navigateur) : ne pas en déduire un zoom minimal, et remesurer dès que la carte réapparaît
+carte.on('resize', () => { const t = carte.getSize(); if (t.x && t.y) carte.setMinZoom(zoomMinimal()); });
+const remesurer = () => carte.invalidateSize({ animate: false });
+if (window.ResizeObserver) new ResizeObserver(remesurer).observe(carte.getContainer());
+window.addEventListener('pageshow', remesurer);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) remesurer(); });
 
 // Bouton de recentrage, sous les boutons de zoom
 const Recentrer = L.Control.extend({
@@ -507,7 +512,7 @@ function placerFiche(popup) {
       for (const x of xs) essais.push({ x, y: bas ? point.y + ECART : point.y - ECART - h, bas, pointe: Math.abs(x + l / 2 - point.x) <= l / 2 - 30 });
     for (const y of [MARGE, taille.y - MARGE - h]) for (const x of xs) essais.push({ x, y, bas: false, pointe: false });
     // coût : recouvrement d'abord, puis sortie de la carte, puis pointe perdue, puis éloignement du pays
-    const cout = e => recouvre(e.x, e.y, l, h) * 1000 + (e.y < 0 || e.y + h > taille.y ? 1e6 : 0) + (e.pointe ? 0 : 2000)
+    const cout = e => recouvre(e.x, e.y, l, h) * 1000 + (e.y < 0 || e.y + h > taille.y ? 1e9 : 0) + (e.pointe ? 0 : 2000)
                       + Math.hypot(e.x + l / 2 - point.x, e.y + h / 2 - point.y);
     choix = essais.reduce((a, e) => (cout(e) < cout(a) ? e : a));
     if (recouvre(choix.x, choix.y, l, h) === 0 && choix.y >= 0 && choix.y + h <= taille.y) break;
