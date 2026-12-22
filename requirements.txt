@@ -4,4 +4,3 @@
 #
 # Outils système nécessaires (pas installables par pip) :
 #   bash, curl        carte des matières premières (matieres_premieres/lancer_mp.sh)
-#   unzip, awk        en plus, pour la carte des conflits

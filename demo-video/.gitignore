@@ -1,0 +1,17 @@
+# Outils et environnements locaux
+.outils/
+.venv/
+node_modules/
+# Fichiers intermédiaires volumineux (régénérés par la commande unique)
+recordings/
+narration/*.wav
+assets/music/*.wav
+output/*
+!output/.gitkeep
+# livrable final (13 Mo) : versionné
+!output/demo.mp4
+build/
+*.webm
+*.log
+__pycache__/
+subtitles/demo.ass

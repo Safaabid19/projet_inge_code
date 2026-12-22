@@ -189,25 +189,25 @@ matiere;Zeolites (Natural);Zéolithes naturelles;oui;"Wikidata Q181332 (zéolith
 matiere;Zinc;Zinc;oui;Wikidata Q758
 matiere;Zirconium;Zirconium;oui;Wikidata Q1038
 unite; thousands of carats;milliers de carats;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;$/dmtu;$/dmtu (dollars par unité de tonne métrique sèche);oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;$/dmtu;$/dmtu (dollars par unité de tonne sèche);oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;$/mt;$/t;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;$/troy oz;$/once troy;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;cents per pound;cents par livre;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;dollars per dry metric ton unit;dollars par unité de tonne métrique sèche;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;dollars per dry metric ton unit;dollars par unité de tonne sèche;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;dollars per kilogram;dollars par kilogramme;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;dollars per metric ton;dollars par tonne métrique;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;dollars per metric ton;dollars par tonne;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;dollars per pound;dollars par livre;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;dollars per short ton;dollars par tonne courte;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;dollars per ton;dollars par tonne;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;dollars per troy ounce;dollars par once troy;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;index;indice;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;kilograms;kilogrammes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;metric tons;tonnes métriques;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;metric tons;tonnes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 unite;million carats;millions de carats;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 unite;million cubic meters;millions de mètres cubes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;million metric tons;millions de tonnes métriques;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;thousand metric dry tons;milliers de tonnes métriques sèches;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
-unite;thousand metric tons;milliers de tonnes métriques;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
+unite;million metric tons;millions de tonnes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
+unite;thousand metric dry tons;milliers de tonnes sèches;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
+unite;thousand metric tons;milliers de tonnes;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08 ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
 libelle;Alumina, refinery production;Alumine, production des raffineries;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 libelle;Bauxite, mine production;Production minière de bauxite;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
 libelle;Cement production;Production de ciment;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
@@ -231,59 +231,62 @@ libelle;Production, all forms;Production, toutes formes;oui;"proposition de Clau
 libelle;Refinery production;Production des raffineries;oui;"proposition de Claude, non sourcée ; validée par l'utilisateur le 2026-12-08"
 libelle;Smelter production;Production des fonderies (installations de fusion);oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
 libelle;Titanium sponge metal production;Production de titane métallique spongieux;oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
-libelle;Zirconium mineral concentrates, mine production (thousand metric tons, gross weight);Concentrés de minerais de zirconium, production minière (milliers de tonnes métriques, poids brut);oui;validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées)
-unite;dollars per metric ton unit;dollars par unité de tonne métrique;;proposition de Claude, non sourcée, à relire
-prix;Price, annual average unit value, beryllium-copper master alloy, dollars per kilogram of contained beryllium;Prix, valeur unitaire annuelle moyenne, alliage-mère cuivre-béryllium (béryllium contenu);;proposition de Claude, non sourcée, à relire
-prix;Price, annual average, dollars per kilogram: U.S. warehouse, free on board;Prix annuel moyen : entrepôt aux États-Unis, franco à bord;;proposition de Claude, non sourcée, à relire
-prix;Price, annual average, dollars per kilogram: United States;Prix annuel moyen : États-Unis;;proposition de Claude, non sourcée, à relire
-prix;Price, annual average, dollars per metric ton: Crude, free on board (f.o.b.) mine;Prix annuel moyen : brut, franco à bord à la mine;;proposition de Claude, non sourcée, à relire
-prix;Price, annual average-real, battery-grade lithium carbonate, dollars per metric ton;Prix annuel moyen réel du carbonate de lithium de qualité batterie;;proposition de Claude, non sourcée, à relire
-prix;Price, annual average: U.S. spot Western, dollars per pound;Prix annuel moyen : marché au comptant de l'Ouest des États-Unis;;proposition de Claude, non sourcée, à relire
-prix;Price, average U.S. customs unit value of imports, dollars per ton;Prix, valeur unitaire moyenne en douane des importations aux États-Unis;;proposition de Claude, non sourcée, à relire
-prix;Price, average import unit value, dollars per metric ton;Prix, valeur unitaire moyenne à l'importation;;proposition de Claude, non sourcée, à relire
-prix;Price, average mill unit value, dollars per metric ton;Prix, valeur unitaire moyenne départ usine;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of bulk, pellets and packaged salt, free on board (f.o.b.) mine and plant, dollars per metric ton: Vacuum and open pan salt;Prix, valeur unitaire moyenne du sel en vrac, en pastilles et conditionné, franco à bord à la mine et à l'usine : sel d'évaporation sous vide et à l'air libre;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of celestite imports at port of exportation, dollars per ton;Prix, valeur unitaire moyenne des importations de célestine au port d'exportation;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of exports (free alongside ship), dollars per metric ton;Prix, valeur unitaire moyenne des exportations (franco le long du navire);;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of imports (cost, insurance, and freight), dollars per kilogram, bromine content;Prix, valeur unitaire moyenne des importations (coût, assurance et fret) (brome contenu);;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of imports, cost, insurance, and freight, dollars per metric ton: Acid grade;Prix, valeur unitaire moyenne des importations (coût, assurance et fret) : qualité acide;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of imports, dollars per kilogram;Prix, valeur unitaire moyenne des importations;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of imports, dollars per metric ton at foreign ports: Flake;Prix, valeur unitaire moyenne des importations aux ports étrangers : paillettes;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of imports, f.a.s., dollars per metric ton;Prix, valeur unitaire moyenne des importations, franco le long du navire;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of imports, free alongside ship (f.a.s.), dollars per metric ton;Prix, valeur unitaire moyenne des importations, franco le long du navire (FAS);;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value of sales (natural source), free on board (f.o.b.) mine or plant: Dollars per metric ton;Prix, valeur unitaire moyenne des ventes (origine naturelle), franco à bord à la mine ou à l'usine;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value, dollars per kilogram;Prix, valeur unitaire moyenne;;proposition de Claude, non sourcée, à relire
+libelle;Zirconium mineral concentrates, mine production (thousand metric tons, gross weight);Concentrés de minerais de zirconium, production minière (milliers de tonnes, poids brut);oui;"validé par l'utilisateur le 2026-12-06 (liste de traductions recommandées) ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
+unite;dollars per metric ton unit;dollars par unité de tonne;;"proposition de Claude, non sourcée, à relire ; « métrique » retiré à la demande de l'utilisatrice le 2026-12-12 (1 tonne = 1 000 kg)"
+prix;Price, annual average unit value, beryllium-copper master alloy, dollars per kilogram of contained beryllium;Prix, valeur unitaire annuelle moyenne, alliage-mère cuivre-béryllium (béryllium contenu);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, annual average, dollars per kilogram: U.S. warehouse, free on board;Prix annuel moyen : entrepôt aux États-Unis, franco à bord;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, annual average, dollars per kilogram: United States;Prix annuel moyen : États-Unis;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, annual average, dollars per metric ton: Crude, free on board (f.o.b.) mine;Prix annuel moyen : brut, franco à bord à la mine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, annual average-real, battery-grade lithium carbonate, dollars per metric ton;Prix annuel moyen réel du carbonate de lithium de qualité batterie;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, annual average: U.S. spot Western, dollars per pound;Prix annuel moyen : marché au comptant de l'Ouest des États-Unis;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average U.S. customs unit value of imports, dollars per ton;Prix, valeur unitaire moyenne en douane des importations aux États-Unis;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average import unit value, dollars per metric ton;Prix, valeur unitaire moyenne à l'importation;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average mill unit value, dollars per metric ton;Prix, valeur unitaire moyenne départ usine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of bulk, pellets and packaged salt, free on board (f.o.b.) mine and plant, dollars per metric ton: Vacuum and open pan salt;Prix, valeur unitaire moyenne du sel en vrac, en pastilles et conditionné, franco à bord à la mine et à l'usine : sel d'évaporation sous vide et à l'air libre;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of celestite imports at port of exportation, dollars per ton;Prix, valeur unitaire moyenne des importations de célestine au port d'exportation;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of exports (free alongside ship), dollars per metric ton;Prix, valeur unitaire moyenne des exportations (franco le long du navire);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of imports (cost, insurance, and freight), dollars per kilogram, bromine content;Prix, valeur unitaire moyenne des importations (coût, assurance et fret) (brome contenu);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of imports, cost, insurance, and freight, dollars per metric ton: Acid grade;Prix, valeur unitaire moyenne des importations (coût, assurance et fret) : qualité acide;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of imports, dollars per kilogram;Prix, valeur unitaire moyenne des importations;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of imports, dollars per metric ton at foreign ports: Flake;Prix, valeur unitaire moyenne des importations aux ports étrangers : paillettes;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of imports, f.a.s., dollars per metric ton;Prix, valeur unitaire moyenne des importations, franco le long du navire;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of imports, free alongside ship (f.a.s.), dollars per metric ton;Prix, valeur unitaire moyenne des importations, franco le long du navire (FAS);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value of sales (natural source), free on board (f.o.b.) mine or plant: Dollars per metric ton;Prix, valeur unitaire moyenne des ventes (origine naturelle), franco à bord à la mine ou à l'usine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value, dollars per kilogram;Prix, valeur unitaire moyenne;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
 prix;Price, average unit value, ex-works, dollars per metric ton: Ball clay;Prix, valeur unitaire moyenne départ usine : argile à céramique (ball clay);;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value, f.o.b. mine or mill, dollars per metric ton;Prix, valeur unitaire moyenne, franco à bord à la mine ou à l'usine;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value, f.o.b. mine, dollars per metric ton;Prix, valeur unitaire moyenne, franco à bord à la mine;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value, ferroniobium, dollars per kilogram;Prix, valeur unitaire moyenne, ferroniobium;;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value, free on board, mine and (or) plant, dollars per metric ton of elemental sulfur;Prix, valeur unitaire moyenne, franco à bord à la mine et (ou) à l'usine (soufre élémentaire);;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value, ground, ex-works, dollars per metric ton;Prix, valeur unitaire moyenne, produit broyé, départ usine;;proposition de Claude, non sourcée, à relire
-prix;Price, average value, dollars per metric ton;Prix, valeur moyenne;;proposition de Claude, non sourcée, à relire
-prix;Price, average value, dollars per metric ton at plant: Quicklime;Prix, valeur moyenne à l'usine : chaux vive;;proposition de Claude, non sourcée, à relire
-prix;Price, average value, f.o.b. plant, dollars per metric ton;Prix, valeur moyenne, franco à bord départ usine;;proposition de Claude, non sourcée, à relire
-prix;Price, average value, free on board mine, dollars per metric ton;Prix, valeur moyenne, franco à bord à la mine;;proposition de Claude, non sourcée, à relire
-prix;Price, average value, gross weight, dollars per kilogram: Metal, 99.99% pure;Prix, valeur moyenne, poids brut : métal pur à 99,99 %;;proposition de Claude, non sourcée, à relire
-prix;Price, average, cents per pound of silicon: Ferrosilicon, 50% silicon;Prix moyen (silicium contenu) : ferrosilicium à 50 % de silicium;;proposition de Claude, non sourcée, à relire
-prix;Price, average, dollars per kilogram;Prix moyen;;proposition de Claude, non sourcée, à relire
-prix;Price, average, dollars per kilogram: Mischmetal, 65% cerium, 35% lanthanum;Prix moyen : mischmétal, 65 % de cérium et 35 % de lanthane;;proposition de Claude, non sourcée, à relire
-prix;Price, average, dollars per metric ton: Scrap and flake;Prix moyen : déchets et paillettes;;proposition de Claude, non sourcée, à relire
-prix;Price, average, dollars per pound;Prix moyen;;proposition de Claude, non sourcée, à relire
-prix;Price, average, dollars per pound: U.S. spot, cathode;Prix moyen : cathode, marché au comptant des États-Unis;;proposition de Claude, non sourcée, à relire
-prix;Price, average, free on board Gulf Coast, dollars per short ton;Prix moyen, franco à bord, côte du golfe du Mexique;;proposition de Claude, non sourcée, à relire
-prix;Price, average, manganese content, cost, insurance, and freight, China, dollars per metric ton unit;Prix moyen, manganèse contenu, coût, assurance et fret, Chine;;proposition de Claude, non sourcée, à relire
-prix;Price, average, milled, dollars per metric ton;Prix moyen, produit broyé;;proposition de Claude, non sourcée, à relire
-prix;Price, average, vanadium pentoxide, dollars per pound;Prix moyen du pentoxyde de vanadium;;proposition de Claude, non sourcée, à relire
-prix;Price, concentrate, average in-warehouse Rotterdam, dollars per dry metric ton unit of tungsten trioxide;Prix moyen du concentré, en entrepôt à Rotterdam (trioxyde de tungstène contenu);;proposition de Claude, non sourcée, à relire
-prix;Price, crude iodine, average unit value of imports (cost, insurance, and freight), dollars per kilogram;Prix de l'iode brut, valeur unitaire moyenne des importations (coût, assurance et fret);;proposition de Claude, non sourcée, à relire
+prix;Price, average unit value, f.o.b. mine or mill, dollars per metric ton;Prix, valeur unitaire moyenne, franco à bord à la mine ou à l'usine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value, f.o.b. mine, dollars per metric ton;Prix, valeur unitaire moyenne, franco à bord à la mine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value, ferroniobium, dollars per kilogram;Prix, valeur unitaire moyenne, ferroniobium;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value, free on board, mine and (or) plant, dollars per metric ton of elemental sulfur;Prix, valeur unitaire moyenne, franco à bord à la mine et (ou) à l'usine (soufre élémentaire);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value, ground, ex-works, dollars per metric ton;Prix, valeur unitaire moyenne, produit broyé, départ usine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average value, dollars per metric ton;Prix, valeur moyenne;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average value, dollars per metric ton at plant: Quicklime;Prix, valeur moyenne à l'usine : chaux vive;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average value, f.o.b. plant, dollars per metric ton;Prix, valeur moyenne, franco à bord départ usine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average value, free on board mine, dollars per metric ton;Prix, valeur moyenne, franco à bord à la mine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average value, gross weight, dollars per kilogram: Metal, 99.99% pure;Prix, valeur moyenne, poids brut : métal pur à 99,99 %;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, cents per pound of silicon: Ferrosilicon, 50% silicon;Prix moyen (silicium contenu) : ferrosilicium à 50 % de silicium;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, dollars per kilogram;Prix moyen;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, dollars per kilogram: Mischmetal, 65% cerium, 35% lanthanum;Prix moyen : mischmétal, 65 % de cérium et 35 % de lanthane;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, dollars per metric ton: Scrap and flake;Prix moyen : déchets et paillettes;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, dollars per pound;Prix moyen;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, dollars per pound: U.S. spot, cathode;Prix moyen : cathode, marché au comptant des États-Unis;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, free on board Gulf Coast, dollars per short ton;Prix moyen, franco à bord, côte du golfe du Mexique;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, manganese content, cost, insurance, and freight, China, dollars per metric ton unit;Prix moyen, manganèse contenu, coût, assurance et fret, Chine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, milled, dollars per metric ton;Prix moyen, produit broyé;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average, vanadium pentoxide, dollars per pound;Prix moyen du pentoxyde de vanadium;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, concentrate, average in-warehouse Rotterdam, dollars per dry metric ton unit of tungsten trioxide;Prix moyen du concentré, en entrepôt à Rotterdam (trioxyde de tungstène contenu);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, crude iodine, average unit value of imports (cost, insurance, and freight), dollars per kilogram;Prix de l'iode brut, valeur unitaire moyenne des importations (coût, assurance et fret);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
 prix;Price, dollars per metric ton: Rutile, bulk, minimum 95% TiO2, free on board (f.o.b.) Australia;Prix : rutile en vrac, au moins 95 % de TiO2, franco à bord Australie;;proposition de Claude, non sourcée, à relire
-prix;Price, dollars per troy ounce: Palladium;Prix : palladium;;proposition de Claude, non sourcée, à relire
-prix;Price, metal, annual average, U.S. warehouse, dollars per pound;Prix annuel moyen du métal, entrepôt aux États-Unis;;proposition de Claude, non sourcée, à relire
-prix;Price, metal, annual average, dollars per kilogram;Prix annuel moyen du métal;;proposition de Claude, non sourcée, à relire
-prix;Price, metal, average, dollars per pound;Prix moyen du métal;;proposition de Claude, non sourcée, à relire
-prix;Price, tantalite, annual average, dollars per kilogram of tantalum oxide (Ta2O5) content;Prix annuel moyen de la tantalite (oxyde de tantale Ta2O5 contenu);;proposition de Claude, non sourcée, à relire
-prix;Price: Chromite ore (gross weight), dollars per metric ton;Prix : minerai de chromite (poids brut);;proposition de Claude, non sourcée, à relire
-prix;Price: Zirconium, sponge, ex-works China, dollars per kilogram;Prix : éponge de zirconium, départ usine en Chine;;proposition de Claude, non sourcée, à relire
-prix;Producer price index, steel mill products (1982=100);Indice des prix à la production des produits sidérurgiques (1982 = 100);;proposition de Claude, non sourcée, à relire
-prix;Price, average unit value, ex-works, dollars per metric ton: Bentonite;Prix, valeur unitaire moyenne départ usine : bentonite;;proposition de Claude, non sourcée, à relire
-prix;Price, dollars per metric ton: Ilmenite and leucoxene, bulk, f.o.b. Australia;Prix : ilménite et leucoxène en vrac, franco à bord Australie;;proposition de Claude, non sourcée, à relire
+prix;Price, dollars per troy ounce: Palladium;Prix : palladium;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, metal, annual average, U.S. warehouse, dollars per pound;Prix annuel moyen du métal, entrepôt aux États-Unis;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, metal, annual average, dollars per kilogram;Prix annuel moyen du métal;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, metal, average, dollars per pound;Prix moyen du métal;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, tantalite, annual average, dollars per kilogram of tantalum oxide (Ta2O5) content;Prix annuel moyen de la tantalite (oxyde de tantale Ta2O5 contenu);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price: Chromite ore (gross weight), dollars per metric ton;Prix : minerai de chromite (poids brut);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price: Zirconium, sponge, ex-works China, dollars per kilogram;Prix : éponge de zirconium, départ usine en Chine;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Producer price index, steel mill products (1982=100);Indice des prix à la production des produits sidérurgiques (1982 = 100);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value, ex-works, dollars per metric ton: Bentonite;Prix, valeur unitaire moyenne départ usine : bentonite;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, dollars per metric ton: Ilmenite and leucoxene, bulk, f.o.b. Australia;Prix : ilménite et leucoxène en vrac, franco à bord Australie;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, average unit value, dollars per metric ton: Feldspar only, marketable production;Prix, valeur unitaire moyenne : feldspath seul, production commercialisable;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, dollars per kilogram;Prix, valeur des importations des États-Unis, droits de douane compris;oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"
+prix;Price, unit value of imports, dollars per carat;Prix, valeur unitaire des importations : diamant industriel (éclats, grains, poussière et poudre, naturels et synthétiques);oui;"proposition de Claude, non sourcée, à relire ; validé par l'utilisatrice le 2026-12-12"

@@ -3,6 +3,7 @@ import base64
 import hashlib
 import http.client
 import json
+import os
 import re
 import shutil
 import socket
@@ -10,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.request
 from pathlib import Path
 
@@ -94,8 +96,10 @@ class TestServeur(unittest.TestCase):
             S.Gestionnaire.timeout = ancien
         self.assertEqual(ancien, 60)
 
-    def test_donnees_jamais_en_cache(self):
-        for chemin in ("/data/mp.json", "/api/change", "/sante"):
+    def test_donnees_toujours_reverifiees(self):
+        # fichier de données : gardé par le navigateur mais revérifié à chaque fois ; réponses calculées : jamais gardées
+        self.assertEqual(self.requete("/data/mp.json")[1].get("Cache-Control"), "no-cache")
+        for chemin in ("/api/change", "/sante"):
             self.assertEqual(self.requete(chemin)[1].get("Cache-Control"), "no-store", chemin)
 
     def test_page_revalidee_a_chaque_chargement(self):
@@ -110,6 +114,13 @@ class TestServeur(unittest.TestCase):
         self.assertEqual(info["statut"], "ok")
         self.assertTrue(info["donnees_presentes"])
         self.assertEqual(set(info["derniers_telechargements"]), {"usgs_mcs2026.csv", "pays.geojson", "wb_prix_mensuels.xlsx"})
+
+    def test_sante_annonce_le_commit_publie(self):
+        sans = {k: v for k, v in os.environ.items() if k != "RENDER_GIT_COMMIT"}
+        with mock.patch.dict(os.environ, sans, clear=True):
+            self.assertEqual(json.loads(self.requete("/sante")[2])["version"], "local")
+        with mock.patch.dict(os.environ, {"RENDER_GIT_COMMIT": "abc123"}):
+            self.assertEqual(json.loads(self.requete("/sante")[2])["version"], "abc123")
 
     def test_sante_date_du_dernier_telechargement(self):
         dossier = Path(tempfile.mkdtemp())
@@ -305,6 +316,9 @@ class TestPageStatique(unittest.TestCase):
 
     def test_aucun_script_en_ligne(self):
         for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", self.html, re.S):
+            if 'type="application/ld+json"' in m.group(1):          # données structurées, jamais exécutées
+                json.loads(m.group(2))
+                continue
             self.assertIn("src=", m.group(1))
             self.assertEqual(m.group(2).strip(), "")
 
@@ -312,7 +326,9 @@ class TestPageStatique(unittest.TestCase):
         balises = re.findall(r"<(?:script|link)\b[^>]*vendor/leaflet/[^>]*>", self.html, re.S)
         self.assertEqual(len(balises), 2)
         for balise in balises:
-            chemin = re.search(r'(?:src|href)="([^"]+)"', balise).group(1)
+            chemin, version = re.search(r'(?:src|href)="([^"?]+)\?v=([0-9a-f]+)"', balise).groups()
+            # l'adresse porte l'empreinte du fichier : sans la mettre à jour, le cache d'une semaine garderait l'ancien
+            self.assertEqual(version, hashlib.sha256((DOSSIER_MP / chemin).read_bytes()).hexdigest()[:16], chemin)
             attendu = re.search(r'integrity="sha256-([A-Za-z0-9+/=]+)"', balise).group(1)
             calcule = base64.b64encode(hashlib.sha256((DOSSIER_MP / chemin).read_bytes()).digest()).decode()
             self.assertEqual(calcule, attendu, chemin)
@@ -323,11 +339,11 @@ class TestPageStatique(unittest.TestCase):
         self.assertEqual(meta, S.CSP.replace("; frame-ancestors 'none'", ""))   # frame-ancestors n'existe pas en <meta>
 
     def test_toutes_les_ressources_locales_sont_servies(self):
-        for lien in re.findall(r'(?:src|href)="([^":]+)"', self.html):
+        for lien in re.findall(r'(?:src|href)="([^":?]+)(?:\?v=[0-9a-f]+)?"', self.html):
             self.assertIn("/" + lien, S.AUTORISES, lien)
         for lien in re.findall(r"fetch\('([^']+)'\)|json\('([^']+)'\)", self.js):
             chemin = "/" + (lien[0] or lien[1])
-            self.assertTrue(chemin in S.AUTORISES or chemin in S.API, chemin)
+            self.assertTrue(chemin in S.AUTORISES or chemin in S.API or chemin == "/pret", chemin)    # /pret : route du serveur
 
     def test_aucun_secret_dans_le_code_de_la_page(self):
         for mot in ("api_key", "apikey", "token", "secret", "password", "ACLED_KEY"):
@@ -462,6 +478,123 @@ class TestPageStatique(unittest.TestCase):
         self.assertIn("z > carte.getMinZoom()", self.js)             # aucun nom de pays en vue du monde entier
         self.assertIn("nomsPays[f.properties.NAME]", self.js)        # même nom français partout (infobulle, fiche, carte)
 
+
+
+class TestTableauDeBord(unittest.TestCase):
+    """Le tableau de bord suit les mêmes règles que la carte, et la carte y renvoie (encart d'un pays, période partagée)."""
+
+    def setUp(self):
+        self.html = (DOSSIER_MP / "dashboard_mp.html").read_text(encoding="utf-8")
+        self.js = (DOSSIER_MP / "dashboard_mp.js").read_text(encoding="utf-8")
+        self.carte = (DOSSIER_MP / "carte_mp.js").read_text(encoding="utf-8")
+        self.nginx = (DOSSIER_MP / "nginx.conf").read_text(encoding="utf-8")
+
+    def test_aucun_script_en_ligne_et_meme_politique(self):
+        for m in re.finditer(r"<script([^>]*)>(.*?)</script>", self.html, re.S):
+            self.assertIn("src=", m.group(1))
+            self.assertEqual(m.group(2).strip(), "")
+        meta = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', self.html).group(1)
+        self.assertEqual(meta, S.CSP.replace("; frame-ancestors 'none'", ""))
+
+    def test_ressources_servies_par_python_et_par_nginx(self):
+        for lien in re.findall(r'(?:src|href)="([^":?]+)(?=["?])', self.html):     # adresses locales, pas « https: »
+            self.assertIn("/" + lien, S.AUTORISES, lien)
+        for lien in re.findall(r"json\('([^']+)'\)", self.js):
+            self.assertTrue("/" + lien in S.AUTORISES or "/" + lien in S.API, lien)
+        for chemin in ("/dashboard_mp.html", "/dashboard_mp.css", "/dashboard_mp.js"):
+            self.assertIn(f"location = {chemin}", self.nginx)
+
+    def test_aucun_secret(self):
+        for mot in ("api_key", "apikey", "token", "secret", "password"):
+            self.assertNotIn(mot, (self.html + self.js).lower(), mot)
+
+    def test_periode_partagee_et_liens_entre_les_pages(self):
+        for texte in (self.js, self.carte):
+            self.assertIn("localStorage.getItem('periode_mp')", texte)       # même mémoire de période
+            self.assertIn("periode-debut", texte)
+        self.assertIn("dashboard_mp.html?", self.carte)                      # encart d'un pays -> tableau de bord
+        self.assertIn("carte_mp.html?", self.js)                             # retour à la carte, même matière et période
+        self.assertIn("function encartPays(", self.carte)
+        self.assertIn("Prix de référence du marché", self.carte)            # le prix n'est pas propre au pays
+
+    def test_sources_et_table_de_donnees(self):
+        self.assertIn('rel="noopener noreferrer"', self.js)                 # liens externes sans fuite de l'adresse
+        self.assertIn("Voir les données du graphique", self.html)           # données lisibles sans le graphique
+        self.assertIn("pointermove", self.js)                               # valeur survolée
+
+
+class TestPortParDefaut(unittest.TestCase):
+    def test_port_puis_port_mp_puis_8001(self):
+        self.assertEqual(S.port_par_defaut({"PORT": "10000", "PORT_MP": "8001"}), "10000")    # hébergeur (Render)
+        self.assertEqual(S.port_par_defaut({"PORT_MP": "8011"}), "8011")                      # réglage du projet
+        self.assertEqual(S.port_par_defaut({"PORT": "  ", "PORT_MP": ""}), "8001")            # vide : ignoré
+        self.assertEqual(S.port_par_defaut({}), "8001")
+
+    def test_healthcheck_docker_et_entrypoint_suivent_le_meme_ordre(self):
+        racine = DOSSIER_MP.parent
+        docker = (racine / "Dockerfile").read_text(encoding="utf-8")
+        self.assertIn("os.environ.get('PORT') or os.environ.get('PORT_MP','8001')", docker)
+        self.assertNotRegex(docker, r"(?m)^(ENV\s+|\s+)PORT=")              # PORT vient de l'hébergeur seulement
+        self.assertIn("${PORT:-${PORT_MP:-8001}}", (racine / "docker" / "entrypoint.sh").read_text(encoding="utf-8"))
+        self.assertIn('serveur.py" --port "$PORT"', (racine / "deploy.sh").read_text(encoding="utf-8"))
+
+
+class TestPret(unittest.TestCase):
+    """/pret : 503 tant que les données manquent ou sont illisibles, 200 ensuite ; /sante ne change pas."""
+    BON = '{"matieres":{"Copper":{}}}'
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        (self.d / "data" / "brut").mkdir(parents=True)
+        (self.d / "carte_mp.html").write_text("x", encoding="utf-8")
+        self.serveur = S.creer_serveur(self.d, "127.0.0.1", 0)
+        threading.Thread(target=self.serveur.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.serveur.shutdown()
+        self.serveur.server_close()
+        shutil.rmtree(self.d, ignore_errors=True)
+
+    def requete(self, chemin="/pret", methode="GET"):
+        c = http.client.HTTPConnection("127.0.0.1", self.serveur.server_address[1], timeout=5)
+        c.request(methode, chemin)
+        r = c.getresponse()
+        corps = r.read()
+        c.close()
+        return r.status, dict(r.getheaders()), corps
+
+    def ecrire(self, mp=None, geo=None):
+        for chemin, contenu in (("data/mp.json", mp), ("data/brut/pays.geojson", geo)):
+            f = self.d / chemin
+            f.unlink(missing_ok=True)
+            if contenu is not None:
+                f.write_text(contenu, encoding="utf-8")
+
+    def test_503_tant_que_les_donnees_ne_sont_pas_la(self):
+        for mp, geo in ((None, None), ("", "{}"), ('{"matieres":{"Cop', "{}"), ('{"matieres":{}}', "{}"),
+                        ("[]", "{}"), (self.BON, None), (self.BON, "")):
+            self.ecrire(mp, geo)
+            statut, _, corps = self.requete()
+            self.assertEqual(statut, 503, (mp, geo))
+            self.assertFalse(json.loads(corps)["pret"])
+            self.assertTrue(json.loads(corps)["raison"])
+            self.assertEqual(self.requete("/sante")[0], 200)      # le serveur tourne : /sante reste 200
+
+    def test_200_quand_les_donnees_sont_la(self):
+        self.ecrire(self.BON, "{}")
+        statut, entetes, corps = self.requete()
+        self.assertEqual(statut, 200)
+        self.assertTrue(json.loads(corps)["pret"])
+        self.assertEqual(entetes["Cache-Control"], "no-store")
+
+    def test_head_et_entetes_de_securite(self):
+        statut, entetes, corps = self.requete(methode="HEAD")
+        self.assertEqual((statut, corps), (503, b""))
+        self.assertEqual(entetes["Cache-Control"], "no-store")
+        for nom in ("Content-Security-Policy", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"):
+            self.assertIn(nom, entetes)
+        self.ecrire(self.BON, "{}")
+        self.assertEqual(self.requete(methode="HEAD")[0], 200)
 
 if __name__ == "__main__":
     unittest.main()

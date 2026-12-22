@@ -8,7 +8,9 @@ import re
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -68,9 +70,83 @@ class TestDeploy(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("Docker n'est pas disponible", r.stderr)
 
+    @unittest.skipIf(os.name == "nt", "faux « docker » en script Bash")
+    def test_docker_echec_au_demarrage_retire_seulement_un_conteneur_jamais_demarre(self):
+        faux = Path(self.run_dir) / "bin"
+        faux.mkdir()
+        journal = Path(self.run_dir) / "appels"
+        (faux / "docker").write_text('#!/bin/sh\necho "$*" >> "$JOURNAL"\ncase "$*" in\n'
+                                     '  "compose up"*) exit 1 ;;\n  *"--status created"*) echo "$CREE" ;;\nesac\n')
+        (faux / "docker").chmod(0o755)
+        for cree, retrait in (("abc123", True), ("", False)):
+            journal.write_text("")
+            r = self.deploy("--docker", "--sans-donnees", CREE=cree, JOURNAL=str(journal),
+                            PATH=f"{faux}{os.pathsep}{os.environ['PATH']}")
+            self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+            self.assertEqual("compose rm -f" in journal.read_text().splitlines(), retrait)
+
+    def test_url_refusee(self):
+        for args in (("--smoke", "--url", "http://example.org"), ("--smoke", "--url", "http://127.0.0.1@example.org"),
+                     ("--smoke", "--url", "http://localhost.example.org"), ("--smoke", "--url", "https://hote/chemin"),
+                     ("--smoke", "--url", "ftp://hote"), ("--smoke", "--url"), ("--smoke", "--url="),
+                     ("--url", "https://example.org"), ("stop", "--smoke", "--url", "https://example.org")):
+            self.assertEqual(self.deploy(*args).returncode, 2, args)
+
+    def test_attente_pret_invalide(self):
+        r = self.deploy("--smoke", "--url", "https://example.org", ATTENTE_PRET="abc")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("ATTENTE_PRET", r.stderr)
+
+    def test_aide_decrit_url(self):
+        self.assertIn("--smoke --url URL", self.deploy("--aide").stdout)
+
+    def test_url_injoignable_donne_une_erreur_claire(self):
+        r = self.deploy("--smoke", "--url", f"http://127.0.0.1:{port_libre()}", ATTENTE_PRET="1")
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("serveur injoignable", r.stderr)
+
+    def serveur_de_test(self, donnees):
+        """Vrai serveur.py sur un dossier temporaire (pages factices), avec ou sans données."""
+        d = Path(tempfile.mkdtemp())
+        fichiers = ["carte_mp.html", "carte_mp.css", "carte_mp.js", "dashboard_mp.html", "dashboard_mp.js",
+                    "vendor/leaflet/leaflet.js", "favicon.svg", "data/change.json"]
+        if donnees:
+            fichiers += ["data/mp.json", "data/brut/pays.geojson"]
+        for nom in fichiers:
+            (d / nom).parent.mkdir(parents=True, exist_ok=True)
+            (d / nom).write_text('{"matieres":{"Copper":{}},"disponible":true,"annuel":{}}', encoding="utf-8")
+        port = port_libre()
+        p = subprocess.Popen([sys.executable, str(RACINE / "matieres_premieres" / "python" / "serveur.py"),
+                              "--port", str(port), "--dossier", str(d)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             env={**os.environ, "API_CHANGE": "0"})
+        self.addCleanup(shutil.rmtree, d, True)
+        self.addCleanup(p.wait, 10)
+        self.addCleanup(p.terminate)
+        for _ in range(100):
+            if port_repond(port):
+                return port
+            time.sleep(0.1)
+        self.fail("serveur de test non démarré")
+
+    def test_smoke_distant_reussit_sans_rien_demarrer_ni_arreter(self):
+        port = self.serveur_de_test(donnees=True)
+        r = self.deploy("--smoke", "--url", f"http://127.0.0.1:{port}/", ATTENTE_PRET="20")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("application prête", r.stdout)
+        self.assertIn("RÉUSSI", r.stdout)
+        self.assertNotIn("démarrage du serveur", r.stdout)
+        self.assertTrue(port_repond(port), "le serveur distant ne doit pas être arrêté")
+
+    def test_smoke_distant_donnees_non_pretes(self):
+        port = self.serveur_de_test(donnees=False)
+        r = self.deploy("--smoke", "--url", f"http://127.0.0.1:{port}", ATTENTE_PRET="2")
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("données non prêtes après 2 s : /pret -> 503 mp.json absent ou vide", r.stderr)
+
     def test_test_de_deploiement_local_reussit_et_libere_le_port(self):
         r = self.deploy("--local", "--smoke", "--sans-donnees")
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("serveur joignable (/sante 200)", r.stdout)     # --smoke attend /pret avant de contrôler
         self.assertIn("RÉUSSI", r.stdout)
         self.assertFalse(port_repond(self.port), "le serveur tourne encore après le test de déploiement")
 

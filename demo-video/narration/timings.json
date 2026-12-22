@@ -1,0 +1,190 @@
+{
+ "voix": null,
+ "scenes": {
+  "s1_contexte": {
+   "duree": 9.0,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 5.7,
+     "texte": "Matières premières stratégiques : des risques difficiles à mesurer"
+    }
+   ]
+  },
+  "s2_cas": {
+   "duree": 10.383,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 5.3,
+     "texte": "Cas d'usage : l'analyste risques d'un fabricant de batteries"
+    },
+    {
+     "debut": 5.45,
+     "fin": 9.783,
+     "texte": "Sa question : d'où vient l'offre, et à quel prix ?"
+    }
+   ]
+  },
+  "s3_lithium": {
+   "duree": 18.483,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 4.7,
+     "texte": "Étape 1 : la carte mondiale. Choisissons le lithium"
+    },
+    {
+     "debut": 4.85,
+     "fin": 8.983,
+     "texte": "La couleur de chaque pays indique sa production"
+    },
+    {
+     "debut": 9.133,
+     "fin": 12.733,
+     "texte": "Survolons les premiers producteurs"
+    },
+    {
+     "debut": 12.883,
+     "fin": 17.883,
+     "texte": "Australie, Chine, Chili : 72,4 % de la production mondiale"
+    }
+   ]
+  },
+  "s4_reserves": {
+   "duree": 19.35,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 4.433,
+     "texte": "Étape 2 : les réserves, pour regarder plus loin"
+    },
+    {
+     "debut": 4.583,
+     "fin": 9.25,
+     "texte": "Le Chili détient près d'un quart des réserves mondiales"
+    },
+    {
+     "debut": 9.4,
+     "fin": 13.467,
+     "texte": "Étape 3 : la fiche pays. Cliquons sur le Chili"
+    },
+    {
+     "debut": 13.617,
+     "fin": 18.75,
+     "texte": "Production, part mondiale, rang, réserves et prix : en un clic"
+    }
+   ]
+  },
+  "s5_cobalt": {
+   "duree": 14.0,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 3.1,
+     "texte": "Étape 4 : passons au cobalt"
+    },
+    {
+     "debut": 3.25,
+     "fin": 7.717,
+     "texte": "Un pays domine : la République démocratique du Congo"
+    },
+    {
+     "debut": 7.867,
+     "fin": 12.733,
+     "texte": "73,1 % de la production mondiale : une dépendance critique"
+    }
+   ]
+  },
+  "s6_prix": {
+   "duree": 24.0,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 5.167,
+     "texte": "Étape 5 : depuis la fiche pays, ouvrons le tableau de bord"
+    },
+    {
+     "debut": 5.317,
+     "fin": 9.717,
+     "texte": "Indicateurs du cobalt, avec la fiche de la RD Congo"
+    },
+    {
+     "debut": 9.867,
+     "fin": 13.067,
+     "texte": "Changeons de matière : le lithium"
+    },
+    {
+     "debut": 13.217,
+     "fin": 18.083,
+     "texte": "Le prix du lithium : 60,63 k€/t en 2022, 7,98 k€/t en 2025"
+    },
+    {
+     "debut": 18.233,
+     "fin": 22.633,
+     "texte": "Divisé par 7,6 en trois ans : une forte volatilité"
+    }
+   ]
+  },
+  "s7_detail": {
+   "duree": 30.0,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 4.233,
+     "texte": "Étape 6 : réduisons la période à 2023 – 2025"
+    },
+    {
+     "debut": 4.383,
+     "fin": 8.383,
+     "texte": "Les indicateurs se recalculent instantanément"
+    },
+    {
+     "debut": 8.533,
+     "fin": 13.133,
+     "texte": "Étape 7 : cliquons sur l'Australie, premier producteur"
+    },
+    {
+     "debut": 13.283,
+     "fin": 17.95,
+     "texte": "Australie : 92 000 t, 31,7 % du monde, +11,2 % en un an"
+    },
+    {
+     "debut": 18.1,
+     "fin": 21.5,
+     "texte": "Les données du graphique, en tableau"
+    },
+    {
+     "debut": 21.65,
+     "fin": 26.25,
+     "texte": "Chaque chiffre est sourcé : USGS, Banque mondiale, BCE"
+    }
+   ]
+  },
+  "s8_bilan": {
+   "duree": 11.25,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 5.9,
+     "texte": "En quelques minutes : dépendances identifiées, prix remis en contexte"
+    },
+    {
+     "debut": 6.05,
+     "fin": 10.65,
+     "texte": "Pistes : diversifier les origines, surveiller les prix"
+    }
+   ]
+  },
+  "s9_fin": {
+   "duree": 10.0,
+   "phrases": [
+    {
+     "debut": 0.3,
+     "fin": 5.833,
+     "texte": "75 matières premières · sources publiques · prix en euros · en ligne"
+    }
+   ]
+  }
+ }
+}

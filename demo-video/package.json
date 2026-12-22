@@ -1,0 +1,12 @@
+{
+  "name": "demo-video-carte-matieres-premieres",
+  "private": true,
+  "description": "Production de la vidéo de démonstration (captures Playwright)",
+  "type": "module",
+  "scripts": {
+    "capture": "node scripts/capture.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}

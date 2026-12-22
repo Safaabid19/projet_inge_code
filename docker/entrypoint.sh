@@ -7,7 +7,7 @@
 # Variables : ACTUALISER_HEURES (heures entre deux téléchargements complets, 24 ; 0 = jamais),
 #             ACTUALISER_SECONDES (même réglage en secondes, pour les essais ; prioritaire),
 #             SANS_DONNEES=1 (ne rien télécharger : tests, démonstration hors ligne),
-#             PORT_MP (8001), ADRESSE (0.0.0.0 dans le conteneur), API_CHANGE, CHANGE_DUREE.
+#             PORT (hébergeur) sinon PORT_MP (8001), ADRESSE (0.0.0.0 dans le conteneur), API_CHANGE, CHANGE_DUREE.
 set -uo pipefail
 cd /app/matieres_premieres
 
@@ -41,5 +41,5 @@ else
   echo "[entrypoint] SANS_DONNEES=1 : aucun téléchargement"
 fi
 
-echo "[entrypoint] démarrage du serveur sur ${ADRESSE:-0.0.0.0}:${PORT_MP:-8001}"
+echo "[entrypoint] démarrage du serveur sur ${ADRESSE:-0.0.0.0}:${PORT:-${PORT_MP:-8001}}"
 exec python python/serveur.py

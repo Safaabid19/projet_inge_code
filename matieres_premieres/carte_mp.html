@@ -3,56 +3,91 @@
 <head>
   <meta charset="utf-8">
   <title>Cartographie des ressources stratégiques</title>
+  <meta name="description" content="Carte mondiale de la production et des réserves de 75 matières premières par pays, avec l'évolution de leurs prix (sources USGS et Banque mondiale).">
+  <link rel="canonical" href="https://carte-matieres-premieres.onrender.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Cartographie des ressources stratégiques">
+  <meta property="og:description" content="Carte mondiale de la production et des réserves de 75 matières premières par pays, avec l'évolution de leurs prix (sources USGS et Banque mondiale).">
+  <meta property="og:url" content="https://carte-matieres-premieres.onrender.com/">
+  <meta property="og:image" content="https://carte-matieres-premieres.onrender.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Carte du monde de la production de cuivre par pays">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- Données structurées : un bloc de données, jamais exécuté -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Dataset", "name": "Cartographie des ressources stratégiques", "description": "Carte mondiale de la production et des réserves de 75 matières premières par pays, avec l'évolution de leurs prix (sources USGS et Banque mondiale).", "url": "https://carte-matieres-premieres.onrender.com/", "inLanguage": "fr", "isAccessibleForFree": true, "isBasedOn": ["https://www.usgs.gov/data/mineral-commodity-summaries-2026-data-release", "https://www.worldbank.org/en/research/commodity-markets", "https://www.naturalearthdata.com/"]}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- Leaflet 1.9.4 servi par la carte (vendor/leaflet, licence BSD-2) : la carte s'affiche sans Internet.
        Empreintes identiques aux fichiers publiés sur unpkg : un fichier modifié est refusé par le navigateur. -->
-  <link rel="stylesheet" href="vendor/leaflet/leaflet.css"
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=a783710282418482"
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=">
-  <script src="vendor/leaflet/leaflet.js"
+  <!-- Avant Leaflet et sans « defer » : ses erreurs, et un fichier qui ne se charge pas, sont aussi signalés -->
+  <script src="erreurs.js"></script>
+  <script defer src="vendor/leaflet/leaflet.js?v=db49d009c841f5ca"
           integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="></script>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="carte_mp.css">
 </head>
 <body>
-  <div id="carte"></div>
+  <div id="chargement" class="chargement" role="status">Chargement des données…</div>
   <!-- Bannière d'erreur (affichée si les données ne chargent pas) -->
-  <div id="erreur" class="banniere-erreur" style="display: none;">
+  <div id="erreur" class="banniere-erreur" role="alert" style="display: none;">
     <div class="contenu-erreur">
       <span class="icone">⚠️</span>
-      <span class="message">Données indisponibles</span>
-      <span class="detail">Réessayez dans quelques instants</span>
+      <span class="message"></span>
+      <span class="detail"></span>
       <button id="btn-reessayer" class="btn-reessayer">Réessayer</button>
 
-      <div class="instructions">
+      <!-- Consignes affichées seulement quand la carte tourne sur cette machine -->
+      <div class="instructions" id="consignes-locales" hidden>
         <div class="instructions-contenu">
           <p>📋 Exécutez les actions suivantes si le problème persiste :</p>
-          <p>Sur le terminal: <code style="display: inline; background: white; padding: 2px 6px; border: 1px solid #ddd; border-radius: 2px;">./deploy.sh restart</code></p>
+          <p>Sur le terminal: <code class="commande">./deploy.sh restart</code></p>
           <p>Puis cliquez sur le bouton <strong>Réessayer</strong> ci-dessus.</p>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="controle" class="panneau">
+  <div id="controle" class="panneau" role="complementary" aria-label="Commandes et fiche de la matière">
     <div class="entete">
+      <img class="logo" src="favicon.svg" alt="" width="26" height="26">
       <h1>Cartographie des ressources stratégiques</h1>
       <button id="replier" type="button" aria-expanded="true" aria-controls="contenu-controle"
               aria-label="Replier le panneau" title="Replier le panneau">▲</button>
     </div>
     <div id="contenu-controle">
-      <b>Matière première</b>
+      <label class="etiquette" for="matiere">Matière première</label>
       <select id="matiere"></select>
-      <label><input type="radio" name="mesure" value="production" checked> Production 2025</label>
-      <label style="margin-left:10px"><input type="radio" name="mesure" value="reserves"> Réserves</label>
+      <div class="choix-mesure" role="radiogroup" aria-label="Mesure affichée">
+        <label><input type="radio" name="mesure" value="production" checked> Production</label>
+        <label><input type="radio" name="mesure" value="reserves"> Réserves</label>
+      </div>
+      <!-- Période : deux poignées (début, fin) ; partagée avec le tableau de bord -->
+      <div class="periode">
+        <div class="periode-titre"><span class="etiquette">Période</span><span id="periode-texte">2021 – 2026</span></div>
+        <div class="double-curseur">
+          <div id="periode-piste" class="piste"></div>
+          <input type="range" id="periode-debut" min="2021" max="2026" step="1" value="2021" aria-label="Début de la période">
+          <input type="range" id="periode-fin" min="2021" max="2026" step="1" value="2026" aria-label="Fin de la période">
+        </div>
+        <div id="periode-note" class="periode-note"></div>
+      </div>
       <label class="option-noms"><input type="checkbox" id="noms-pays" checked> Noms des pays et des mers</label>
       <div id="fiche"></div>
+      <a class="lien-confidentialite" href="confidentialite.html">Confidentialité</a>
     </div>
     <!-- Poignée de redimensionnement : glisser (ou flèches gauche/droite au clavier) pour élargir le panneau -->
     <div id="poignee" role="separator" aria-orientation="vertical" aria-label="Largeur du panneau" tabindex="0"
          title="Glisser pour redimensionner le panneau"></div>
   </div>
+  <a id="vers-tableau" class="panneau bouton-tableau" href="dashboard_mp.html">Tableau de bord <span aria-hidden="true">↗</span></a>
+  <!-- La carte vient après le panneau et le lien : au clavier, on les atteint avant les 177 pays -->
+  <div id="carte" role="main" aria-label="Carte du monde : flèches pour la déplacer, touches plus et moins pour zoomer"></div>
   <div id="legende" class="panneau"></div>
+  <script src="chargement.js" defer></script>
   <script src="carte_mp.js" defer></script>
 </body>
 </html>

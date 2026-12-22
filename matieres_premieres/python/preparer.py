@@ -60,6 +60,7 @@ def traduire(lexique, categorie, anglais, manquants):
 # Prix : nombre à multiplier par la valeur d'origine (en dollars ou cents) pour obtenir des dollars par tonne.
 # La conversion en euros est faite par la page, avec le taux de la période de chaque prix.
 LIVRE_T, ONCE_TROY_T, TONNE_COURTE_T = 0.45359237e-3, 31.1034768e-6, 0.90718474     # définitions, en tonnes
+CARAT_T = 0.2e-6               # 1 carat = 0,2 g (définition)
 UNITE_TONNE_T = 0.01          # « metric ton unit » : 1 % d'une tonne = 10 kg de substance contenue (USGS, MCS 2001, annexe)
 DOLLARS_PAR_TONNE = {
     "$/mt": 1.0, "dollars per metric ton": 1.0, "dollars per ton": 1.0,     # « ton » : le CSV dit « Data in metric tons »
@@ -67,12 +68,31 @@ DOLLARS_PAR_TONNE = {
     "$/dmtu": 1.0,
     "dollars per kilogram": 1e3, "dollars per pound": 1 / LIVRE_T, "cents per pound": 0.01 / LIVRE_T,
     "dollars per short ton": 1 / TONNE_COURTE_T, "dollars per troy ounce": 1 / ONCE_TROY_T, "$/troy oz": 1 / ONCE_TROY_T,
+    "dollars per carat": 1 / CARAT_T,
     "dollars per metric ton unit": 1 / UNITE_TONNE_T, "dollars per dry metric ton unit": 1 / UNITE_TONNE_T,
 }
 CONTENU = ("content", "contained", "metric ton unit", "of silicon")      # prix rapporté à la substance contenue
 
 # Quand plusieurs séries de prix existent, celle qui porte sur le même produit que la production affichée
 PRIX_PREFERES = {"Clays": "Bentonite", "Titanium Mineral Concentrates": "Ilmenite and leucoxene"}
+
+# Prix mensuels de la Banque mondiale gardés à partir de cette date (les taux de change de la page commencent fin 2020)
+DEBUT_SERIE = "2021"
+# Pages des sources, affichées dans le tableau de bord (liens cliquables)
+LIENS_SOURCES = {
+    "usgs": "https://www.sciencebase.gov/catalog/item/69837e43b66b01367d7ec7c7",
+    "banque_mondiale": "https://www.worldbank.org/en/research/commodity-markets",
+    "change": "https://frankfurter.dev",
+    "bce": "https://data.ecb.europa.eu/data/datasets/EXR",
+    "natural_earth": "https://www.naturalearthdata.com/",
+}
+
+# Matières dont le CSV de l'USGS publie le prix sous un autre nom que la production (casse, ou produit voisin)
+PRIX_AUTRE_NOM = {
+    "Feldspar And Nepheline Syenite": "Feldspar",                 # prix du feldspath seul (pas de la syénite)
+    "Titanium Sponge Metal": "Titanium sponge metal",             # même produit, casse différente
+    "Diamond (Industrial)": "Diamond (Bort, grit, and dust and powder; natural and synthetic)",  # diamant industriel
+}
 
 
 def choisir_prix(matiere, series):
@@ -125,7 +145,8 @@ def nombre(v):
         return None
 
 
-def lire_usgs(chemin):
+def lire_usgs(chemin, annee="2025"):
+    """Production par pays de l'année demandée (le tableau mondial publie 2024 et 2025), réserves, prix, minerais critiques."""
     with open(chemin, encoding="cp1252") as f:
         lignes = list(csv.DictReader(f))
     prod = defaultdict(lambda: defaultdict(dict))      # matière -> détail -> pays -> (valeur, unité)
@@ -135,7 +156,7 @@ def lire_usgs(chemin):
     for l in lignes:
         m = l["Commodity"]
         critique[m] = critique.get(m) or l["Is critical mineral 2025"] == "Yes"
-        if l["Section"].startswith("World") and l["Statistics"] == "Production" and l["Year"] == "2025":
+        if l["Section"].startswith("World") and l["Statistics"] == "Production" and l["Year"] == annee:
             prod[m][l["Statistics_detail"]][l["Country"]] = (nombre(l["Value"]), l["Unit"])
         elif l["Section"].startswith("World") and l["Statistics"] == "Reserves":
             reserves[m][l["Country"]] = (nombre(l["Value"]), l["Unit"])
@@ -203,6 +224,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     brut, sortie = Path(sys.argv[1]), Path(sys.argv[2])
     prod, reserves, prix_usgs, critique = lire_usgs(brut / "usgs_mcs2026.csv")
+    prod_2024 = lire_usgs(brut / "usgs_mcs2026.csv", "2024")[0]
     annees_res = annees_reserves(brut / "usgs_mcs2026.csv")
     fichier_wb = brut / "wb_prix_mensuels.xlsx"
     if fichier_wb.exists():
@@ -231,9 +253,19 @@ def main():
         # Réserves : total mondial publié (19 matières) et base des parts, pour la fiche (le total de production ne s'y applique pas)
         lr = reserves.get(m, {})
         reserves_monde = next((lr[c][0] for c in ("World total", "World total (rounded)") if c in lr and lr[c][0] is not None), None)
+        # 2024 : même détail que 2025, pour comparer les deux années (curseur de période de la carte et du tableau de bord)
+        lignes_24 = prod_2024.get(m, {}).get(d, {})
+        valeurs_24 = {PAYS_USGS.get(p, p): v for p, (v, _) in lignes_24.items() if v is not None and p not in HORS_PAYS}
+        autres_24 = lignes_24.get("Other countries", (None, None))[0]
+        monde_24 = (total_mondial(prod_2024[m], d) if d in prod_2024.get(m, {}) else None) or (sum(
+            v for p, (v, _) in lignes_24.items() if v is not None and p not in HORS_PAYS - {"Other countries"}) or None)
+        parts_24 = parts_mondiales(valeurs_24, autres_24, monde_24) if valeurs_24 else {}
+        rangs_24 = {p: r for r, (p, _) in enumerate(sorted(valeurs_24.items(), key=lambda x: -x[1]), 1)}
+        rangs = {p: r for r, (p, _) in enumerate(classement, 1)}
         pays = {}
-        for rang, (p, v) in enumerate(classement, 1):
-            pays[p] = {"production": v, "part": parts[p], "rang": rang,
+        for p in sorted(set(valeurs) | set(valeurs_24), key=lambda x: (rangs.get(x, 10**6), rangs_24.get(x, 10**6))):
+            pays[p] = {"production": valeurs.get(p), "part": parts.get(p), "rang": rangs.get(p),
+                       "production_2024": valeurs_24.get(p), "part_2024": parts_24.get(p), "rang_2024": rangs_24.get(p),
                        "reserves": res.get(p), "sur_carte": p in noms_ne,
                        "nom_fr": traduire(lexique, "pays", p, pays_sans_fr)}
         # Prix : Banque mondiale (mensuel) si disponible, sinon USGS (annuel)
@@ -245,10 +277,10 @@ def main():
             prix = {"source": "Banque mondiale (Pink Sheet), prix mondial mensuel",
                     "unite": wb[PRIX_BANQUE_MONDIALE[m]]["unite"], "dernier": dernier[1], "periode": dernier[0],
                     "variation_12_mois": round(100 * (dernier[1] / un_an - 1), 1) if un_an else None,
-                    "serie": s[-36:]}
+                    "serie": [x for x in s if x[0] >= DEBUT_SERIE]}
             prix.update(infos_prix("", prix["unite"]), seche=prix["unite"] == "$/dmtu")
-        elif prix_usgs.get(m):
-            (detail_p, unite_p), annees = choisir_prix(m, prix_usgs[m])
+        elif prix_usgs.get(m) or prix_usgs.get(PRIX_AUTRE_NOM.get(m)):
+            (detail_p, unite_p), annees = choisir_prix(m, prix_usgs.get(m) or prix_usgs[PRIX_AUTRE_NOM[m]])
             serie = sorted((a, v) for a, v in annees.items() if v is not None)
             if serie:
                 prix = {"source": f"USGS, prix annuel ({detail_p})", "unite": unite_du_prix(detail_p, unite_p), "dernier": serie[-1][1],
@@ -261,6 +293,7 @@ def main():
                        "detail_fr": lexique.get(("libelle", d), d), "unite_fr": lexique.get(("unite", unite), unite),
                        "reserves_unite_fr": lexique.get(("unite", unite_reserves), unite_reserves),
                        "monde": monde, "monde_publie": bool(monde_publie), "base_parts": base_parts(valeurs, autres, monde),
+                       "monde_2024": monde_24, "base_parts_2024": base_parts(valeurs_24, autres_24, monde_24) if valeurs_24 else None,
                        "reserves_monde": reserves_monde, "reserves_annee": annees_res.get(m),
                        "base_parts_reserves": base_parts(res, (lr.get("Other countries") or (None,))[0], reserves_monde) if reserves_monde else None,
                        "critique": bool(critique.get(m)), "pays": pays, "prix": prix,
@@ -271,12 +304,11 @@ def main():
     tmp.write_text(json.dumps({"sources": {
         "production": "USGS Mineral Commodity Summaries 2026 (domaine public), estimations 2025",
         "prix": f"Banque mondiale, Commodity Price Data (Pink Sheet), CC BY 4.0 — {maj_wb} ; sinon USGS",
-        "frontieres": "Natural Earth 1:110m (domaine public)"}, "matieres": matieres}, ensure_ascii=False), encoding="utf-8")
+        "frontieres": "Natural Earth 1:110m (domaine public)",
+        "liens": LIENS_SOURCES}, "matieres": matieres}, ensure_ascii=False), encoding="utf-8")
     tmp.replace(sortie)                          # remplacement d'un bloc : le serveur ne lit jamais un fichier à moitié écrit
-    hors = sorted({p for x in matieres.values() for p, v in x["pays"].items() if not v["sur_carte"]})
     print(f"{len(matieres)} matières, dont {sum(1 for x in matieres.values() if x['prix'])} avec un prix "
           f"({sum(1 for x in matieres.values() if x['prix'] and 'Banque' in x['prix']['source'])} mensuels) -> {sortie}")
-    print("Pays sans forme sur la carte (trop petits à cette échelle ou nom différent) :", ", ".join(hors))
     if matieres_sans_fr:  # nouvelle publication USGS : matières à ajouter au lexique (affichées en anglais en attendant)
         print("ATTENTION : matières sans traduction validée dans lexique_fr.csv :", ", ".join(sorted(matieres_sans_fr)))
     if pays_sans_fr:      # nouvelle publication USGS : pays à ajouter au lexique (affichés en anglais en attendant)
