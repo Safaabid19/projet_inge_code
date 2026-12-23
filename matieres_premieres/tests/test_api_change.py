@@ -5,6 +5,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -182,6 +183,19 @@ class TestApiChange(unittest.TestCase):
         with contextlib.redirect_stderr(sortie):
             self.assertFalse(A.envoyer_alerte("http://127.0.0.1:9/sujet-prive", "essai"))
         self.assertNotIn("sujet-prive", sortie.getvalue())
+
+
+class TestAdressesReglables(unittest.TestCase):
+    def test_variable_vide_garde_l_adresse_par_defaut(self):
+        """compose.yaml transmet une chaîne vide quand la variable n'est pas réglée."""
+        dossier = str(Path(A.__file__).parent)
+        code = "import api_change as a; print(a.URL); print(a.URL_SECOURS)"
+        for valeur, debut in (("", "https://api.frankfurter.dev"), ("https://example.org/v1", "https://example.org/v1")):
+            r = subprocess.run([sys.executable, "-c", code], cwd=dossier, capture_output=True, text=True, timeout=30,
+                               env={**os.environ, "CHANGE_API_URL": valeur, "CHANGE_SECOURS_URL": ""})
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue(r.stdout.startswith(debut), r.stdout)
+            self.assertIn("https://data-api.ecb.europa.eu/", r.stdout)
 
 
 if __name__ == "__main__":

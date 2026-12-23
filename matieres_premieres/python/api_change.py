@@ -26,8 +26,8 @@ from collections import defaultdict
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-URL = os.environ.get("CHANGE_API_URL", "https://api.frankfurter.dev/v1")
-URL_SECOURS = os.environ.get("CHANGE_SECOURS_URL", "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A")
+URL = os.environ.get("CHANGE_API_URL") or "https://api.frankfurter.dev/v1"      # vide = non réglée (compose.yaml)
+URL_SECOURS = os.environ.get("CHANGE_SECOURS_URL") or "https://data-api.ecb.europa.eu/service/data/EXR/D.USD.EUR.SP00.A"
 SOURCE = "API Frankfurter (Banque centrale européenne)"
 SOURCE_SECOURS = "Banque centrale européenne, portail de données (secours)"
 DEBUT = date(2021, 1, 1)                 # année du plus vieux prix annuel de l'USGS affiché

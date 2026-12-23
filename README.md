@@ -329,7 +329,8 @@ PORT_MP=8011 ./deploy.sh
 | `HOTE`              | `127.0.0.1` | Adresse d'écoute ; `0.0.0.0` autorise les connexions réseau                             |
 | `SANS_DONNEES`      | `0`         | `1` désactive le téléchargement des données                                            |
 | `API_CHANGE`        | `1`         | `0` désactive la récupération des taux de change                                       |
-| `ACTUALISER_HEURES` | `24`        | Délai entre deux téléchargements en Docker ; `0` désactive l'actualisation automatique |
+| `ACTUALISER_HEURES` | `24`        | Délai entre deux téléchargements en Docker (heures entières) ; `0` désactive l'actualisation automatique |
+| `ACTUALISER_MINUTES` | (vide)     | Même délai en minutes entières, pour moins d'une heure ; prioritaire sur `ACTUALISER_HEURES` |
 
 D'autres paramètres sont disponibles dans `.env.example`.
 
@@ -351,7 +352,7 @@ bash matieres_premieres/telecharger.sh --force
 ./deploy.sh restart --local
 ```
 
-En mode Docker, les données sont actualisées automatiquement toutes les 24 heures par défaut. Le délai peut être modifié avec `ACTUALISER_HEURES`. La valeur `0` désactive cette actualisation automatique.
+En mode Docker, les données sont actualisées automatiquement toutes les 24 heures par défaut. Le délai peut être modifié avec `ACTUALISER_HEURES`, ou `ACTUALISER_MINUTES` pour moins d'une heure (par exemple `30`). La valeur `0` désactive cette actualisation automatique.
 
 
 ## Résolution des erreurs fréquentes

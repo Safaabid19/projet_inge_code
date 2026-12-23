@@ -4,9 +4,11 @@ Ces tests lisent les fichiers : ils NE construisent PAS l'image et ne lancent PA
 pour les exécuter). Ils attrapent les erreurs courantes : exécution en root, secret copié dans l'image, fichier référencé
 qui n'existe pas, fins de ligne Windows dans un script, port incohérent entre les fichiers.
 """
+import os
 import re
 import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -145,6 +147,28 @@ class TestEntrypointEtContexte(unittest.TestCase):
         for chemin in ("telecharger.sh", "python/preparer.py", "python/api_change.py", "python/serveur.py"):
             self.assertIn(chemin, s)
             self.assertTrue((RACINE / "matieres_premieres" / chemin).is_file(), chemin)
+
+    @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "faux « python » en script Bash")
+    def test_delai_d_actualisation(self):
+        cas = [({}, 86400), ({"ACTUALISER_HEURES": "2"}, 7200), ({"ACTUALISER_HEURES": "08"}, 28800), ({"ACTUALISER_HEURES": "0"}, 0),
+               ({"ACTUALISER_HEURES": "24", "ACTUALISER_MINUTES": "30"}, 1800),
+               ({"ACTUALISER_MINUTES": "30", "ACTUALISER_SECONDES": "90"}, 90),
+               ({"ACTUALISER_HEURES": "0.5"}, 86400), ({"ACTUALISER_MINUTES": "abc"}, 86400)]
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "python").write_text("#!/bin/sh\necho serveur lancé\n", encoding="utf-8")
+            (Path(d) / "python").chmod(0o755)
+            propre = {k: v for k, v in os.environ.items() if not k.startswith("ACTUALISER_")}
+            for reglages, attendu in cas:
+                r = subprocess.run(["bash", str(RACINE / "docker/entrypoint.sh")], capture_output=True, text=True, timeout=30,
+                                   env={**propre, "SANS_DONNEES": "1", "PATH": f"{d}{os.pathsep}{os.environ['PATH']}", **reglages})
+                self.assertIn(f"actualisation des données : {attendu} s", r.stdout, (reglages, r.stderr))
+                self.assertIn("serveur lancé", r.stdout, reglages)          # un réglage invalide n'empêche pas le démarrage
+
+    def test_compose_transmet_les_reglages_documentes(self):
+        c = lire("compose.yaml")
+        for nom in ("CHANGE_API_URL", "CHANGE_SECOURS_URL", "ADRESSE_CLIENT", "ACTUALISER_MINUTES"):
+            self.assertIn(f"{nom}: \"${{{nom}:-}}\"", c)
+            self.assertIn(f"# {nom}=", lire(".env.example"))
 
     def test_dockerignore_exclut_secrets_donnees_et_autres_projets(self):
         lignes = {l.strip() for l in lire(".dockerignore").splitlines() if l.strip() and not l.startswith("#")}

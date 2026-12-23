@@ -11,11 +11,15 @@ services:
       - "${HOTE:-127.0.0.1}:${PORT_MP:-8001}:8001"    # adresse:port de l'hôte -> port du conteneur
     environment:
       ACTUALISER_HEURES: "${ACTUALISER_HEURES:-24}"
+      ACTUALISER_MINUTES: "${ACTUALISER_MINUTES:-}"      # même réglage en minutes, prioritaire sur les heures
       ACTUALISER_SECONDES: "${ACTUALISER_SECONDES:-}"     # essais : une actualisation toutes les N secondes
       SANS_DONNEES: "${SANS_DONNEES:-0}"
       API_CHANGE: "${API_CHANGE:-1}"
       CHANGE_DUREE: "${CHANGE_DUREE:-3600}"
       CHANGE_RETARD_ECHEC: "${CHANGE_RETARD_ECHEC:-300}"
+      CHANGE_API_URL: "${CHANGE_API_URL:-}"              # vide : adresse par défaut de python/api_change.py
+      CHANGE_SECOURS_URL: "${CHANGE_SECOURS_URL:-}"      # idem
+      ADRESSE_CLIENT: "${ADRESSE_CLIENT:-}"              # vide : choix automatique de python/limiteur.py
       ALERTE_URL: "${ALERTE_URL:-}"                    # webhook prévenu des pannes de l'API de change (voir .env.example)
     volumes:
       - donnees:/app/matieres_premieres/data           # téléchargements et fichiers préparés : gardés entre deux démarrages
