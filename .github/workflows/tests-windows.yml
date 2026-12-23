@@ -1,0 +1,45 @@
+# Tests sous Windows seulement : mêmes étapes que le job « tests » de carte-matieres-premieres.yml, sans Linux (déjà
+# couvert à chaque envoi par ce workflow) ni macOS (machines GitHub lentes et en file d'attente ; tests lancés en local
+# sur Mac). Lancé à chaque envoi et à la main (Actions > tests-windows > Run workflow).
+name: tests-windows
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: tests (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Tests (sans réseau)
+        working-directory: matieres_premieres
+        run: python -m unittest discover -s tests -v
+      - name: Syntaxe des scripts Bash
+        shell: bash
+        run: |
+          for f in deploy.sh matieres_premieres/*.sh outils/outils.sh docker/entrypoint.sh; do
+            echo "bash -n $f"; bash -n "$f"
+          done
+      - name: Les scripts sont enregistrés comme exécutables dans Git (sinon « ./deploy.sh » échoue après un clone)
+        shell: bash
+        run: |
+          for f in deploy.sh outils/outils.sh docker/entrypoint.sh matieres_premieres/lancer_mp.sh matieres_premieres/telecharger.sh matieres_premieres/pare_feu.sh; do
+            mode=$(git ls-files --stage "$f" | cut -c1-6)
+            echo "$f -> $mode"; [ "$mode" = "100755" ]
+          done
+      - name: Test de déploiement local, comme le ferait le professeur (sans Docker, sans téléchargement, sans chmod)
+        shell: bash
+        run: ./deploy.sh --local --smoke --sans-donnees
