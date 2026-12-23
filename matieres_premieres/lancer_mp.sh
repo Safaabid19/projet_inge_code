@@ -11,9 +11,11 @@ verifier_prerequis curl
 PYTHON=$(trouver_python 2>/dev/null) \
   || { echo "Python 3.8 ou plus récent introuvable : lancez « bash deploy.sh » depuis la racine du projet, qui propose de l'installer." >&2; exit 1; }
 PORT=${PORT_MP:-${PORT:-8001}}
-URL="http://localhost:$PORT/carte_mp.html"
+HOTE_URL=$(adresse_joignable "${ADRESSE:-}")
+[ "$HOTE_URL" = 127.0.0.1 ] && HOTE_URL=localhost
+URL="http://$HOTE_URL:$PORT/carte_mp.html"
 
-if port_occupe "$PORT"; then
+if port_occupe "$PORT" "${ADRESSE:-}"; then
   echo "Le port $PORT est déjà utilisé. Libérez-le, ou choisissez-en un autre : PORT_MP=8011 bash lancer_mp.sh" >&2
   exit 1
 fi
@@ -27,7 +29,7 @@ $PYTHON python/api_change.py data/change.json || echo "  (API de change indispon
 $PYTHON python/serveur.py --port "$PORT" --adresse "${ADRESSE:-127.0.0.1}" &          # serveur restreint (liste de chemins, en-têtes de sécurité)
 trap 'kill $(jobs -p) 2>/dev/null; echo " Carte arrêtée."; exit' INT TERM
 sleep 1
-if ! port_occupe "$PORT"; then
+if ! port_occupe "$PORT" "${ADRESSE:-}"; then
   echo "Le serveur n'a pas démarré sur le port $PORT." >&2
   exit 1
 fi

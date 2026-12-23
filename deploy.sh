@@ -104,7 +104,7 @@ url_acceptable() {
   [[ "$1" =~ $https || "$1" =~ $locale ]]
 }
 
-BASE_URL="http://127.0.0.1:$PORT"       # adresse contrôlée par --smoke ; remplacée par --url
+BASE_URL="http://127.0.0.1:$PORT"       # adresse contrôlée par --smoke ; remplacée par --url, ou par viser() selon l'écoute
 ATTENTE_PRET=${ATTENTE_PRET:-180}
 if [ "$URL_DONNEE" = 1 ]; then
   [ "$SMOKE" = 1 ] && [ "$COMMANDE" = start ] || echec 2 "--url ne s'utilise qu'avec --smoke (contrôle d'une carte déjà hébergée)"
@@ -121,10 +121,13 @@ docker_disponible() {
   command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && docker compose version >/dev/null 2>&1
 }
 
+viser() { BASE_URL="http://$(adresse_joignable "$1"):$PORT"; }      # $1 = adresse d'écoute réelle de la carte
+adresse_affichee() { case "$BASE_URL" in "http://127.0.0.1:"*) echo "http://localhost:$PORT/" ;; *) echo "$BASE_URL/" ;; esac; }
+
 attendre_sante() {   # $1 = secondes maximum
   local i
   for ((i = 0; i < $1; i++)); do
-    curl -fsS --max-time 3 "http://127.0.0.1:$PORT/sante" >/dev/null 2>&1 && return 0
+    curl -fsS --max-time 3 "$BASE_URL/sante" >/dev/null 2>&1 && return 0
     sleep 1
   done
   return 1
@@ -238,8 +241,8 @@ assurer_python() {
 local_demarrer() {
   verifier_prerequis curl
   assurer_python
-  if local_actif; then info "déjà démarrée (processus $(pid_local)) : http://localhost:$PORT/"; return 0; fi
-  port_occupe "$PORT" && echec 3 "le port $PORT est déjà utilisé. Libérez-le ou choisissez-en un autre : PORT_MP=8011 ./deploy.sh"
+  if local_actif; then info "déjà démarrée (processus $(pid_local)) : $(adresse_affichee)"; return 0; fi
+  port_occupe "$PORT" "$ADRESSE_LOCALE" && echec 3 "le port $PORT est déjà utilisé. Libérez-le ou choisissez-en un autre : PORT_MP=8011 ./deploy.sh"
   preparer_dependances
   preparer_donnees
   mkdir -p "$DOSSIER_RUN"; chmod 700 "$DOSSIER_RUN" 2>/dev/null || true     # le journal reste privé
@@ -252,7 +255,7 @@ local_demarrer() {
     local_arreter_silencieux
     echec 4 "le serveur ne répond pas (journal : $LOG_FILE)"
   fi
-  info "carte démarrée : http://localhost:$PORT/   (arrêt : ./deploy.sh stop)"
+  info "carte démarrée : $(adresse_affichee)   (arrêt : ./deploy.sh stop)"
 }
 
 arreter_pid() {   # arrête un processus et ses fils ; sous Windows (Git Bash), le processus Python natif a un autre numéro
@@ -289,7 +292,7 @@ docker_demarrer() {
       [ -z "$(docker compose ps -a -q --status created 2>/dev/null || true)" ] || docker compose rm -f >&2 || true
       echec 4 "le conteneur n'est pas devenu « healthy » (voir ci-dessus)"
     }
-  info "carte démarrée : http://localhost:$PORT/   (arrêt : ./deploy.sh stop)"
+  info "carte démarrée : $(adresse_affichee)   (arrêt : ./deploy.sh stop)"
 }
 
 docker_arreter() {
@@ -306,8 +309,8 @@ demarrer() {
   verifier_permissions
   local ecoute=$HOTE
   case "$(mode_effectif)" in
-    docker) docker_demarrer ;;
-    *) [ "$MODE" = auto ] && alerte "Docker indisponible : démarrage en local"; ecoute=$ADRESSE_LOCALE; local_demarrer ;;
+    docker) viser "$ecoute"; docker_demarrer ;;
+    *) [ "$MODE" = auto ] && alerte "Docker indisponible : démarrage en local"; ecoute=$ADRESSE_LOCALE; viser "$ecoute"; local_demarrer ;;
   esac
   annoncer_reseau "$ecoute"       # en local, l'adresse réellement écoutée peut venir de ADRESSE et non de HOTE
 }
@@ -323,9 +326,10 @@ etat() {
   case "$(mode_effectif)" in
     docker) docker compose ps ;;
     *)
+      viser "$ADRESSE_LOCALE"
       if local_actif; then
         info "local : en marche (processus $(pid_local))"
-        curl -fsS --max-time 3 "http://127.0.0.1:$PORT/sante" && echo || alerte "le processus tourne mais ne répond pas sur le port $PORT"
+        curl -fsS --max-time 3 "$BASE_URL/sante" && echo || alerte "le processus tourne mais ne répond pas sur le port $PORT"
       else
         info "local : arrêté"
       fi ;;

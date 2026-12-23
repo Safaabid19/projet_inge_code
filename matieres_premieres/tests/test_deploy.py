@@ -59,6 +59,19 @@ class TestDeploy(unittest.TestCase):
         self.assertEqual(r.returncode, 2)
         self.assertIn("option inconnue", r.stderr)
 
+    def test_adresse_d_ecoute_precise(self):
+        """Une adresse précise ne répond que sur elle-même : le contrôle de démarrage doit la viser, pas 127.0.0.1."""
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect(("192.0.2.1", 9))               # aucun paquet envoyé : donne seulement l'adresse de cette machine
+                adresse = s.getsockname()[0]
+        except OSError:
+            self.skipTest("aucune adresse réseau sur cette machine")
+        r = self.deploy("--local", "--smoke", "--sans-donnees", HOTE=adresse, ADRESSE="")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"carte démarrée : http://{adresse}:{self.port}/", r.stdout)
+        self.assertIn("RÉUSSI", r.stdout)
+
     def test_port_invalide(self):
         r = self.deploy("--local", "--sans-donnees", PORT_MP="abc")
         self.assertEqual(r.returncode, 2)

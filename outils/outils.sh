@@ -142,5 +142,9 @@ trouver_python() {
   exit 1
 }
 
-# Le port est-il déjà pris ? (réponse d'un serveur local)
-port_occupe() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
+# Adresse où joindre un serveur qui écoute sur $1 : « 0.0.0.0 » (toutes les interfaces) se joint par 127.0.0.1 ; une adresse
+# précise (ex. 192.168.1.20) ne répond que sur elle-même.
+adresse_joignable() { case "${1:-}" in ''|0.0.0.0) echo 127.0.0.1 ;; *) echo "$1" ;; esac; }
+
+# Le port $1 est-il déjà pris ? $2 = adresse d'écoute (127.0.0.1 par défaut)
+port_occupe() { (exec 3<>"/dev/tcp/$(adresse_joignable "${2:-}")/$1") 2>/dev/null; }
