@@ -19,6 +19,7 @@ matieres_premieres/data
 site
 matieres_premieres/tests
 matieres_premieres/nginx.conf
+matieres_premieres/docu
 **/*.md
 
 # Python portable de la machine hôte : inutile dans l'image (elle a son propre Python)
