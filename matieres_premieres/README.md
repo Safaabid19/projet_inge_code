@@ -45,14 +45,14 @@ La carte est sur <http://localhost:8001/>. `./deploy.sh stop` l'arrête.
 | `pare_feu.sh` | Règles `ufw` pour n'ouvrir la carte qu'à un réseau précis (simulation par défaut) |
 | `nginx.conf` | Configuration nginx équivalente pour un serveur public (non testée) |
 | `carte_mp.html`, `carte_mp.css`, `carte_mp.js` | La page Leaflet, son style et son script (aucun script en ligne) |
-| `tests/` | 286 tests sans accès à Internet (au 13/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
+| `tests/` | 291 tests sans accès à Internet (au 23/12/2026) : client d'API, serveur, sécurité de la page, réseau, déploiement, téléchargement, fichiers Docker, lexique et conversion des prix (`python3 -m unittest discover -s tests`) |
 | `../Dockerfile`, `../compose.yaml`, `../.dockerignore`, `../docker/entrypoint.sh` | Mise en conteneur (voir « Docker » ci-dessous) |
 | `../outils/outils.sh` | Fonctions communes : lecture de `.env`, prérequis, port libre, recherche de Python |
 | `data/` | Données téléchargées et préparées (ignorées par git) |
 
 ## Serveur web et sécurité
 
-`lancer_mp.sh` démarre `python/serveur.py` au lieu de `python3 -m http.server`, qui exposait tout le dossier. Le nouveau serveur ne sert qu'une liste fermée de chemins (la page, son CSS et son JS, Leaflet dans `vendor/leaflet/`, `data/mp.json`, `data/brut/pays.geojson`) et la route `/api/change` ; `.env`, `python/`, les fichiers bruts et temporaires répondent 404. Il n'accepte que GET et HEAD, envoie les en-têtes de sécurité (politique de contenu, `nosniff`, pas de référent, pas d'encadrement), ne met pas les données en cache, et écoute sur `127.0.0.1` seulement : pour ouvrir la carte au réseau, `ADRESSE=0.0.0.0 bash lancer_mp.sh`. `GET /sante` répond 200 tant qu'il tourne. La page n'a plus de script en ligne, et Leaflet (servi par la carte, plus par unpkg) est vérifié par une empreinte d'intégrité : un fichier modifié est refusé par le navigateur, et la carte s'affiche sans Internet (sans le fond de carte). Pour un serveur public, `nginx.conf` applique les mêmes règles.
+`lancer_mp.sh` démarre `python/serveur.py` au lieu de `python3 -m http.server`, qui exposait tout le dossier. Le nouveau serveur ne sert qu'une liste fermée de chemins (la page, son CSS et son JS, Leaflet dans `vendor/leaflet/`, `data/mp.json`, `data/brut/pays.geojson`) et la route `/api/change` ; `.env`, `python/`, les fichiers bruts et temporaires répondent 404. Il n'accepte que GET et HEAD, à une exception près (`POST /api/erreur`, qui reçoit les erreurs JavaScript des pages pour les écrire dans le journal : 2 Ko au plus, JSON exigé, débit limité), envoie les en-têtes de sécurité (politique de contenu, `nosniff`, pas de référent, pas d'encadrement), ne met pas les données en cache, et écoute sur `127.0.0.1` seulement : pour ouvrir la carte au réseau, `ADRESSE=0.0.0.0 bash lancer_mp.sh`. `GET /sante` répond 200 tant qu'il tourne. La page n'a plus de script en ligne, et Leaflet (servi par la carte, plus par unpkg) est vérifié par une empreinte d'intégrité : un fichier modifié est refusé par le navigateur, et la carte s'affiche sans Internet (sans le fond de carte). Pour un serveur public, `nginx.conf` applique les mêmes règles.
 
 ## Déploiement en une commande
 
@@ -70,7 +70,7 @@ Le script vérifie les prérequis, utilise **Docker s'il est installé et démar
 | `./deploy.sh restart` | arrête puis redémarre |
 | `./deploy.sh status` | dit si elle tourne et si elle répond |
 | `./deploy.sh logs` | suit le journal |
-| `./deploy.sh --smoke` | test de déploiement : démarre, fait 12 contrôles (10 avec `--sans-donnees`), arrête ; code de sortie 0 si tout va bien |
+| `./deploy.sh --smoke` | test de déploiement : démarre, fait 14 contrôles (12 avec `--sans-donnees`), arrête ; code de sortie 0 si tout va bien |
 | `--docker`, `--local` | force le mode ; `--sans-donnees` : aucun téléchargement ; `--aide` : l'aide |
 
 Réglages : fichier `.env` (copier `.env.example`) ou variables, par exemple `PORT_MP=8011 ./deploy.sh`. Codes de sortie : 0 succès, 1 prérequis manquant, 2 mauvaise utilisation, 3 port occupé, 4 échec du démarrage ou d'un contrôle. Le mode local écrit son processus et son journal dans `.run/` (ignoré par Git).
@@ -89,7 +89,7 @@ docker compose down                 # arrêter (les données restent dans le vol
 ```
 
 - **Image** : `python:3.11-slim` plus `curl`, utilisateur sans privilèges (`uid 10001`), serveur `python/serveur.py`, contrôle de santé sur `/sante`.
-- **Démarrage** : le serveur démarre tout de suite ; les données sont téléchargées et préparées en arrière-plan (la page affiche « Données en préparation » en attendant), puis actualisées toutes les 24 h (`ACTUALISER_HEURES`).
+- **Démarrage** : le serveur démarre tout de suite ; les données sont téléchargées et préparées en arrière-plan (la page affiche « Données en préparation » en attendant), puis actualisées toutes les 24 h (`ACTUALISER_HEURES`, ou `ACTUALISER_MINUTES`).
 - **Données** : dans le volume Docker `donnees` (`/app/matieres_premieres/data`), donc conservées entre deux démarrages. L'image ne contient ni données, ni `.env`, ni l'autre projet.
 - **Durcissement** : système de fichiers en lecture seule (sauf `/tmp` et le volume), aucune capacité Linux (`cap_drop: ALL`), `no-new-privileges`, redémarrage automatique (`unless-stopped`).
 - **Réseau** : la carte n'est publiée que sur `127.0.0.1`. Pour l'ouvrir au réseau : `HOTE=0.0.0.0 docker compose up -d`. Autre port : `PORT_MP=8011 docker compose up -d`.

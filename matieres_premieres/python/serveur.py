@@ -26,7 +26,8 @@ Ce qu'il sert : UNIQUEMENT une liste fermée de chemins (voir AUTORISES) ; tout 
                           téléchargements sont notés dans data/journal.txt
 
 Sécurité :
-  - seules les méthodes GET et HEAD sont acceptées (les autres reçoivent 501) ;
+  - seules les méthodes GET et HEAD sont acceptées (les autres reçoivent 501), sauf POST sur /api/erreur : signalement des
+    erreurs JavaScript des pages (2 Ko au plus, JSON exigé, débit limité) ;
   - liste fermée de chemins : pas de liste de dossier, pas de `..`, pas d'accès à `.env`, `python/`, `data/brut/*.csv` ;
   - en-têtes : politique de contenu (CSP), nosniff, pas de référent, pas d'encadrement ;
   - les données JSON ne sont jamais mises en cache ;

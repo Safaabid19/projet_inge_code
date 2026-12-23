@@ -8,7 +8,7 @@ narration/*.wav
 assets/music/*.wav
 output/*
 !output/.gitkeep
-# livrable final (13 Mo) : versionné
+# livrable final (environ 15 Mo) : versionné
 !output/demo.mp4
 build/
 *.webm
