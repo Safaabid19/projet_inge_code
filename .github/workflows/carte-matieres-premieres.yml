@@ -42,13 +42,13 @@ jobs:
       - name: Syntaxe des scripts Bash
         shell: bash
         run: |
-          for f in deploy.sh matieres_premieres/*.sh outils.sh docker/entrypoint.sh; do
+          for f in deploy.sh matieres_premieres/*.sh outils/outils.sh docker/entrypoint.sh; do
             echo "bash -n $f"; bash -n "$f"
           done
       - name: Les scripts sont enregistrés comme exécutables dans Git (sinon « ./deploy.sh » échoue après un clone)
         shell: bash
         run: |
-          for f in deploy.sh outils.sh docker/entrypoint.sh matieres_premieres/lancer_mp.sh matieres_premieres/telecharger.sh matieres_premieres/pare_feu.sh; do
+          for f in deploy.sh outils/outils.sh docker/entrypoint.sh matieres_premieres/lancer_mp.sh matieres_premieres/telecharger.sh matieres_premieres/pare_feu.sh; do
             mode=$(git ls-files --stage "$f" | cut -c1-6)
             echo "$f -> $mode"; [ "$mode" = "100755" ]
           done
@@ -202,7 +202,7 @@ jobs:
           docker compose down -v
 
   sans-python:
-    # Machine sans Python ni Docker : deploy.sh doit télécharger le Python portable (python_portable.csv), vérifier son
+    # Machine sans Python ni Docker : deploy.sh doit télécharger le Python portable (outils/python_portable.csv), vérifier son
     # empreinte, l'installer dans .python/ et démarrer la carte. Téléchargement réel : n'empêche pas le reste de passer.
     name: sans Python (${{ matrix.os }}), Python portable
     runs-on: ${{ matrix.os }}
@@ -242,7 +242,7 @@ jobs:
         shell: bash
         run: |
           echo "VERSION : $(cat .python/VERSION)"
-          grep -q ",$(cat .python/VERSION)," python_portable.csv
+          grep -q ",$(cat .python/VERSION)," outils/python_portable.csv
           ls .python/python
 
       - name: Machine Linux sans aucun Python (conteneur ubuntu:24.04, curl seulement)

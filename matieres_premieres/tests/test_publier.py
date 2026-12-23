@@ -112,7 +112,7 @@ class Boite(unittest.TestCase):
             d.mkdir()
         (binaires / "docker").write_text(FAUX_DOCKER, encoding="utf-8")
         (binaires / "docker").chmod(0o755)
-        for nom in ("deploy.sh", "outils.sh", "render.yaml", "requirements.txt", "python_portable.csv", "Dockerfile",
+        for nom in ("deploy.sh", "outils/outils.sh", "render.yaml", "requirements.txt", "outils/python_portable.csv", "Dockerfile",
                     "matieres_premieres/python/serveur.py", "matieres_premieres/python/api_change.py",
                     "matieres_premieres/python/limiteur.py"):
             (self.depot / nom).parent.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,4 @@
-"""Tests du Python portable (outils.sh) : machine reconnue, fichier d'empreintes, téléchargement vérifié, installation atomique.
+"""Tests du Python portable (outils/outils.sh) : machine reconnue, fichier d'empreintes, téléchargement vérifié, installation atomique.
 
 Aucun accès au réseau : un faux paquet .tar.gz (un script qui se comporte comme Python) est servi par une adresse file://.
 """
@@ -17,8 +17,8 @@ import unittest
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent.parent
-OUTILS = RACINE / "outils.sh"
-CSV = RACINE / "python_portable.csv"
+OUTILS = RACINE / "outils" / "outils.sh"
+CSV = RACINE / "outils" / "python_portable.csv"
 BASH, CURL, TAR = shutil.which("bash"), shutil.which("curl"), shutil.which("tar")
 
 FAUX_PYTHON = "#!/bin/sh\n# faux Python : répond à « -c … » sans erreur\nexit 0\n"

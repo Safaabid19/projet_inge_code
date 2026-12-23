@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fonctions communes aux scripts de lancement (chargées avec : . ./outils.sh ; ce fichier n'est pas fait pour être exécuté seul)
+# Fonctions communes aux scripts de lancement (chargées avec : . outils/outils.sh ; ce fichier n'est pas fait pour être exécuté seul)
 
 # Charge .env (à la racine du dépôt) s'il existe. Les variables déjà définies dans le terminal gardent la priorité.
 charger_env() {
@@ -31,9 +31,9 @@ verifier_prerequis() {
 # python-build-standalone et empreinte SHA-256) peut être installée dans .python/, à la racine du dépôt, et nulle part ailleurs.
 # Rien n'est extrait avant la vérification de l'empreinte.
 # Variables réservées aux tests : PYTHON_PORTABLE_DIR, PYTHON_PORTABLE_CSV, PYTHON_PORTABLE_PROTO, PP_UNAME_S, PP_UNAME_M.
-RACINE_OUTILS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"    # dossier de outils.sh, quel que soit le dossier courant
-PYTHON_PORTABLE_DIR="${PYTHON_PORTABLE_DIR:-$RACINE_OUTILS/.python}"
-PYTHON_PORTABLE_CSV="${PYTHON_PORTABLE_CSV:-$RACINE_OUTILS/python_portable.csv}"
+RACINE_DEPOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"    # racine du dépôt, quel que soit le dossier courant
+PYTHON_PORTABLE_DIR="${PYTHON_PORTABLE_DIR:-$RACINE_DEPOT/.python}"
+PYTHON_PORTABLE_CSV="${PYTHON_PORTABLE_CSV:-$RACINE_DEPOT/outils/python_portable.csv}"
 
 # Le programme $1 est-il un Python 3.8 ou plus récent qui fonctionne ? (le faux « python3 » de macOS, qui propose
 # d'installer les outils Apple, échoue ici : on teste l'exécution, pas seulement la présence)

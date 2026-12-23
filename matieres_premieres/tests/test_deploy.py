@@ -189,7 +189,7 @@ class TestEnvExample(unittest.TestCase):
         noms = re.findall(r"(?m)^([A-Z_]+)=", tout_actif)
         self.assertIn("PORT_MP", noms)
         environnement = {k: v for k, v in os.environ.items() if k not in noms}      # le terminal l'emporterait sur .env
-        script = '. "$1/outils.sh"; charger_env "$2"; shift 2; for n in "$@"; do printf "%s=%s\\n" "$n" "${!n}"; done'
+        script = '. "$1/outils/outils.sh"; charger_env "$2"; shift 2; for n in "$@"; do printf "%s=%s\\n" "$n" "${!n}"; done'
         with tempfile.TemporaryDirectory() as dossier:
             (Path(dossier) / ".env").write_bytes(tout_actif.encode("utf-8"))
             r = subprocess.run([BASH, "-c", script, "bash", RACINE.as_posix(), Path(dossier).as_posix(), *noms],
@@ -204,7 +204,7 @@ class TestEnvExample(unittest.TestCase):
 
 class TestScripts(unittest.TestCase):
     def scripts(self):
-        return [RACINE / "deploy.sh", RACINE / "outils.sh", RACINE / "docker" / "entrypoint.sh",
+        return [RACINE / "deploy.sh", RACINE / "outils" / "outils.sh", RACINE / "docker" / "entrypoint.sh",
                 *sorted((RACINE / "matieres_premieres").glob("*.sh"))]
 
     def test_shebang_et_fins_de_ligne_unix(self):

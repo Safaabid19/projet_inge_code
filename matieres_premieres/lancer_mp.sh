@@ -4,7 +4,7 @@
 # Variables (voir .env.example à la racine) : PORT_MP, ADRESSE (défaut 127.0.0.1 ; 0.0.0.0 pour ouvrir au réseau), API_CHANGE, CHANGE_API_URL.
 set -euo pipefail
 cd "$(dirname "$0")"
-. ../outils.sh
+. ../outils/outils.sh
 charger_env ..
 verifier_prerequis curl
 # Sans Python : c'est deploy.sh (point d'entrée officiel) qui propose d'installer un Python portable

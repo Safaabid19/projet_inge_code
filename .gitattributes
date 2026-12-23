@@ -8,7 +8,7 @@
 Dockerfile text eol=lf
 compose.yaml text eol=lf
 .dockerignore text eol=lf
-python_portable.csv text eol=lf
+outils/python_portable.csv text eol=lf
 
 # Copie de secours des données : octets conservés tels quels (CSV en fins de ligne Windows, encodage cp1252)
 matieres_premieres/secours/*.csv -text

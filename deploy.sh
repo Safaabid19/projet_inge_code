@@ -34,8 +34,8 @@ set -euo pipefail
 
 RACINE="$(cd "$(dirname "$0")" && pwd)"
 cd "$RACINE"
-# shellcheck source=outils.sh
-. ./outils.sh
+# shellcheck source=outils/outils.sh
+. ./outils/outils.sh
 charger_env "$RACINE"
 # Le « deploy hook » est un secret : gardé dans une variable NON exportée, pour qu'aucun programme lancé ensuite (tests,
 # Docker, serveur) ne le reçoive.
