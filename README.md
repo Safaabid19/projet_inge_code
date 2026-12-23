@@ -384,7 +384,7 @@ cd matieres_premieres
 python3 -m unittest discover -s tests
 ```
 
-La CI GitHub rejoue les tests sous Linux à chaque envoi, et sous Linux, macOS et Windows lorsqu'elle est lancée à la main.
+La CI GitHub rejoue les tests sous Windows (à chaque envoi et lorsqu'elle est lancée à la main) ; Linux est couvert par les jobs Docker. macOS n'en fait pas partie (les machines Mac de GitHub sont lentes) : sur un Mac, lancer les tests en local avec la commande ci-dessus.
 
 
 ## Pour aller plus loin

@@ -196,8 +196,8 @@ class TestWorkflow(unittest.TestCase):
                       "docker compose restart", "docker compose stop", "actualisation périodique", "/api/change"):
             self.assertIn(point, self.w, point)
 
-    def test_un_seul_systeme_a_chaque_envoi_les_trois_a_la_main(self):
-        self.assertIn("workflow_dispatch' && '[\"ubuntu-latest\",\"macos-latest\",\"windows-latest\"]' || '[\"ubuntu-latest\"]'", self.w)
+    def test_tests_sous_windows(self):
+        self.assertIn("os: [windows-latest]", self.w)
 
     def test_publication_seulement_apres_tests_et_docker(self):
         job = self.w[self.w.index("\n  publier:"):]
