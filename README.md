@@ -177,6 +177,8 @@ cd projet_ingenieurie_code
 
 ### 2. Lancer l'application
 
+Sous Windows : lancer les commandes de ce README dans **Git Bash** (installé avec Git ; clic droit dans le dossier du projet → *Open Git Bash here*), pas dans PowerShell ni dans l'invite de commandes, où `bash` désigne WSL, inutilisable sans distribution Linux installée.
+
 ```bash
 ./deploy.sh
 ```
@@ -360,6 +362,7 @@ En mode Docker, les données sont actualisées automatiquement toutes les 24 heu
 | Problème                                      | Solution                                                                                                      |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `permission denied: ./deploy.sh`             | Utiliser `bash deploy.sh` ou `chmod +x deploy.sh`.                                                        |
+| Windows : `Sous-système Windows pour Linux n'a aucune distribution installée` | La commande a été lancée dans PowerShell ou l'invite de commandes : ouvrir **Git Bash** dans le dossier du projet et la relancer. |
 | `Docker n'est pas disponible`                | Démarrer Docker ou utiliser `./deploy.sh --local`.                                                         |
 | `Python 3.8 ou plus récent est introuvable` | Accepter le téléchargement de Python portable proposé par le script.                                       |
 | `le port 8001 est déjà utilisé`           | Arrêter l'autre application ou choisir un autre port avec `PORT_MP=8011 ./deploy.sh --local`.              |
