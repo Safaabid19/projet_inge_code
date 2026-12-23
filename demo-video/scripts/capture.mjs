@@ -1,6 +1,6 @@
 // Capture des séquences interactives avec Playwright (Chromium, 1920 × 1080, enregistrement vidéo de Playwright).
 //
-// Entrée : build/plan_capture.json (écrit par generate_voice.py : actions déjà placées sur la durée réelle de la voix).
+// Entrée : build/plan_capture.json (écrit par generate_timings.py : actions déjà placées par rapport aux légendes).
 // Sorties : recordings/<scene>.webm, recordings/decalages.json (instant où la scène commence dans chaque vidéo),
 //           build/fond_carte.png (vue globale de la carte, fond des scènes de titre), assets/logo/logo.png.
 //

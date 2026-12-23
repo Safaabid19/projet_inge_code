@@ -1,7 +1,7 @@
 """Fonctions partagées par les scripts de production : chemins, storyboard, thème et chronologie.
 
-La chronologie part des durées réelles de la narration (narration/timings.json, écrit par generate_voice.py) :
-chaque scène dure au moins sa durée cible, et au moins le temps de sa dernière phrase plus une marge.
+La chronologie part des durées des légendes (narration/timings.json, écrit par generate_timings.py) :
+chaque scène dure au moins sa durée cible, et au moins le temps de sa dernière légende plus une marge.
 Deux scènes voisines se chevauchent de la durée du fondu enchaîné.
 """
 import json
