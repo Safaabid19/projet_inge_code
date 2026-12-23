@@ -388,4 +388,3 @@ La CI GitHub rejoue les tests sous Linux à chaque envoi, et sous Linux, macOS e
 - **Fonctionnement de l'application :** [matieres_premieres/README.md](matieres_premieres/README.md).
 - **Rapport du projet :** [rapport_ingenierie_code.pdf](matieres_premieres/docu/rapport_ingenierie_code.pdf).
 - **Vidéo de démonstration :** [demo.mp4](demo-video/output/demo.mp4).
-- **Vérification pas à pas :** [VERIFICATION.md](VERIFICATION.md).
