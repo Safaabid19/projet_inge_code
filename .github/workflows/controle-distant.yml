@@ -1,5 +1,5 @@
-# Contrôle de la carte hébergée (Render), lancé À LA MAIN après la fin d'un déploiement. Fichier séparé : il ne doit ni
-# relancer les autres jobs, ni compter parmi les vérifications d'un commit attendues par Render (autoDeployTrigger: checksPass).
+# Contrôle de la carte hébergée (Render), lancé À LA MAIN après la fin d'un déploiement. Fichier séparé : il ne doit
+# pas relancer les autres jobs. Render ne publie rien tout seul (autoDeployTrigger: "off" dans render.yaml).
 name: controle-distant
 
 on:

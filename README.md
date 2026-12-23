@@ -255,7 +255,7 @@ La dernière ligne attendue est : `[deploy] test de déploiement : RÉUSSI`.
 - `--sans-donnees` : désactiver le téléchargement des données.
 - `--installer-python` : installer Python portable sans demander de confirmation.
 
-**Attention :** en mode Docker, une seule instance peut fonctionner à la fois (nom du conteneur et port 8001 fixes). Pour tester une seconde copie, arrêter la première ou utiliser le mode local sur un autre port :
+**Attention :** en mode Docker, une seule instance peut fonctionner à la fois (le nom du conteneur est fixe, même si `PORT_MP` change le port). Pour tester une seconde copie, arrêter la première ou utiliser le mode local sur un autre port :
 
 ```bash
 PORT_MP=8012 ./deploy.sh --local
